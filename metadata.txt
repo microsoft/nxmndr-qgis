@@ -1,0 +1,9 @@
+[general]
+name=Anaximander
+description=GUI for orchestrating geospatial deep learning models in QGIS
+about=Foundation model explorer
+version=1.0
+qgisMinimumVersion=3.22
+author=Microsoft Corporation
+email=
+repository=https://github.com/microsoft/nxmndr

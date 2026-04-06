@@ -1,0 +1,12 @@
+dev/
+dev_outputs/
+__pycache__/
+**/__pycache__/
+nxmndr
+src/widgets/model_source_selector.py
+Geo-SAM
+nxmndr-qgis.code-workspace
+build/
+*.egg-info/
+.pytest_cache/
+.benchmarks/

@@ -1,0 +1,3 @@
+# Core dependencies for nxmndr QGIS plugin (pinned to tested versions).
+scikit-image==0.26.0
+nxmndr==0.1.0
