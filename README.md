@@ -58,7 +58,7 @@ After installation, a **Models** menu appears in the QGIS menu bar:
 
 ### Connecting to a Remote Server
 
-1. Start an `nxmndr` server (see [nxmndr README](../nxmndr/README.md))
+1. Start an `nxmndr` server (see [nxmndr README](https://github.com/microsoft/nxmndr))
 2. In QGIS: Models → Settings... → "Inference Providers" tab
 3. Add the server URL (e.g., `http://localhost:8080`)
 
@@ -94,4 +94,4 @@ nxmndr-qgis/
 
 ## License
 
-MIT License - see [LICENSE](../LICENSE) for details.
+MIT License - see [LICENSE](./LICENSE) for details.
