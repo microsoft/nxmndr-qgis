@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-from PyQt5.QtWidgets import QGroupBox, QHBoxLayout, QComboBox, QLabel
+from qgis.PyQt.QtWidgets import QGroupBox, QHBoxLayout, QComboBox, QLabel
 
 
 class GeoSamPromptToolbar(QGroupBox):
@@ -10,7 +10,7 @@ class GeoSamPromptToolbar(QGroupBox):
         toolbar_layout = QHBoxLayout()
         self.text_prompt = QComboBox()
         self.text_prompt.setEditable(True)
-        self.text_prompt.setInsertPolicy(QComboBox.InsertAtTop)
+        self.text_prompt.setInsertPolicy(QComboBox.InsertPolicy.InsertAtTop)
         self.text_prompt.setMinimumWidth(180)
         self.text_prompt.setToolTip(
             "Text prompt for SAM-style segmentation (e.g. 'field', 'road', 'tree')"

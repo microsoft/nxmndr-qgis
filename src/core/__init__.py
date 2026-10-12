@@ -1,35 +1,15 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Core, QGIS-free utilities shared by inference components."""
+"""Core, QGIS-free pieces of the host pipeline.
+
+``core.logging`` is imported on the plugin-load path (through ``qgis_logging``), so
+this package imports nothing else at load time. Import the submodules directly:
+``core.adapters`` (raster-source adapters), ``core.tiling`` (placement and
+incremental writers), ``core.decode`` (response decoding), ``core.status`` (tile
+states and job events), ``core.protocol`` (shared protocol types).
+"""
 
 from .logging import get_logger
-from .protocol import (
-    ClientSessionInfo,
-    ClientSessionStart,
-    RasterSource,
-    SCHEMA_VERSION,
-    TileEnvelope,
-    TileProgress,
-    TileStatus,
-    validate_tile_envelope,
-)
-from .tiling import run_tiled_inference_core, TilingValidationError
-from .adapters import layer_to_raster_source
-from .status import TileStatusGuard
 
-__all__ = [
-    "get_logger",
-    "ClientSessionInfo",
-    "ClientSessionStart",
-    "RasterSource",
-    "SCHEMA_VERSION",
-    "TileEnvelope",
-    "TileProgress",
-    "TileStatus",
-    "validate_tile_envelope",
-    "run_tiled_inference_core",
-    "TilingValidationError",
-    "layer_to_raster_source",
-    "TileStatusGuard",
-]
+__all__ = ["get_logger"]

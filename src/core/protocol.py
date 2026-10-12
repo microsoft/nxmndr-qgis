@@ -1,33 +1,52 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared protocol/dataclasses for tiling and session flows.
+"""Shared protocol types for tiling and session flows (standard library only).
 
-This module now delegates to the canonical definitions in ``nxmndr`` so the
-QGIS plugin stays thin and avoids duplicating protocol shapes.
+This module is on the plugin-load path, so it must not import ``nxmndr`` at
+module scope (CONTRACTS.md 1.4). Tile states come from the frozen contracts.
+The ``nxmndr.session_protocol`` names (``TileEnvelope``, ``TileProgress`` and
+the others below) stay reachable as attributes of this module, but they are
+imported only on first access, when the host runtime is installed.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
 
-from nxmndr.session_protocol import (
-    SCHEMA_VERSION,
-    ClientSessionInfo,
-    ClientSessionStart,
-    TileEnvelope,
-    TileProgress,
-    TileStatus,
-    validate_tile_envelope,
+from ..contracts import TILE_STATES
+
+# Same states as contracts.TILE_STATES and nxmndr.session_protocol.TileStatus.
+TileStatus = Literal["pending", "in_flight", "ok", "error", "cancelled"]
+assert tuple(TileStatus.__args__) == TILE_STATES  # type: ignore[attr-defined]
+
+_SESSION_PROTOCOL_NAMES = (
+    "SCHEMA_VERSION",
+    "ClientSessionInfo",
+    "ClientSessionStart",
+    "TileEnvelope",
+    "TileProgress",
+    "validate_tile_envelope",
 )
+
+
+def __getattr__(name: str):
+    """Lazy re-export of ``nxmndr.session_protocol`` names (PEP 562)."""
+
+    if name in _SESSION_PROTOCOL_NAMES:
+        from nxmndr import session_protocol
+
+        return getattr(session_protocol, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 @dataclass
 class RasterSource:
-    """Minimal raster description used by core tiling.
+    """Minimal raster description kept for callers of the pre-rebuild API.
 
-    Consumers supply a filesystem path plus optional overrides for transform
-    and CRS if the provider offers more precise metadata than the file header.
+    The rebuilt pipeline describes its input with ``contracts.InputDescriptor``
+    and reads it through ``core.adapters.RasterSourceAdapter``.
     """
 
     path: str
@@ -38,12 +57,7 @@ class RasterSource:
 
 
 __all__ = [
-    "SCHEMA_VERSION",
-    "ClientSessionInfo",
-    "ClientSessionStart",
     "RasterSource",
-    "TileEnvelope",
-    "TileProgress",
     "TileStatus",
-    "validate_tile_envelope",
+    *_SESSION_PROTOCOL_NAMES,
 ]

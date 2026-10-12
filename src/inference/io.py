@@ -1,394 +1,560 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
+"""Job outputs: written incrementally by the job thread, attached as layers on the main thread.
+
+``OutputSet`` is used by the job's background task. It owns its writers, knows
+nothing about QGIS layers or the project, and returns finished file paths as
+``contracts.OutputRef`` values. Only the main-thread functions below change
+``QgsProject``, and they refuse to run off the main thread (plan item 4, CONTRACTS.md
+7): ``attach_job_outputs`` after a terminal result, and, while the job runs,
+``attach_provisional_output`` / ``style_provisional_layer`` for a raster output its
+``output_progress`` events name, ``detach_provisional_outputs`` when the job is
+cancelled or fails (decision 51).
+
+Output rules:
+
+- Label maps (class values) are ``uint16``; instance maps are ``uint32`` with IDs
+  unique within the job, assigned in the order tiles are written; per-pixel values
+  are ``float32``. All are GeoTIFFs on the input grid (same CRS and affine
+  transform, including rotation) with an internal mask: a pixel is valid only when
+  its tile succeeded and its input pixel was valid.
+- Confidence (``return_confidence``) is a second ``float32`` GeoTIFF with the same mask.
+- Detections become a GeoPackage polygon layer in the input CRS. A box belongs to
+  the tile whose dest window contains its centre, so a box seen by two chips is
+  written once. Box coordinates are inclusive pixel indices (the server derives
+  them from masks), so a box covers ``[x_min, x_max + 1) x [y_min, y_max + 1)``.
+- Embeddings are stored per tile (``<tile_id>.npy``) with a ``manifest.json``.
+- A tile is written to all of its outputs or to none (CONTRACTS.md decision 40):
+  when one writer fails after others took the tile, every output the tile touched
+  invalidates it again, so no output keeps valid pixels, detections or embeddings
+  of a tile shown as ``error``. When that invalidation fails, ``write`` raises
+  ``OutputInvalidationError`` and the job must fail.
+- GeoTIFFs are written at their final path, marked partial (``NXMNDR_PARTIAL=1``)
+  until ``finalize`` and flushed after every tile, so a layer can show them while the
+  job runs (decision 51); the GeoPackage and the embeddings directory are written
+  under a temporary name and renamed on ``finalize``. ``abort`` deletes everything
+  (cancelled and failed jobs leave no output).
+"""
+
 from __future__ import annotations
 
-import colorsys
-import json
+import datetime
 import os
-import shutil
-import tempfile
-from pathlib import Path
-from typing import Optional, Tuple
+import random
+import re
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
-import numpy as np
-import rasterio
-from contextlib import contextmanager
-from osgeo import gdal  # type: ignore
-from qgis.core import QgsPalettedRasterRenderer, QgsProject, QgsRasterLayer
-from qgis.PyQt.QtGui import QColor
+from ..contracts import JobRequest, OutputRef, TileManifest, TileSpec, pixel_to_map
+from ..core.decode import (
+    DecodeError,
+    DecodedTile,
+    KIND_BOXES,
+    KIND_INSTANCES,
+    KIND_LABELS,
+    KIND_VALUES,
+    assign_instance_ids,
+)
+from ..core.tiling import EmbeddingWriter, GdalRasterWriter, OgrPolygonWriter, aligned_block_size, crop_to_dest
 
-
-def parse_geotransform(
-    value: Optional[str], logger=None
-) -> Optional[Tuple[float, float, float, float, float, float]]:
-    """Parse a GDAL geotransform string/JSON into a 6-tuple."""
-    if not value:
-        return None
-    try:
-        raw = value.strip()
-        if not raw:
-            return None
-        if raw[0] in "[{":
-            parsed = json.loads(raw)
-        else:
-            cleaned = raw.strip("()[]")
-            parsed = [float(part) for part in cleaned.split(",") if part.strip()]
-        if len(parsed) != 6:
-            return None
-        return tuple(float(v) for v in parsed[:6])
-    except Exception as exc:  # pragma: no cover - defensive
-        if logger:
-            try:
-                logger.debug("Failed to parse geotransform '%s': %s", value, exc)
-            except Exception:
-                pass
-        return None
+RASTER_DTYPES = {KIND_LABELS: "uint16", KIND_INSTANCES: "uint32", KIND_VALUES: "float32"}
+RASTER_ROLES = {KIND_LABELS: "prediction", KIND_INSTANCES: "instances", KIND_VALUES: "prediction"}
+LABEL_VALUES_KEY = "NXMNDR_LABEL_VALUES"
+# Number of instance IDs a job assigned (1..N) in its instance map, for the instance palette.
+INSTANCE_COUNT_KEY = "NXMNDR_INSTANCE_COUNT"
+# The word that names an output role in its layer's name, where it differs from the role.
+LAYER_ROLE_WORDS = {"vector": "detections"}
+# The paletted renderer is used up to this many distinct values (the pre-rebuild
+# writer's cap); beyond it the layer keeps QGIS's default renderer.
+PALETTE_MAX_CLASSES = 256
 
 
-def numpy_to_gdal_dtype(dtype: np.dtype):
-    dtype = np.dtype(dtype)
-    mapping = {
-        np.dtype("uint8"): gdal.GDT_Byte,
-        np.dtype("int8"): gdal.GDT_Byte,
-        np.dtype("uint16"): gdal.GDT_UInt16,
-        np.dtype("int16"): gdal.GDT_Int16,
-        np.dtype("uint32"): gdal.GDT_UInt32,
-        np.dtype("int32"): gdal.GDT_Int32,
-        np.dtype("float32"): gdal.GDT_Float32,
-        np.dtype("float64"): gdal.GDT_Float64,
-        np.dtype("bool"): gdal.GDT_Byte,
-    }
-    return mapping.get(dtype, gdal.GDT_Unknown)
+class OutputInvalidationError(RuntimeError):
+    """A tile's write failed and its partial output could not be invalidated: the outputs are inconsistent."""
+
+    def __init__(self, tile_id: str, cause: BaseException, failures: Sequence[str]) -> None:
+        super().__init__(
+            f"tile {tile_id}: result not written ({type(cause).__name__}: {cause}) and its partial output "
+            f"could not be invalidated ({'; '.join(failures)})"
+        )
+        self.tile_id = tile_id
+        self.failures = tuple(failures)
 
 
-def load_raster_array(
-    source_path: str,
-) -> Tuple[np.ndarray, Tuple[float, float, float, float, float, float], Optional[str]]:
-    """Read a raster into a contiguous numpy array with geotransform/projection."""
-    dataset = gdal.Open(source_path, gdal.GA_ReadOnly)
-    if dataset is None:
-        raise RuntimeError(f"Unable to open raster source: {source_path}")
-
-    geotransform = dataset.GetGeoTransform() or (0.0, 1.0, 0.0, 0.0, 0.0, -1.0)
-    projection = dataset.GetProjection() or None
-
-    band_arrays = []
-    band_count = max(int(dataset.RasterCount or 0), 1)
-    for idx in range(1, band_count + 1):
-        band = dataset.GetRasterBand(idx)
-        if band is None:
-            continue
-        data = band.ReadAsArray()
-        if data is None:
-            raise RuntimeError(
-                f"Failed to read band {idx} from raster source: {source_path}"
-            )
-        band_arrays.append(np.asarray(data))
-
-    dataset = None  # ensure file handles released
-
-    if not band_arrays:
-        raise RuntimeError("Raster source produced no data for remote inference.")
-
-    if len(band_arrays) == 1:
-        array = band_arrays[0]
-    else:
-        array = np.stack(band_arrays, axis=-1)
-
-    array = np.ascontiguousarray(array)
-    transform_tuple = tuple(float(v) for v in geotransform[:6])
-
-    return array, transform_tuple, projection
+def safe_name(value: str, fallback: str = "model") -> str:
+    stem = os.path.splitext(os.path.basename(str(value or "").rstrip("/\\")))[0]
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", stem)[:80].strip("._")
+    return cleaned or fallback
 
 
-def write_prediction_raster(
-    class_map: np.ndarray,
-    transform,
-    crs,
-    *,
-    model_id,
-    input_layer_name: str | None = None,
-    nodata=None,
-    logger=None,
-):
-    """Write a prediction raster and load it into QGIS with a palette if feasible."""
-    tmp_dir = os.path.join(tempfile.gettempdir(), "nxmndr")
-    os.makedirs(tmp_dir, exist_ok=True)
-    model_name = (
-        os.path.splitext(os.path.basename(model_id))[0] if model_id else "model"
-    )
-    safe_input = (
-        "".join(c if c.isalnum() or c in ("-", "_") else "_" for c in input_layer_name)[
-            :80
-        ]
-        if input_layer_name
-        else "input"
-    )
-    out_path = os.path.join(tmp_dir, f"{model_name}_on_{safe_input}_prediction.tif")
-    if os.path.exists(out_path):
-        base, ext = os.path.splitext(out_path)
-        i = 1
-        while os.path.exists(out_path) and i < 1000:
-            out_path = f"{base}_{i}{ext}"
-            i += 1
+class OutputSet:
+    """The outputs of one tiled job; created lazily by the first tile that needs each."""
 
-    height, width = class_map.shape
-    profile = {
-        "driver": "GTiff",
-        "height": height,
-        "width": width,
-        "count": 1,
-        "dtype": "uint16",
-        "transform": transform,
-        "crs": crs,
-        "compress": "lzw",
-    }
-    if nodata is not None:
+    def __init__(
+        self,
+        request: JobRequest,
+        manifest: TileManifest,
+        *,
+        raster_writer: Callable[..., Any] = GdalRasterWriter,
+        vector_writer: Callable[..., Any] = OgrPolygonWriter,
+        embedding_writer: Callable[..., Any] = EmbeddingWriter,
+        now: Optional[datetime.datetime] = None,
+    ) -> None:
+        self.request = request
+        self.manifest = manifest
+        self._raster_writer = raster_writer
+        self._vector_writer = vector_writer
+        self._embedding_writer = embedding_writer
+        created = (now or datetime.datetime.now(datetime.timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        model = request.model
+        self.metadata = {
+            "job_id": request.job_id,
+            "provider_id": request.provider.provider_id if request.provider else "",
+            "model_locator": model.locator if model else "",
+            "model_format": model.format if model else "",
+            "task": (request.options.get("task_type") or (model.task if model else "")),
+            "input_mode": request.input.mode if request.input else "",
+            "created_utc": created,
+        }
+        self.base = os.path.join(request.output_dir, f"{safe_name(model.locator if model else '')}_{request.job_id[:8]}")
+        self.kind: Optional[str] = None
+        self._writers: Dict[str, Any] = {}
+        self._roles: Dict[str, str] = {}
+        self._next_instance = 1
+        self._label_values: Optional[set] = set()
+        self.tiles_written = 0
+
+    # ------------------------------------------------------------------ writing
+
+    def write(self, tile: TileSpec, decoded: DecodedTile, valid_dest) -> None:
+        """Write one decoded tile to every output it has, or to none (CONTRACTS.md decision 40).
+
+        ``valid_dest`` is the tile's input-valid mask on its dest window. Everything is
+        prepared first, so a result that does not fit (``DecodeError``, ``TilingError``)
+        writes nothing. The writers then take the tile in order: prediction, confidence,
+        detections, embeddings. If one of them fails, every writer the tile touched,
+        the failing one included, invalidates the tile and the writer's error is raised
+        (the tile is ``error``, ``write_failed``; the job goes on). If an invalidation
+        fails as well, ``OutputInvalidationError`` is raised: the job must fail. Instance
+        IDs and class values count only from tiles that were written.
+        """
+
+        import numpy as np
+
+        tiling = self.manifest.tiling
+        steps: List[Tuple[str, Callable[[], Any], Callable[[Any], None]]] = []  # (output, writer, commit)
+        next_instance = self._next_instance
+        label_values: Optional[set] = None
+        if decoded.kind in RASTER_DTYPES:
+            if self.kind is not None and decoded.kind != self.kind:
+                raise DecodeError(f"tile {tile.tile_id} returned {decoded.kind}, earlier tiles returned {self.kind}")
+            if decoded.kind == KIND_INSTANCES:
+                cc, cr = tile.crop_offset
+                dw = tile.dest_window
+                if decoded.array.shape[1:] != (tiling.chip_height, tiling.chip_width):
+                    raise DecodeError(f"instance masks {decoded.array.shape} do not match the chip")
+                stack = decoded.array[:, cr:cr + dw.height, cc:cc + dw.width]
+                data, next_instance = assign_instance_ids(stack, valid_dest, next_instance)
+            else:
+                data = crop_to_dest(tile, tiling, decoded.array).astype(RASTER_DTYPES[decoded.kind])
+                if decoded.kind == KIND_LABELS:
+                    label_values = {int(v) for v in np.unique(data[valid_dest])}
+            kind = decoded.kind
+
+            def prediction_writer():
+                writer = self._raster("prediction", RASTER_DTYPES[kind], RASTER_ROLES[kind])
+                self.kind = kind  # the writer's dtype is fixed from here on
+                return writer
+
+            steps.append(("prediction", prediction_writer, lambda w: w.write(tile, data, valid_dest)))
+        if decoded.confidence is not None:
+            conf = crop_to_dest(tile, tiling, decoded.confidence).astype("float32")
+            steps.append(("confidence", lambda: self._raster("confidence", "float32", "confidence"),
+                          lambda w: w.write(tile, conf, valid_dest)))
+        if decoded.kind == KIND_BOXES:
+            owned = self._owned_boxes(tile, decoded.boxes)
+            steps.append(("detections", self._vector, lambda w: w.add(tile.tile_id, owned)))
+        if decoded.embeddings is not None:
+            steps.append(("embeddings", self._embeddings, lambda w: w.add(tile, decoded.embeddings)))
+        if not steps:
+            raise DecodeError(f"tile {tile.tile_id}: the response holds nothing this job can write")
+
+        touched: List[str] = []
         try:
-            profile["nodata"] = int(nodata)
-        except Exception:
-            pass
-    with rasterio.open(out_path, "w", **profile) as dst:
-        dst.write(class_map.astype(np.uint16), 1)
-        dst.set_band_description(1, "prediction")
-
-    display_name = (
-        f"{model_name}_on_{input_layer_name}_prediction"
-        if input_layer_name
-        else f"{model_name}_prediction"
-    )
-    rl = QgsRasterLayer(out_path, display_name)
-    if rl.isValid():
-        if logger:
-            try:
-                logger.info(f"Loading prediction layer from file: {out_path}")
-            except Exception:
-                pass
-        try:
-            rl.setCustomProperty("nxmndr_prediction_path", out_path)
-        except Exception:
-            pass
-        QgsProject.instance().addMapLayer(rl)
-        try:
-            unique_vals = np.unique(class_map)
-            if unique_vals.size <= 256:
-                classes = []
-                for i, v in enumerate(unique_vals):
-                    hue = (i * 137) % 360
-                    r, g, b = [
-                        int(c * 255)
-                        for c in colorsys.hsv_to_rgb(hue / 360.0, 0.65, 0.95)
-                    ]
-                    classes.append(
-                        QgsPalettedRasterRenderer.Class(
-                            int(v), QColor(r, g, b), f"Class {int(v)}"
-                        )
-                    )
-                renderer = QgsPalettedRasterRenderer(rl.dataProvider(), 1, classes)
-                rl.setRenderer(renderer)
-                rl.triggerRepaint()
-                if logger:
-                    try:
-                        logger.info(
-                            f"Applied unique-value palette with {len(classes)} classes to prediction layer."
-                        )
-                    except Exception:
-                        pass
-            elif logger:
-                try:
-                    logger.info(
-                        f"Skipping palette application; {unique_vals.size} unique values exceeds cap."
-                    )
-                except Exception:
-                    pass
+            for name, writer, commit in steps:
+                touched.append(name)
+                commit(writer())
         except Exception as exc:
-            if logger:
-                try:
-                    logger.warning(f"Failed to set palette renderer: {exc}")
-                except Exception:
-                    pass
-    else:
-        if logger:
+            self._invalidate(tile, touched, exc)
+            raise
+        self._next_instance = next_instance
+        if label_values is not None and self._label_values is not None:
+            self._label_values.update(label_values)
+            if len(self._label_values) > PALETTE_MAX_CLASSES:
+                self._label_values = None
+        self.tiles_written += 1
+
+    def _invalidate(self, tile: TileSpec, names: Sequence[str], cause: BaseException) -> None:
+        """Invalidate ``tile`` in the outputs ``names``; ``OutputInvalidationError`` if any of them fails."""
+
+        failures = []
+        for name in names:
+            writer = self._writers.get(name)
+            if writer is None:
+                continue  # the writer was never created: nothing of this tile is in it
             try:
-                logger.error(f"Created prediction raster invalid: {out_path}")
-            except Exception:
+                writer.invalidate(tile)
+            except Exception as exc:  # noqa: BLE001 - collected; the job fails on any of them
+                failures.append(f"{name}: {type(exc).__name__}: {exc}")
+        if failures:
+            raise OutputInvalidationError(tile.tile_id, cause, failures) from cause
+
+    def _owned_boxes(self, tile: TileSpec, boxes) -> List[Tuple[list, int, int]]:
+        ox, oy = tile.chip_origin
+        dw = tile.dest_window
+        gt = self.manifest.geotransform
+        out = []
+        for batch, class_id, x0, y0, x1, y1 in boxes.tolist():
+            c0, r0 = x0 + ox, y0 + oy
+            c1, r1 = x1 + 1 + ox, y1 + 1 + oy
+            cx, cy = (c0 + c1) / 2.0, (r0 + r1) / 2.0
+            if not (dw.col_off <= cx < dw.col_off + dw.width and dw.row_off <= cy < dw.row_off + dw.height):
+                continue
+            ring = [pixel_to_map(gt, c, r) for c, r in ((c0, r0), (c1, r0), (c1, r1), (c0, r1), (c0, r0))]
+            out.append((ring, int(class_id), int(batch)))
+        return out
+
+    def _raster(self, name: str, dtype: str, role: str):
+        writer = self._writers.get(name)
+        if writer is None:
+            m = self.manifest
+            writer = self._raster_writer(
+                f"{self.base}_{name}.tif",
+                width=m.width,
+                height=m.height,
+                geotransform=m.geotransform,
+                crs=m.crs,
+                dtype=dtype,
+                band_names=(name,),
+                metadata={f"nxmndr_{k}": v for k, v in self.metadata.items()},
+                block_size=aligned_block_size(m.tiling),
+            )
+            self._writers[name] = writer
+            self._roles[name] = role
+        return writer
+
+    def _vector(self):
+        writer = self._writers.get("detections")
+        if writer is None:
+            writer = self._vector_writer(f"{self.base}_detections.gpkg", crs=self.manifest.crs)
+            self._writers["detections"] = writer
+            self._roles["detections"] = "vector"
+        return writer
+
+    def _embeddings(self):
+        writer = self._writers.get("embeddings")
+        if writer is None:
+            m = self.manifest
+            writer = self._embedding_writer(
+                f"{self.base}_embeddings",
+                manifest={
+                    "job_id": m.job_id,
+                    "crs": m.crs,
+                    "geotransform": list(m.geotransform),
+                    "tiling": m.tiling.to_dict(),
+                    "metadata": dict(self.metadata),
+                },
+            )
+            self._writers["embeddings"] = writer
+            self._roles["embeddings"] = "embedding"
+        return writer
+
+    def progress(self) -> List[Tuple[OutputRef, Dict[str, Any]]]:
+        """Each raster output written so far, with its ``output_progress`` message (CONTRACTS.md decision 51).
+
+        The message: ``kind`` (``labels``, ``instances``, ``values`` or ``confidence``),
+        ``tiles_written``, and the class values seen so far for a label map (null once there
+        are more than ``PALETTE_MAX_CLASSES``) or the instance IDs assigned for an instance map.
+        """
+
+        out = []
+        for name in ("prediction", "confidence"):
+            writer = self._writers.get(name)
+            if writer is None:
+                continue
+            if name == "confidence":
+                info: Dict[str, Any] = {"kind": "confidence"}
+            elif self.kind == KIND_LABELS:
+                values = self._label_values
+                info = {"kind": "labels", "label_values": sorted(values) if values is not None else None}
+            elif self.kind == KIND_INSTANCES:
+                info = {"kind": "instances", "instance_count": self._next_instance - 1}
+            else:
+                info = {"kind": "values"}
+            info["tiles_written"] = self.tiles_written
+            out.append((OutputRef(path=writer.path, role=self._roles[name], metadata=dict(self.metadata)), info))
+        return out
+
+    # ------------------------------------------------------------------ lifecycle
+
+    def finalize(self) -> Tuple[OutputRef, ...]:
+        prediction = self._writers.get("prediction")
+        if prediction is not None and self.kind == KIND_LABELS and self._label_values is not None:
+            setter = getattr(prediction, "set_metadata_item", None)
+            if setter is not None:
+                setter(LABEL_VALUES_KEY, ",".join(str(v) for v in sorted(self._label_values)))
+        if prediction is not None and self.kind == KIND_INSTANCES:
+            setter = getattr(prediction, "set_metadata_item", None)
+            if setter is not None:
+                setter(INSTANCE_COUNT_KEY, str(self._next_instance - 1))
+        refs = []
+        for name in ("prediction", "confidence", "detections", "embeddings"):
+            writer = self._writers.get(name)
+            if writer is not None:
+                refs.append(OutputRef(path=writer.finalize(), role=self._roles[name], metadata=dict(self.metadata)))
+        self._writers.clear()
+        return tuple(refs)
+
+    def abort(self) -> None:
+        for writer in self._writers.values():
+            try:
+                writer.abort()
+            except Exception:  # noqa: BLE001 - best effort cleanup of temporary files
                 pass
-    return rl, out_path
+        self._writers.clear()
 
 
-def get_project_temp_dir(subdir: str, run_timestamp: str) -> str:
-    """Project-relative temp dir with fallback to system temp."""
+# ---------------------------------------------------------------------- main thread
+
+
+def _require_main_thread() -> None:
+    from qgis.core import QgsApplication
+    from qgis.PyQt.QtCore import QThread
+
+    app = QgsApplication.instance()
+    if app is not None and QThread.currentThread() is not app.thread():
+        raise RuntimeError("layers may only be attached on the main thread (plan item 4)")
+
+
+def _layer_name(name_prefix: str, role: str) -> str:
+    return f"{name_prefix or 'nxmndr'} {LAYER_ROLE_WORDS.get(role, role)}"
+
+
+def attach_job_outputs(
+    outputs: Sequence[OutputRef],
+    *,
+    project=None,
+    name_prefix: str = "",
+    provisional: Optional[Dict[str, Any]] = None,
+) -> List[Any]:
+    """Add the raster and vector outputs of a finished job to the project (main thread only).
+
+    Each layer is named ``<name_prefix> <role word>``: the role, or ``detections`` for the
+    GeoPackage of a detection job. The inference view's prefix is ``<input layer name> <model
+    basename>`` (CONTRACTS.md decision 49). Embedding outputs have no layer. ``provisional``
+    maps an output path to the layer ``attach_provisional_output`` already put in the project
+    for it while the job ran: that layer is kept, pointed at the finished file and styled like
+    a new one (decision 51). Returns the layers in output order.
+    """
+
+    from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
+
+    _require_main_thread()
+    project = project or QgsProject.instance()
+    layers = []
+    for ref in outputs:
+        name = _layer_name(name_prefix, ref.role)
+        kept = (provisional or {}).get(ref.path) if ref.role in ("prediction", "instances", "confidence") else None
+        if kept is not None:
+            layer = kept
+            layer.setName(name)
+            _reload_finished_raster(layer, ref.path)
+        elif ref.role in ("prediction", "instances", "confidence"):
+            layer = QgsRasterLayer(ref.path, name)
+        elif ref.role == "vector":
+            layer = QgsVectorLayer(f"{ref.path}|layername=detections", name, "ogr")
+        else:
+            continue
+        if not layer.isValid():
+            raise RuntimeError(f"output {ref.path} did not load as a layer")
+        for key, value in ref.metadata.items():
+            layer.setCustomProperty(f"nxmndr_{key}", value)
+        if ref.role == "prediction":
+            style_label_layer(layer, ref.path)
+        elif ref.role == "instances":
+            style_instance_layer(layer, ref.path, ref.metadata.get("job_id", ""))
+        if kept is None:
+            project.addMapLayer(layer)
+        else:
+            layer.triggerRepaint()
+        layers.append(layer)
+    return layers
+
+
+def attach_provisional_output(output: OutputRef, info: Dict[str, Any], *, project=None, name_prefix: str = ""):
+    """Add the raster that a running job's ``output_progress`` event names (main thread only; decision 51).
+
+    The layer gets the name and custom properties ``attach_job_outputs`` gives the finished
+    output, and the provisional renderer of ``style_provisional_layer``. Returns the layer.
+    """
+
+    from qgis.core import QgsProject, QgsRasterLayer
+
+    _require_main_thread()
+    project = project or QgsProject.instance()
+    layer = QgsRasterLayer(output.path, _layer_name(name_prefix, output.role))
+    if not layer.isValid():
+        raise RuntimeError(f"output {output.path} did not load as a layer")
+    for key, value in output.metadata.items():
+        layer.setCustomProperty(f"nxmndr_{key}", value)
+    style_provisional_layer(layer, output.role, info, output.metadata.get("job_id", ""))
+    project.addMapLayer(layer)
+    return layer
+
+
+def style_provisional_layer(layer, role: str, info: Dict[str, Any], seed: str) -> None:
+    """The renderer of a raster while its job runs, from its latest ``output_progress`` message.
+
+    A label map gets ``style_label_layer``'s palette over the class values written so far (it
+    keeps its renderer while the message lists none, or null beyond ``PALETTE_MAX_CLASSES``);
+    an instance map ``style_instance_layer``'s palette for the IDs assigned so far, seeded with
+    ``seed`` (the job ID); confidence and value maps keep QGIS's default renderer.
+    """
+
+    if role == "prediction" and info.get("kind") == "labels" and info.get("label_values"):
+        _set_label_palette(layer, [int(v) for v in info["label_values"]])
+    elif role == "instances":
+        _set_instance_palette(layer, seed, int(info.get("instance_count") or 0))
+
+
+def detach_provisional_outputs(layers: Dict[str, str], *, project=None) -> None:
+    """Remove a cancelled or failed job's provisional layers (main thread only; decision 51).
+
+    ``layers`` maps an output path to its layer ID. The job's thread deletes the files
+    (``OutputSet.abort``) before or after this runs; closing a layer may save GDAL statistics
+    beside a raster that is already gone, and that file is removed too.
+    """
+
+    from qgis.core import QgsProject
+
+    _require_main_thread()
+    project = project or QgsProject.instance()
+    for path, layer_id in layers.items():
+        if project.mapLayer(layer_id) is not None:
+            project.removeMapLayer(layer_id)
+        if not os.path.exists(path):
+            _remove_file(path + ".aux.xml")
+
+
+def _reload_finished_raster(layer, path: str) -> None:
+    """Point a provisional layer at its finished file, with nothing kept from the partial file.
+
+    GDAL saves the statistics QGIS computed on the partial file in ``<path>.aux.xml`` when the
+    layer's handle closes, and later handles and new layers would read them (a confidence map
+    stretched over its first tile). So: reload (the old handle closes and saves), remove that
+    file, take a new data provider (QGIS caches statistics per provider), and give the layer the
+    renderer a layer created now on the finished file gets.
+    """
+
+    from qgis.core import QgsDataProvider, QgsRasterLayer
+
+    layer.dataProvider().reloadData()
+    _remove_file(path + ".aux.xml")
+    layer.setDataSource(path, layer.name(), "gdal", QgsDataProvider.ProviderOptions())
+    fresh = QgsRasterLayer(path, layer.name())
+    if fresh.isValid() and fresh.renderer() is not None:
+        layer.setRenderer(fresh.renderer().clone())
+
+
+def _remove_file(path: str) -> None:
     try:
-        project = QgsProject.instance()
-        project_file = project.fileName()
-        if project_file:
-            project_dir = os.path.abspath(os.path.join(project_file, os.pardir))
-            project_name = (
-                project.baseName()
-                or os.path.splitext(os.path.basename(project_file))[0]
-            )
-            safe_project_name = project_name.replace("/", "_").replace("\\", "_")
-            path = os.path.join(
-                project_dir,
-                "nxmndr_outputs",
-                safe_project_name,
-                run_timestamp,
-                subdir,
-            )
-            os.makedirs(path, exist_ok=True)
-            return path
-    except Exception:
+        os.remove(path)
+    except FileNotFoundError:
         pass
 
-    fallback_dir = os.path.join(tempfile.gettempdir(), "nxmndr", subdir)
-    os.makedirs(fallback_dir, exist_ok=True)
-    return fallback_dir
+
+def style_label_layer(layer, path: str) -> bool:
+    """Paletted renderer with a transparent background (0) when the class values are known."""
+
+    from osgeo import gdal
+
+    ds = gdal.Open(path)
+    raw = ds.GetMetadataItem(LABEL_VALUES_KEY) if ds is not None else None
+    ds = None
+    if not raw:
+        return False
+    _set_label_palette(layer, [int(v) for v in raw.split(",")])
+    return True
 
 
-def get_intermediate_dir(
-    subdir: str,
-    run_timestamp: str,
-    logger=None,
-    *,
-    fallback_root: Optional[Path] = None,
-) -> Path:
-    """Project-scoped temp dir with optional logger and custom fallback."""
-    try:
-        return Path(get_project_temp_dir(subdir, run_timestamp))
-    except Exception as exc:  # pragma: no cover - defensive
-        if logger:
-            try:
-                logger.warning(
-                    "Failed to create project-relative intermediate directory: %s",
-                    exc,
-                )
-            except Exception:
-                pass
+def _set_label_palette(layer, values: Sequence[int]) -> None:
+    from qgis.core import QgsPalettedRasterRenderer
+    from qgis.PyQt.QtGui import QColor
 
-    root = fallback_root or Path(tempfile.gettempdir())
-    fallback_dir = root / "nxmndr" / subdir
-    fallback_dir.mkdir(parents=True, exist_ok=True)
-    return fallback_dir
-
-
-@contextmanager
-def capture_temp_dirs(inference_settings, model_info, logger=None):
-    """Collect capture temp dirs from settings and clean them up on exit."""
-    dirs = []
-    candidates = []
-    sources = (
-        getattr(inference_settings, "get", lambda *_: None),
-        getattr(model_info, "get", lambda *_: None),
-    )
-    keys = ("capture_temp_dir", "capture_temp_dirs")
-
-    for getter in sources:
-        for key in keys:
-            try:
-                value = getter(key)
-            except Exception:
-                value = None
-            if not value:
-                continue
-            if isinstance(value, (list, tuple, set)):
-                candidates.extend(value)
-            else:
-                candidates.append(value)
-
-    for candidate in candidates:
-        try:
-            path = Path(str(candidate))
-        except Exception:
+    classes = []
+    for index, value in enumerate(values):
+        if value == 0:
+            classes.append(QgsPalettedRasterRenderer.Class(0, QColor(0, 0, 0, 0), "Background"))
             continue
-        if path and path not in dirs:
-            dirs.append(path)
-
-    try:
-        yield dirs
-    finally:
-        for temp_dir in list(dirs):
-            try:
-                shutil.rmtree(temp_dir, ignore_errors=True)
-            except Exception as exc:  # pragma: no cover - defensive
-                if logger:
-                    try:
-                        logger.debug(
-                            "Failed to remove capture temp dir %s: %s", temp_dir, exc
-                        )
-                    except Exception:
-                        pass
-        dirs.clear()
+        color = QColor.fromHsv((index * 137) % 360, 166, 242)
+        classes.append(QgsPalettedRasterRenderer.Class(value, color, f"Class {value}"))
+    layer.setRenderer(QgsPalettedRasterRenderer(layer.dataProvider(), 1, classes))
+    layer.triggerRepaint()
 
 
-def get_prompt_output_dir(
-    capture_output_dir: Optional[str], run_timestamp: str, logger=None
-) -> Path:
-    """Prompt GeoJSON directory near captures, with project-based fallback."""
-    if capture_output_dir:
-        try:
-            path = Path(capture_output_dir)
-            path.mkdir(parents=True, exist_ok=True)
-            return path
-        except Exception as exc:  # pragma: no cover - defensive
-            if logger:
-                try:
-                    logger.debug(
-                        "Failed to use capture_output_dir '%s' for prompts: %s",
-                        capture_output_dir,
-                        exc,
-                    )
-                except Exception:
-                    pass
+def instance_hues(seed: str, count: int) -> List[int]:
+    """Hues (0-359) of instance IDs 1..``count``, drawn from a generator seeded with ``seed`` (the job ID).
 
-    return Path(get_project_temp_dir("inputs/sam_prompts", run_timestamp))
-
-
-def build_output_path(
-    model_id: str,
-    subdir: str,
-    run_timestamp: str,
-    *,
-    extension: str = ".tif",
-    capture_output_dir: Optional[str] = None,
-    logger=None,
-) -> Path:
-    """Consistent output path rooted at capture_output_dir when provided.
-
-    Names use the run timestamp for reproducibility; falls back to a short counter
-    if a collision occurs in the target directory.
+    The same job always gets the same colours, and an ID's hue does not depend on ``count``.
     """
-    base_dir: Path
-    if capture_output_dir:
-        try:
-            base_dir = Path(capture_output_dir) / run_timestamp / subdir
-            base_dir.mkdir(parents=True, exist_ok=True)
-        except Exception as exc:  # pragma: no cover - defensive
-            if logger:
-                try:
-                    logger.debug(
-                        "Failed to use capture_output_dir '%s': %s",
-                        capture_output_dir,
-                        exc,
-                    )
-                except Exception:
-                    pass
-            base_dir = get_intermediate_dir(subdir, run_timestamp, logger=logger)
-    else:
-        base_dir = get_intermediate_dir(subdir, run_timestamp, logger=logger)
 
-    safe_model_id = str(model_id or "model").replace("/", "_").replace("\\", "_")
-    suffix = extension if extension.startswith(".") else f".{extension}"
-    stem = f"{safe_model_id}_{run_timestamp}"
+    rng = random.Random(str(seed))
+    return [rng.randrange(360) for _ in range(max(0, int(count)))]
 
-    candidate = base_dir / f"{stem}{suffix}"
-    if not candidate.exists():
-        return candidate
 
-    for idx in range(1, 1000):  # pragma: no cover - defensive
-        candidate = base_dir / f"{stem}_{idx}{suffix}"
-        if not candidate.exists():
-            return candidate
+def style_instance_layer(layer, path: str, seed: str) -> bool:
+    """Paletted renderer for an instance map: 0 transparent, each ID a random hue seeded with the job ID.
 
-    # As a last resort, return the last candidate even if it exists
-    return candidate
+    Saturation and value are the label maps' (``style_label_layer``). False, with QGIS's default
+    renderer kept, when the map does not record its instance count.
+    """
+
+    from osgeo import gdal
+
+    ds = gdal.Open(path)
+    raw = ds.GetMetadataItem(INSTANCE_COUNT_KEY) if ds is not None else None
+    ds = None
+    try:
+        count = int(raw)
+    except (TypeError, ValueError):
+        return False
+    _set_instance_palette(layer, seed, count)
+    return True
+
+
+def _set_instance_palette(layer, seed: str, count: int) -> None:
+    from qgis.core import QgsPalettedRasterRenderer
+    from qgis.PyQt.QtGui import QColor
+
+    classes = [QgsPalettedRasterRenderer.Class(0, QColor(0, 0, 0, 0), "Background")]
+    for value, hue in enumerate(instance_hues(seed, count), start=1):
+        classes.append(QgsPalettedRasterRenderer.Class(value, QColor.fromHsv(hue, 166, 242), f"Instance {value}"))
+    layer.setRenderer(QgsPalettedRasterRenderer(layer.dataProvider(), 1, classes))
+    layer.triggerRepaint()
+
+
+__all__ = [
+    "INSTANCE_COUNT_KEY",
+    "LABEL_VALUES_KEY",
+    "LAYER_ROLE_WORDS",
+    "OutputInvalidationError",
+    "OutputSet",
+    "attach_job_outputs",
+    "attach_provisional_output",
+    "detach_provisional_outputs",
+    "instance_hues",
+    "safe_name",
+    "style_instance_layer",
+    "style_label_layer",
+    "style_provisional_layer",
+]

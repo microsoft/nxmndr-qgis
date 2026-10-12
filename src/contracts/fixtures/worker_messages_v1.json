@@ -1,0 +1,540 @@
+{
+ "about": "Process-control NDJSON messages v1. Each valid entry is one line's JSON object. The secret in req-2 is a test value.",
+ "valid": [
+  {
+   "contract": "worker_command",
+   "version": 1,
+   "command": "start_helper",
+   "request_id": "req-1",
+   "job": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-ql-1",
+    "operation": "cloud_image_edit",
+    "protocol_version": 1,
+    "output_dir": "/out/job-ql-1",
+    "model": null,
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "azure-proxy",
+     "compute_kind": "cloud",
+     "timeout_s": 180.0,
+     "endpoint": "http://127.0.0.1:8080",
+     "cloud_provider": "azure_openai",
+     "connection_mode": "proxy",
+     "model": "gpt-image-1",
+     "api_version": "2025-04-01-preview",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "rendered",
+     "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:3857",
+     "geotransform": [
+      2238831.0,
+      9.1123046875,
+      0.0,
+      -4054438.0,
+      0.0,
+      -9.1123046875
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      1,
+      2,
+      3
+     ],
+     "dtype": "uint8",
+     "nodata": null,
+     "apply_scale_offset": false
+    },
+    "tiling": null,
+    "prompts": null,
+    "options": {
+     "prompt": "Segment fields, roads and water.",
+     "size": "1024x1024"
+    }
+   },
+   "target_request_id": "",
+   "secrets": {}
+  },
+  {
+   "contract": "worker_command",
+   "version": 1,
+   "command": "start_helper",
+   "request_id": "req-2",
+   "job": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-ql-2",
+    "operation": "cloud_image_edit",
+    "protocol_version": 1,
+    "output_dir": "/out/job-ql-2",
+    "model": null,
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "openai-direct",
+     "compute_kind": "cloud",
+     "timeout_s": 180.0,
+     "endpoint": "https://api.openai.com/v1",
+     "cloud_provider": "openai",
+     "connection_mode": "direct",
+     "model": "gpt-image-1",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": "memory:openai-test"
+    },
+    "input": {
+     "mode": "rendered",
+     "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:3857",
+     "geotransform": [
+      2238831.0,
+      9.1123046875,
+      0.0,
+      -4054438.0,
+      0.0,
+      -9.1123046875
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      1,
+      2,
+      3
+     ],
+     "dtype": "uint8",
+     "nodata": null,
+     "apply_scale_offset": false
+    },
+    "tiling": null,
+    "prompts": null,
+    "options": {
+     "prompt": "Segment fields."
+    }
+   },
+   "target_request_id": "",
+   "secrets": {
+    "memory:openai-test": "test-value-not-a-secret"
+   }
+  },
+  {
+   "contract": "worker_command",
+   "version": 1,
+   "command": "start_helper",
+   "request_id": "req-3",
+   "job": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-catalog-1",
+    "operation": "model_catalog",
+    "protocol_version": 1,
+    "output_dir": "",
+    "model": null,
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": null,
+    "tiling": null,
+    "prompts": null,
+    "options": {}
+   },
+   "target_request_id": "",
+   "secrets": {}
+  },
+  {
+   "contract": "worker_command",
+   "version": 1,
+   "command": "cancel",
+   "request_id": "req-4",
+   "job": null,
+   "target_request_id": "req-2",
+   "secrets": {}
+  },
+  {
+   "contract": "worker_command",
+   "version": 1,
+   "command": "shutdown",
+   "request_id": "req-5",
+   "job": null,
+   "target_request_id": "",
+   "secrets": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "ready",
+   "request_id": "",
+   "ready": {
+    "worker_version": "0.1.0",
+    "contracts_version": 1,
+    "python_version": "3.12.0",
+    "numpy_version": "2.4.3",
+    "grpc_endpoint": "127.0.0.1:50999",
+    "pid": 4242,
+    "capabilities": {
+     "cuda": "false",
+     "stream_context_version": "1"
+    }
+   },
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "helper_progress",
+   "request_id": "req-1",
+   "ready": null,
+   "progress": 0.25,
+   "message": "calling image edit",
+   "error_code": "",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "helper_result",
+   "request_id": "req-1",
+   "ready": null,
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "result": {
+    "outputs": [
+     "/out/job-ql-1/api_raw.png"
+    ],
+    "size": [
+     1024,
+     1024
+    ]
+   }
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "helper_error",
+   "request_id": "req-3",
+   "ready": null,
+   "progress": null,
+   "message": "catalog unavailable",
+   "error_code": "internal",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "cancel_ack",
+   "request_id": "req-2",
+   "ready": null,
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "helper_cancelled",
+   "request_id": "req-2",
+   "ready": null,
+   "progress": null,
+   "message": "cancelled by host",
+   "error_code": "",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "shutdown_ack",
+   "request_id": "req-5",
+   "ready": null,
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "result": {}
+  },
+  {
+   "contract": "worker_event",
+   "version": 1,
+   "event": "fatal",
+   "request_id": "",
+   "ready": null,
+   "progress": null,
+   "message": "grpc server failed to bind",
+   "error_code": "",
+   "result": {}
+  }
+ ],
+ "invalid": [
+  {
+   "reason": "tiled jobs never cross the control channel",
+   "payload": {
+    "contract": "worker_command",
+    "version": 1,
+    "command": "start_helper",
+    "request_id": "req-1",
+    "job": {
+     "contract": "job_request",
+     "version": 1,
+     "job_id": "job-onnx-1",
+     "operation": "tiled_inference",
+     "protocol_version": 1,
+     "output_dir": "/out/job-onnx-1",
+     "model": {
+      "contract": "model_selection",
+      "version": 1,
+      "source_kind": "url",
+      "locator": "https://example.org/models/tiny.onnx",
+      "format": "onnx",
+      "task": "classification",
+      "model_class": "",
+      "revision": "",
+      "source_metadata": {},
+      "preferred_provider_id": ""
+     },
+     "provider": {
+      "contract": "provider_config",
+      "version": 1,
+      "provider_id": "local",
+      "compute_kind": "local",
+      "timeout_s": 120.0,
+      "endpoint": "",
+      "cloud_provider": "",
+      "connection_mode": "",
+      "model": "",
+      "api_version": "",
+      "organization": "",
+      "project": "",
+      "credential_ref": ""
+     },
+     "input": {
+      "mode": "native",
+      "source_uri": "/data/scene.tif",
+      "provider_key": "gdal",
+      "crs": "EPSG:32633",
+      "geotransform": [
+       500000.0,
+       10.0,
+       0.0,
+       4000000.0,
+       0.0,
+       -10.0
+      ],
+      "width": 1024,
+      "height": 1024,
+      "bands": [
+       3,
+       2,
+       1
+      ],
+      "dtype": "uint16",
+      "nodata": 0.0,
+      "apply_scale_offset": false
+     },
+     "tiling": {
+      "chip_width": 224,
+      "chip_height": 224,
+      "window_width": 32,
+      "window_height": 32,
+      "stride_x": 32,
+      "stride_y": 32
+     },
+     "prompts": null,
+     "options": {
+      "task_type": "segmentation",
+      "return_embeddings": "false"
+     }
+    },
+    "target_request_id": "",
+    "secrets": {}
+   }
+  },
+  {
+   "reason": "secret for a credential the job's provider does not reference",
+   "payload": {
+    "contract": "worker_command",
+    "version": 1,
+    "command": "start_helper",
+    "request_id": "req-2",
+    "job": {
+     "contract": "job_request",
+     "version": 1,
+     "job_id": "job-ql-2",
+     "operation": "cloud_image_edit",
+     "protocol_version": 1,
+     "output_dir": "/out/job-ql-2",
+     "model": null,
+     "provider": {
+      "contract": "provider_config",
+      "version": 1,
+      "provider_id": "openai-direct",
+      "compute_kind": "cloud",
+      "timeout_s": 180.0,
+      "endpoint": "https://api.openai.com/v1",
+      "cloud_provider": "openai",
+      "connection_mode": "direct",
+      "model": "gpt-image-1",
+      "api_version": "",
+      "organization": "",
+      "project": "",
+      "credential_ref": "memory:openai-test"
+     },
+     "input": {
+      "mode": "rendered",
+      "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+      "provider_key": "gdal",
+      "crs": "EPSG:3857",
+      "geotransform": [
+       2238831.0,
+       9.1123046875,
+       0.0,
+       -4054438.0,
+       0.0,
+       -9.1123046875
+      ],
+      "width": 1024,
+      "height": 1024,
+      "bands": [
+       1,
+       2,
+       3
+      ],
+      "dtype": "uint8",
+      "nodata": null,
+      "apply_scale_offset": false
+     },
+     "tiling": null,
+     "prompts": null,
+     "options": {
+      "prompt": "Segment fields."
+     }
+    },
+    "target_request_id": "",
+    "secrets": {
+     "qgis_auth:other": "x"
+    }
+   }
+  },
+  {
+   "reason": "cancel without target_request_id",
+   "payload": {
+    "contract": "worker_command",
+    "version": 1,
+    "command": "cancel",
+    "request_id": "req-4",
+    "job": null,
+    "target_request_id": "",
+    "secrets": {}
+   }
+  },
+  {
+   "reason": "ready event with a request_id",
+   "payload": {
+    "contract": "worker_event",
+    "version": 1,
+    "event": "ready",
+    "request_id": "req-1",
+    "ready": {
+     "worker_version": "0.1.0",
+     "contracts_version": 1,
+     "python_version": "3.12.0",
+     "numpy_version": "2.4.3",
+     "grpc_endpoint": "127.0.0.1:50999",
+     "pid": 4242,
+     "capabilities": {
+      "cuda": "false",
+      "stream_context_version": "1"
+     }
+    },
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "result": {}
+   }
+  },
+  {
+   "reason": "helper event without request_id",
+   "payload": {
+    "contract": "worker_event",
+    "version": 1,
+    "event": "helper_result",
+    "request_id": "",
+    "ready": null,
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "result": {
+     "outputs": [
+      "/out/job-ql-1/api_raw.png"
+     ],
+     "size": [
+      1024,
+      1024
+     ]
+    }
+   }
+  },
+  {
+   "reason": "contracts_version must be >= 1",
+   "payload": {
+    "contract": "worker_event",
+    "version": 1,
+    "event": "ready",
+    "request_id": "",
+    "ready": {
+     "worker_version": "0.1.0",
+     "contracts_version": 0,
+     "python_version": "3.12.0",
+     "numpy_version": "2.4.3",
+     "grpc_endpoint": "127.0.0.1:50999",
+     "pid": 4242,
+     "capabilities": {
+      "cuda": "false",
+      "stream_context_version": "1"
+     }
+    },
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "result": {}
+   }
+  },
+  {
+   "reason": "helper_error without message",
+   "payload": {
+    "contract": "worker_event",
+    "version": 1,
+    "event": "helper_error",
+    "request_id": "req-3",
+    "ready": null,
+    "progress": null,
+    "message": "",
+    "error_code": "internal",
+    "result": {}
+   }
+  }
+ ]
+}

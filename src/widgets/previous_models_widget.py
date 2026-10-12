@@ -8,8 +8,8 @@ from __future__ import annotations
 import datetime
 from typing import Dict, List
 
-from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import (
+from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtWidgets import (
     QComboBox,
     QHBoxLayout,
     QLabel,
@@ -21,7 +21,9 @@ from PyQt5.QtWidgets import (
 )
 
 from .. import style
+from ..contracts import ContractError
 from ..model_registry import ModelRegistry
+from ..model_selection import normalize_selection, unserved_reason
 from ..qgis_logging import get_qgis_logger
 from .search_result import SearchResultWidget
 
@@ -36,7 +38,7 @@ class RegistryResultList(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
@@ -51,19 +53,19 @@ class RegistryResultList(QWidget):
                 "padding: 4px 4px 0 12px;",
             )
         )
-        layout.addWidget(self.header_label, alignment=Qt.AlignLeft)
+        layout.addWidget(self.header_label, alignment=Qt.AlignmentFlag.AlignLeft)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
-        self.scroll.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
-        self.scroll.setFrameShape(QScrollArea.NoFrame)  # Remove frame for cleaner look
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.scroll.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
+        self.scroll.setFrameShape(QScrollArea.Shape.NoFrame)  # Remove frame for cleaner look
 
         self.content = QWidget()
         self.content_layout = QVBoxLayout(self.content)
         self.content_layout.setSpacing(10)
         self.content_layout.setContentsMargins(12, 12, 12, 12)
-        self.tail_spacer = QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding)
+        self.tail_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         self.content_layout.addItem(self.tail_spacer)
 
         self.scroll.setWidget(self.content)
@@ -144,7 +146,7 @@ class PreviousModelsWidget(QWidget):
         layout.addLayout(selector_row)
 
         self.empty_label = QLabel("No models have been saved yet.")
-        self.empty_label.setAlignment(Qt.AlignCenter)
+        self.empty_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.empty_label.setStyleSheet(
             style.compose_styles(
                 style.color_rule("#4d566f"),
@@ -155,7 +157,7 @@ class PreviousModelsWidget(QWidget):
         layout.addWidget(self.empty_label)
 
         self.result_list = RegistryResultList()
-        self.result_list.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
+        self.result_list.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Expanding)
         self.result_list.model_selected.connect(self._on_entry_selected)
         self.result_list.remove_requested.connect(self._on_entry_remove)
         layout.addWidget(self.result_list)
@@ -258,6 +260,8 @@ class PreviousModelsWidget(QWidget):
             entries = entries_obj
         prepared: List[Dict[str, object]] = []
         for entry in entries:
+            if not self._is_served(entry):
+                continue
             display = self._build_display_info(entry)
             if not display:
                 continue
@@ -278,6 +282,25 @@ class PreviousModelsWidget(QWidget):
         self.result_list.show()
         self.result_list.populate(prepared)
         registry_logger.debug("Result list populated and shown")
+
+    @staticmethod
+    def _is_served(entry: Dict[str, object]) -> bool:
+        """Whether the entry's selection runs on the rebuilt pipeline (model_selection.unserved_reason).
+
+        Entries saved by earlier plugin versions can name paths the server refuses (a
+        torchvision class, a whole pickled model); they stay in the registry but are not listed.
+        """
+        model = entry.get("model")
+        if not isinstance(model, dict):
+            return False
+        try:
+            selection = normalize_selection(model)
+        except ContractError:
+            return False
+        reason = unserved_reason(selection)
+        if reason:
+            registry_logger.info("Saved model %s not listed: %s", selection.locator, reason)
+        return not reason
 
     def _build_display_info(self, entry: Dict[str, object]) -> Dict[str, object] | None:
         model = entry.get("model")

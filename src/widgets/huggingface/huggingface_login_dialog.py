@@ -9,8 +9,8 @@ import base64
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from urllib.parse import parse_qs, urlparse
 
-from PyQt5.QtCore import pyqtSignal, QTimer
-from PyQt5.QtWidgets import (
+from qgis.PyQt.QtCore import pyqtSignal, QTimer
+from qgis.PyQt.QtWidgets import (
     QDialog,
     QLabel,
     QMessageBox,

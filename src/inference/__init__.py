@@ -1,12 +1,9 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Inference package.
+"""Host tiled-inference pipeline: prompt mapping, gRPC session, orchestration, outputs.
 
-Backends and shared orchestration utilities for local and remote inference.
+Import the submodules directly (``inference.orchestrator``, ``inference.streaming``,
+``inference.io``). This package imports nothing at load time, so it stays off the
+plugin-load path's dependency list (CONTRACTS.md 1.4).
 """
-
-from . import backends
-from .backends import *  # noqa: F401,F403
-
-__all__ = backends.__all__

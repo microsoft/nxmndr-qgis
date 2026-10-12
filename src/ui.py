@@ -1,13 +1,15 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
+import os
+import sys
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 import requests
-from PyQt5.QtCore import QObject, Qt, pyqtSignal
-from PyQt5.QtWidgets import (
-    QAction,
+from qgis.PyQt.QtCore import QObject, Qt, pyqtSignal
+from qgis.PyQt.QtGui import QAction
+from qgis.PyQt.QtWidgets import (
     QDialog,
     QDockWidget,
     QHBoxLayout,
@@ -20,18 +22,17 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
-from .debug_state import is_debug_mode, set_debug_mode
+from .cloud import CredentialError
 from .qgis_logging import get_qgis_logger
 from .plugin_settings import PluginSettings
 from .provider_registry import initialize_provider_registry
-from .widgets import WorkflowManagerWidget, QuickLabelsWidget
-from .widgets.huggingface import HuggingFaceLoginDialog
 from .widgets.azure.azure_login_dialog import (
     AzureLoginDialog,
     AZURE_TOKEN_URL,
     AZURE_CLI_CLIENT_ID,
     AZURE_SCOPE,
 )
+from .widgets.openai_login_dialog import OpenAILoginDialog
 from .widgets.plugin_settings_dialog import PluginSettingsDialog
 
 logger = get_qgis_logger(__name__)
@@ -48,6 +49,25 @@ class NxmndrPlugin(QObject):
 
     def unload(self):
         self.ui.unload()
+        purge_plugin_modules()
+
+
+def purge_plugin_modules() -> List[str]:
+    """Remove this plugin's package and all its modules from ``sys.modules``; return their names.
+
+    QGIS's ``unloadPlugin`` forgets only the modules its import hook recorded. Modules
+    loaded through ``importlib`` (the lazy ``widgets`` exports, ``core`` and ``inference``
+    submodules) and parent packages reached by ``from .a.b import c`` stay in
+    ``sys.modules``, so reinstalling the plugin without restarting QGIS would run their
+    old code (wave4-chunk-8.md interface request [5]). Called last in ``unload``: live
+    objects keep their module globals, and the next load imports every module afresh.
+    """
+
+    package = __name__.rpartition(".")[0]
+    names = [name for name in sys.modules if name == package or name.startswith(package + ".")]
+    for name in names:
+        sys.modules.pop(name, None)
+    return names
 
 
 class ModelBrowserUI(QObject):
@@ -62,9 +82,8 @@ class ModelBrowserUI(QObject):
         self.dock_widget = None
         self.quick_labels_dock_widget = None
         self.quick_labels_widget = None
-        self.debug_mode = is_debug_mode()
-        self.debug_action = None
-        self.controller = None
+        self._worker_supervisor = None
+        self._worker_signals = None
         self.azure_token = None
         self._azure_auth: Dict[str, Any] = {}
         self._azure_refresh_failure_ts = 0.0
@@ -92,21 +111,21 @@ class ModelBrowserUI(QObject):
 
         # Add settings action for plugin-wide configuration
         self.settings_action = QAction("Settings...", self.main_window)
+        # Qt's text heuristic gives an action called "Settings..." the Preferences role and,
+        # with the native macOS menu bar, moves it out of this menu into the application
+        # menu, where QGIS's own Options action already sits. Keep it here.
+        self.settings_action.setMenuRole(QAction.MenuRole.NoRole)
         self.settings_action.triggered.connect(self.show_settings_dialog)
         self.menu.addAction(self.settings_action)
-
-        # Add debug mode checkbox
-        self.debug_action = QAction("Debug mode", self.main_window)
-        self.debug_action.setCheckable(True)
-        self.debug_action.setChecked(self.debug_mode)
-        self.debug_action.toggled.connect(self.set_debug_mode)
-        self.menu.addAction(self.debug_action)
         self.menu.show()
         menu_bar.repaint()
 
     def login_huggingface(self, parent=None):
         logger.info("HuggingFace login flow started")
         parent_widget = parent if isinstance(parent, QWidget) else self.main_window
+
+        # Lazy: the huggingface package imports nxmndr at module scope (owner 4).
+        from .widgets.huggingface import HuggingFaceLoginDialog
 
         dialog = HuggingFaceLoginDialog(parent_widget)
         captured_token = {"value": None}
@@ -115,10 +134,10 @@ class ModelBrowserUI(QObject):
             captured_token["value"] = token
 
         dialog.token_received.connect(_store_token)
-        result = dialog.exec_()
+        result = dialog.exec()
 
         token_value = captured_token["value"]
-        if result == QDialog.Accepted and token_value:
+        if result == QDialog.DialogCode.Accepted and token_value:
             self.plugin_settings.set_huggingface_token(token_value)
             logger.info("HuggingFace access token stored in plugin settings")
             QMessageBox.information(
@@ -131,13 +150,58 @@ class ModelBrowserUI(QObject):
         logger.info("HuggingFace login dialog dismissed without saving a token")
         return False
 
+    def login_openai(self, parent=None):
+        logger.info("OpenAI login flow started")
+        parent_widget = parent if isinstance(parent, QWidget) else self.main_window
+
+        dialog = OpenAILoginDialog(parent_widget)
+        captured_key = {"value": None}
+
+        def _store_key(key: str) -> None:
+            captured_key["value"] = key
+
+        dialog.token_received.connect(_store_key)
+        result = dialog.exec()
+
+        key_value = captured_key["value"]
+        if result == QDialog.DialogCode.Accepted and key_value:
+            try:
+                _ref, persistent, error = self.plugin_settings.set_openai_api_key(key_value)
+            except CredentialError as exc:  # no store took it, not even for this session
+                logger.warning("OpenAI API key not stored: %s", exc)
+                QMessageBox.warning(
+                    parent_widget,
+                    "OpenAI Login",
+                    f"The API key could not be stored ({exc}).",
+                )
+                return False
+            if persistent:
+                logger.info("OpenAI API key stored in the QGIS authentication database")
+                QMessageBox.information(
+                    parent_widget,
+                    "OpenAI Login",
+                    "OpenAI API key saved.",
+                )
+            else:
+                logger.warning("OpenAI API key kept for this session only: %s", error)
+                QMessageBox.warning(
+                    parent_widget,
+                    "OpenAI Login",
+                    "The API key could not be stored in the QGIS authentication database "
+                    f"({error}). It is kept for this QGIS session only.",
+                )
+            return True
+
+        logger.info("OpenAI login dialog dismissed without saving a key")
+        return False
+
     def login_azure_foundry(self, parent=None):
         logger.info("Azure AI Foundry login flow started")
         parent_widget = parent if isinstance(parent, QWidget) else self.main_window
         dlg = AzureLoginDialog(parent_widget)
         dlg.token_received.connect(self.set_azure_token)
-        result = dlg.exec_()
-        if result == QDialog.Accepted:
+        result = dlg.exec()
+        if result == QDialog.DialogCode.Accepted:
             logger.info("Azure AI Foundry login dialog completed successfully")
             return True
         logger.info("Azure AI Foundry login dialog dismissed")
@@ -341,12 +405,73 @@ class ModelBrowserUI(QObject):
 
         return updated
 
-    def set_debug_mode(self, checked):
-        self.debug_mode = bool(checked)
-        set_debug_mode(self.debug_mode)
-        logger.info(f"Debug mode set to {self.debug_mode}")
-        if self.controller:
-            self.controller.debug_mode = self.debug_mode
+    def worker_supervisor(self):
+        """The local worker's supervisor, created on first local use (not at initGui).
+
+        Chunk 2's constructor (wave-1 request [1]). The launch spec is built per launch from
+        ``PluginSettings.runtime_settings()`` (chunk 5 request [0]), so Runtime settings
+        changed in Settings apply to the next start. Callers start it (``start()``, then
+        ``endpoint`` in state ``ready``); ``unload()`` stops it.
+        """
+        if self._worker_supervisor is None:
+            from qgis.core import QgsApplication
+
+            from .runtime import WorkerSupervisor, build_launch_spec, qgis_private_prefixes
+            from .runtime.qt import QProcessTransport, QtScheduler
+
+            work_dir = self._worker_work_dir()
+
+            def spec_factory():
+                spec, _env = build_launch_spec(
+                    self.plugin_settings.runtime_settings(),
+                    work_dir=work_dir,
+                    private_prefixes=qgis_private_prefixes(extra=[QgsApplication.prefixPath()]),
+                )
+                return spec
+
+            self._worker_supervisor = WorkerSupervisor(
+                spec_factory,
+                QProcessTransport,
+                QtScheduler(),
+                listener=self.worker_signals(),
+            )
+        return self._worker_supervisor
+
+    def worker_capabilities(self) -> Optional[Dict[str, str]]:
+        """The ready local worker's Capabilities, or None when no worker is ready.
+
+        Reads what the worker announced when it became ready; starts nothing. The Local
+        tab offers the model classes listed there (model_selection.offered_model_classes).
+        """
+        supervisor = self._worker_supervisor
+        if supervisor is None:
+            return None
+        from .runtime import READY
+
+        info = supervisor.ready_info if supervisor.state == READY else None
+        return dict(info.capabilities) if info is not None else None
+
+    def worker_signals(self):
+        """The supervisor's Qt signals (``runtime.qt.SupervisorSignals``); created on first use.
+
+        Separate from the supervisor so the Settings dialog can follow the worker state
+        before any worker was needed. Creating it starts nothing.
+        """
+        if self._worker_signals is None:
+            from .runtime.qt import SupervisorSignals
+
+            self._worker_signals = SupervisorSignals()
+        return self._worker_signals
+
+    @staticmethod
+    def _worker_work_dir() -> str:
+        """Private working directory under the QGIS profile (sys.path[0] of the worker under -m)."""
+        from qgis.core import QgsApplication
+
+        path = os.path.join(QgsApplication.qgisSettingsDirPath(), "nxmndr", "worker")
+        os.makedirs(path, mode=0o700, exist_ok=True)
+        os.chmod(path, 0o700)
+        return path
 
     def unload(self):
         """Clean up resources and remove the dock widget and menu from the main window."""
@@ -356,6 +481,14 @@ class ModelBrowserUI(QObject):
                 self.workflow_manager.cleanup()
             self.main_window.removeDockWidget(self.dock_widget)
             self.dock_widget.close()
+        if self._worker_supervisor is not None:
+            # Bounded: at most shutdown_s + kill_s + 5 s (chunk 2's Timeouts), then no child remains.
+            try:
+                self._worker_supervisor.stop()
+            except Exception as exc:  # unload must continue
+                logger.warning("Worker shutdown at unload failed: %s", exc)
+            self._worker_supervisor = None
+            self._worker_signals = None
         if self.quick_labels_dock_widget:
             self.main_window.removeDockWidget(self.quick_labels_dock_widget)
             self.quick_labels_dock_widget.close()
@@ -372,7 +505,7 @@ class ModelBrowserUI(QObject):
             # Create the dock widget
             self.dock_widget = QDockWidget("Model Browser", self.main_window)
             self.dock_widget.setObjectName("ModelBrowserDockWidget")
-            self.dock_widget.setAllowedAreas(Qt.RightDockWidgetArea)
+            self.dock_widget.setAllowedAreas(Qt.DockWidgetArea.RightDockWidgetArea)
 
             # Create main container
             main_widget = QWidget()
@@ -381,21 +514,22 @@ class ModelBrowserUI(QObject):
             layout.setSpacing(10)
             layout.setContentsMargins(10, 10, 10, 10)
 
-            # Import and create our workflow manager widget
+            # Import and create our workflow manager widget (lazy: not on the load path)
+            from .widgets.workflow_manager import WorkflowManagerWidget
+
             self.workflow_manager = WorkflowManagerWidget(
                 parent=main_widget,
                 iface=self.iface,
-                debug_mode=is_debug_mode(),
                 settings=self.plugin_settings,
-                azure_token_provider=self.get_azure_token,
-                open_settings_callback=self.show_settings_dialog,
+                worker_supervisor=self.worker_supervisor,
+                worker_capabilities=self.worker_capabilities,
             )
             layout.addWidget(self.workflow_manager)
 
             logger.debug("Added WorkflowManagerWidget to main layout")
             # Set the dock widget's content
             self.dock_widget.setWidget(main_widget)
-            self.main_window.addDockWidget(Qt.RightDockWidgetArea, self.dock_widget)
+            self.main_window.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.dock_widget)
             logger.debug("Model browser panel created and shown")
         else:
             logger.debug("Dock widget already exists, showing it")
@@ -412,10 +546,14 @@ class ModelBrowserUI(QObject):
             self.main_window,
             settings=self.plugin_settings,
             on_login_huggingface=self.login_huggingface,
+            on_login_openai=self.login_openai,
             on_login_azure=self.login_azure_foundry,
             initial_tab=focus_tab,
+            worker_supervisor=self.worker_supervisor,
+            worker_signals=self.worker_signals(),
+            azure_token_provider=self.get_azure_token,
         )
-        result = dialog.exec_()
+        result = dialog.exec()
         self._restore_azure_auth()
         self.provider_registry = initialize_provider_registry(self.plugin_settings)
         if hasattr(self, "workflow_manager") and getattr(
@@ -426,7 +564,7 @@ class ModelBrowserUI(QObject):
             except AttributeError:
                 pass
 
-        if result == QDialog.Accepted:
+        if result == QDialog.DialogCode.Accepted:
             logger.debug("Plugin settings dialog accepted; notifying widgets")
             if self.quick_labels_widget:
                 self.quick_labels_widget.on_settings_changed()
@@ -451,17 +589,20 @@ class ModelBrowserUI(QObject):
                 )
                 self.quick_labels_dock_widget.setObjectName("QuickLabelsDockWidget")
                 self.quick_labels_dock_widget.setAllowedAreas(
-                    Qt.RightDockWidgetArea | Qt.LeftDockWidgetArea
+                    Qt.DockWidgetArea.RightDockWidgetArea | Qt.DockWidgetArea.LeftDockWidgetArea
                 )
 
-                # Create the quick labels widget
+                # Create the quick labels widget (lazy: not on the load path)
                 logger.debug("Creating QuickLabelsWidget")
+                from .widgets.quick_labels_widget import QuickLabelsWidget
+
                 self.quick_labels_widget = QuickLabelsWidget(
                     parent=self.quick_labels_dock_widget,
                     iface=self.iface,
                     settings=self.plugin_settings,
                     open_settings_callback=self.show_settings_dialog,
                     azure_token_provider=self.get_azure_token,
+                    worker_supervisor=self.worker_supervisor,
                 )
                 logger.debug("QuickLabelsWidget created successfully")
 
@@ -469,7 +610,7 @@ class ModelBrowserUI(QObject):
                 logger.debug("Setting dock widget content")
                 self.quick_labels_dock_widget.setWidget(self.quick_labels_widget)
                 self.main_window.addDockWidget(
-                    Qt.RightDockWidgetArea, self.quick_labels_dock_widget
+                    Qt.DockWidgetArea.RightDockWidgetArea, self.quick_labels_dock_widget
                 )
                 logger.debug("Quick labels panel created and added to main window")
 
@@ -500,7 +641,7 @@ class ModelBrowserUI(QObject):
         logger.error(message)
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setAlignment(Qt.AlignTop)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.setSpacing(10)
 
         # Error message label
@@ -521,7 +662,7 @@ class ModelBrowserUI(QObject):
         # Results area with scroll (empty for error)
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         empty_results = QWidget()
         scroll.setWidget(empty_results)
         layout.addWidget(scroll)
@@ -545,7 +686,7 @@ class ModelBrowserUI(QObject):
         """Create the URL input page."""
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setAlignment(Qt.AlignTop)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.setSpacing(10)
 
         # URL input
@@ -569,7 +710,7 @@ class ModelBrowserUI(QObject):
         """Create the local file selection page."""
         page = QWidget()
         layout = QVBoxLayout(page)
-        layout.setAlignment(Qt.AlignTop)
+        layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         layout.setSpacing(10)
 
         # File selection button

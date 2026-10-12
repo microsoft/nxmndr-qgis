@@ -1,0 +1,56 @@
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License.
+
+"""Static Qt6 audit of the chunk-4 files (plan chunk 4 owns the Qt migration in its files).
+
+PyQt6 (QGIS 4) has no unscoped enum members (``Qt.AlignLeft``) and no ``exec_()``.
+The scoped forms (``Qt.AlignmentFlag.AlignLeft``, ``exec()``) also work in PyQt5
+5.15, so the files use them in both generations. QGIS 4 is not installed on the
+development machine; this audit and the PyQt5 widget tests are the evidence.
+"""
+
+import ast
+import os
+import unittest
+
+import _selector_support as support
+
+# Qt classes whose enum members the chunk-4 widgets use.
+QT_ENUM_OWNERS = {
+    "Qt", "QSizePolicy", "QComboBox", "QMessageBox", "QScrollArea", "QFrame", "QEvent", "QPainter",
+    "QDialog", "QDialogButtonBox", "QAbstractItemView", "QHeaderView", "QLineEdit", "QProgressBar",
+}
+
+
+def _violations(path):
+    with open(path, encoding="utf-8") as fh:
+        tree = ast.parse(fh.read(), path)
+    parents = {}
+    for node in ast.walk(tree):
+        for child in ast.iter_child_nodes(node):
+            parents[child] = node
+    found = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and node.attr == "exec_":
+            found.append(f"{node.lineno}: exec_()")
+        if (isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name)
+                and node.value.id in QT_ENUM_OWNERS and node.attr[:1].isupper()):
+            parent = parents.get(node)
+            scoped = isinstance(parent, ast.Attribute) and parent.value is node
+            if not scoped:
+                found.append(f"{node.lineno}: {node.value.id}.{node.attr}")
+    return found
+
+
+class Qt6StaticTest(unittest.TestCase):
+    def test_no_unscoped_enums_or_exec_underscore(self):
+        report = {}
+        for rel in sorted(support.chunk4_files()):
+            found = _violations(os.path.join(support.REPO_ROOT, rel))
+            if found:
+                report[rel] = found
+        self.assertEqual(report, {})
+
+
+if __name__ == "__main__":
+    unittest.main()

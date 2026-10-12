@@ -1,0 +1,167 @@
+{
+ "about": "ModelSelection v1 examples. Valid payloads are canonical to_dict() output.",
+ "valid": [
+  {
+   "contract": "model_selection",
+   "version": 1,
+   "source_kind": "local",
+   "locator": "/models/DelineateAnything.pt",
+   "format": "pytorch",
+   "task": "segmentation",
+   "model_class": "ultralytics_yolo",
+   "revision": "",
+   "source_metadata": {},
+   "preferred_provider_id": "local"
+  },
+  {
+   "contract": "model_selection",
+   "version": 1,
+   "source_kind": "huggingface",
+   "locator": "facebook/sam3",
+   "format": "huggingface",
+   "task": "segmentation",
+   "model_class": "",
+   "revision": "main",
+   "source_metadata": {},
+   "preferred_provider_id": "remote-gpu"
+  },
+  {
+   "contract": "model_selection",
+   "version": 1,
+   "source_kind": "url",
+   "locator": "https://example.org/models/tiny.onnx",
+   "format": "onnx",
+   "task": "classification",
+   "model_class": "",
+   "revision": "",
+   "source_metadata": {},
+   "preferred_provider_id": ""
+  },
+  {
+   "contract": "model_selection",
+   "version": 1,
+   "source_kind": "azure_foundry",
+   "locator": "https://example-resource.openai.azure.com",
+   "format": "",
+   "task": "",
+   "model_class": "",
+   "revision": "",
+   "source_metadata": {
+    "deployment_name": "gpt-image-1",
+    "model_name": "gpt-image-1",
+    "endpoint_name": "example-resource"
+   },
+   "preferred_provider_id": ""
+  }
+ ],
+ "invalid": [
+  {
+   "reason": "credential value as a top-level field",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local",
+    "access_token": "x"
+   }
+  },
+  {
+   "reason": "credential-like key in source_metadata",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {
+     "hf_token": "x"
+    },
+    "preferred_provider_id": "local"
+   }
+  },
+  {
+   "reason": "legacy alias 'hf' is not a source_kind; normalize once before building",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "hf",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   }
+  },
+  {
+   "reason": "empty locator",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   }
+  },
+  {
+   "reason": "unsupported contract version",
+   "payload": {
+    "contract": "model_selection",
+    "version": 2,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   }
+  },
+  {
+   "reason": "model_class must be a string (a Python class is not data)",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": null,
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   }
+  },
+  {
+   "reason": "unknown format",
+   "payload": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "ultralytics_yolo",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   }
+  }
+ ]
+}

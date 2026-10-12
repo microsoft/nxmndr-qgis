@@ -1,8 +1,8 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-from PyQt5.QtCore import QObject, Qt, QThread, pyqtSignal
-from PyQt5.QtWidgets import (
+from qgis.PyQt.QtCore import QObject, Qt, QThread, pyqtSignal
+from qgis.PyQt.QtWidgets import (
     QLabel,
     QScrollArea,
     QSpacerItem,
@@ -241,12 +241,8 @@ class HuggingFaceSearchWorker(QObject):
                     likes = model.raw.get("likes", 0) or 0
 
                 model_url = f"https://huggingface.co/{model.repo_id}"
-                spec = None
-                try:
-                    spec = model.to_spec(require_weights=False)
-                except Exception:
-                    spec = None
-                weight_file = spec.filename if spec else None
+                # Pure data only: the worker resolves the artifact (plan chunk 4).
+                weight_file = model.primary_weight_file(require_weights=False)
                 has_hosted_inference = _supports_hosted_inference(model.raw)
 
                 results.append(
@@ -260,7 +256,6 @@ class HuggingFaceSearchWorker(QObject):
                         "likes": likes,
                         "url": model_url,
                         "weight_filename": weight_file,
-                        "model_spec": spec,
                         "hf_has_inference": has_hosted_inference,
                     }
                 )
@@ -304,17 +299,17 @@ class ModelResultList(QWidget):
                 "padding: 4px 4px 0 12px;",
             )
         )
-        layout.addWidget(self.header_label, alignment=Qt.AlignLeft)
+        layout.addWidget(self.header_label, alignment=Qt.AlignmentFlag.AlignLeft)
 
         self.scroll = QScrollArea()
         self.scroll.setWidgetResizable(True)
-        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
 
         self.content = QWidget()
         self.content_layout = QVBoxLayout(self.content)
         self.content_layout.setSpacing(10)
         self.content_layout.setContentsMargins(12, 12, 12, 12)
-        self.tail_spacer = QSpacerItem(0, 0, QSizePolicy.Minimum, QSizePolicy.Expanding)
+        self.tail_spacer = QSpacerItem(0, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
         self.content_layout.addItem(self.tail_spacer)
 
         self.scroll.setWidget(self.content)

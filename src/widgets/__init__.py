@@ -3,27 +3,38 @@
 
 """
 Widget package for model selection and management.
+
+The exports are lazy (PEP 562): this package is imported whenever any submodule is
+(``from .widgets.tiling import ...``), and it is on the plugin-load path, so it must
+not import Quick Labels, PIL, cv2, rasterio, nxmndr or torch through its submodules
+(CONTRACTS.md 1.4). A name is imported from its submodule on first attribute access.
 """
 
-from .huggingface import HuggingFaceWidget, ModelResultList, SearchManager
-from .local_widget import LocalFileWidget
-from .model_source_selector import ModelSourceSelector
-from .previous_models_widget import PreviousModelsWidget
-from .search_result import SearchResultWidget
-from .workflow_manager import WorkflowManagerWidget
-from .quick_labels_widget import QuickLabelsWidget
-from .segmentation import SegmentationWidget
+import importlib
 
-__all__ = [
-    "ModelSourceSelector",
-    "HuggingFaceWidget",
-    "SearchManager",
-    "ModelResultList",
-    "SearchResultWidget",
-    "LocalFileWidget",
-    "WorkflowManagerWidget",
-    "QuickLabelsWidget",
-    "ActiveLayerHtmlWidget",
-    "PreviousModelsWidget",
-    "SegmentationWidget",
-]
+_EXPORTS = {
+    "ModelSourceSelector": ".model_source_selector",
+    "HuggingFaceWidget": ".huggingface",
+    "SearchManager": ".huggingface",
+    "ModelResultList": ".huggingface",
+    "SearchResultWidget": ".search_result",
+    "LocalFileWidget": ".local_widget",
+    "WorkflowManagerWidget": ".workflow_manager",
+    "QuickLabelsWidget": ".quick_labels_widget",
+    "PreviousModelsWidget": ".previous_models_widget",
+}
+
+__all__ = list(_EXPORTS)
+
+
+def __getattr__(name):
+    module = _EXPORTS.get(name)
+    if module is None:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(importlib.import_module(module, __name__), name)
+    globals()[name] = value
+    return value
+
+
+def __dir__():
+    return sorted(set(globals()) | set(_EXPORTS))
