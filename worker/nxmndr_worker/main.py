@@ -16,7 +16,8 @@ Startup order matters:
 4. Check the environment, start the nxmndr gRPC service, announce ``ready``.
 
 ``--check`` prints the environment report as one JSON line and exits (0 = usable);
-the host runs it as a fast probe before a real start.
+the host runs it as a fast probe before a real start. ``--warm-up`` starts the gRPC
+service once, stops it and exits (0 = it started); the installer runs it last.
 """
 
 from __future__ import annotations
@@ -30,10 +31,11 @@ import os
 import signal
 import sys
 import threading
+import time
 from typing import Callable, Iterator, Optional
 
 from . import checks
-from .control import ControlLoop
+from .control import SHUTDOWN_GRACE_S, ControlLoop
 from .handlers import HandlerRegistry
 
 
@@ -129,7 +131,44 @@ def parse_args(argv):
     parser.add_argument("--max-cores", type=int, default=0, help="nxmndr worker slots (0: service default)")
     parser.add_argument("--log-level", default="INFO", choices=["DEBUG", "INFO", "WARNING", "ERROR"])
     parser.add_argument("--check", action="store_true", help="print the environment report and exit")
+    parser.add_argument("--warm-up", action="store_true",
+                        help="start the gRPC service once, stop it and exit (fills the caches a first start builds)")
     return parser.parse_args(argv)
+
+
+def warm_up(args, service=None) -> int:
+    """Start the gRPC service once, then stop it; 0 when it started.
+
+    The first start in a new environment is the first load of every library the service
+    imports, and its first Capabilities lists the backend's model catalog, which imports
+    torchgeo and with it matplotlib; matplotlib builds its font cache in the home directory
+    when there is none.
+    Without this step the first start after an install took 42 s on an Apple M4 Max against
+    3 s for the next one, and 97 s with the CPU and disk throttled, against the host's 120 s
+    startup bound. The installer runs this with the environment variables the plugin gives
+    the worker (HOME and the cache variables), so the font cache is where the plugin's first
+    start reads it.
+    """
+
+    logging.basicConfig(stream=sys.stderr, level=getattr(logging, args.log_level),
+                        format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    log = logging.getLogger("nxmndr_worker")
+    if service is None:
+        from .service import NxmndrService
+
+        service = NxmndrService(model_cache_dir=args.model_cache_dir, max_cores=args.max_cores)
+    started = time.monotonic()
+    try:
+        service.start()
+    except Exception:
+        log.exception("warm-up: the service did not start")
+        return 3
+    log.info("warm-up: the service started in %.1f s", time.monotonic() - started)
+    try:
+        service.stop(SHUTDOWN_GRACE_S)
+    except Exception:
+        log.exception("warm-up: the service did not stop cleanly")
+    return 0
 
 
 def main(argv=None, *, service=None, register_handlers: Optional[Callable[[HandlerRegistry], None]] = None) -> int:
@@ -148,6 +187,8 @@ def main(argv=None, *, service=None, register_handlers: Optional[Callable[[Handl
             report["ok"] = False
         print(json.dumps(report, sort_keys=True))
         return 0 if report["ok"] else 1
+    if args.warm_up:
+        return warm_up(args, service)
 
     channel = ProtocolChannel.take_over()
     become_group_leader()
@@ -189,4 +230,4 @@ def main(argv=None, *, service=None, register_handlers: Optional[Callable[[Handl
     return loop.run()
 
 
-__all__ = ["ProtocolChannel", "load_contracts", "main", "raw_fatal_line"]
+__all__ = ["ProtocolChannel", "load_contracts", "main", "raw_fatal_line", "warm_up"]

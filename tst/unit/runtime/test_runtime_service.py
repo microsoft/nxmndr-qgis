@@ -14,11 +14,13 @@ import types
 import unittest
 from unittest import mock
 
-from _runtime_support import WORKER_SRC
+from _runtime_support import CONTRACTS_DIR, WORKER_SRC
 
 if WORKER_SRC not in sys.path:
     sys.path.insert(0, WORKER_SRC)
 
+from nxmndr_worker.control import SHUTDOWN_GRACE_S  # noqa: E402
+from nxmndr_worker.main import main  # noqa: E402
 from nxmndr_worker.service import NxmndrService, ServiceStartError  # noqa: E402
 
 
@@ -109,6 +111,29 @@ class CreateServerTest(unittest.TestCase):
         NxmndrService().start()
         self.assertIsNone(stub.Capabilities.call_args.kwargs["timeout"])
         self.assertIsNotNone(stub.Health.call_args.kwargs["timeout"])
+
+
+class WarmUpTest(unittest.TestCase):
+    """``--warm-up``, the installer's last step: the service starts once and stops, and the worker
+    exits without taking over stdio (there is no host on the other end)."""
+
+    def warm_up(self, service):
+        with mock.patch("logging.basicConfig"), \
+                mock.patch("nxmndr_worker.main.ProtocolChannel.take_over", side_effect=AssertionError("stdio")):
+            return main(["--warm-up", "--contracts-dir", CONTRACTS_DIR], service=service)
+
+    def test_the_service_starts_once_and_stops(self):
+        service = mock.Mock()
+        service.start.return_value = "127.0.0.1:50123"
+        self.assertEqual(self.warm_up(service), 0)
+        service.start.assert_called_once_with()
+        service.stop.assert_called_once_with(SHUTDOWN_GRACE_S)
+
+    def test_a_service_that_does_not_start_fails_the_warm_up(self):
+        service = mock.Mock()
+        service.start.side_effect = ServiceStartError("Could not bind a loopback port")
+        self.assertEqual(self.warm_up(service), 3)
+        service.stop.assert_not_called()
 
 
 if __name__ == "__main__":

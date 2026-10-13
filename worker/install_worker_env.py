@@ -19,6 +19,10 @@ does not even start in isolated mode). Steps:
 3. install nxmndr from the given path, without dependencies (the lock has them)
 4. install the worker package (this directory), without dependencies
 5. run the worker's ``--check`` probe against the plugin's contracts
+6. warm up: start the worker's gRPC service once and stop it (``--warm-up``), with the
+   environment variables the plugin gives the worker, so that the plugin's first start is
+   not the first load of the environment's libraries and finds the font cache matplotlib
+   builds in the home directory
 
 ``--no-lock`` replaces steps 2 and 3 by the manifest (``requirements-worker.txt``, nxmndr from
 the given path) resolved by pip: for a platform without a lock, and to freeze a new one.
@@ -58,8 +62,8 @@ TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 SOURCE_ONLY = ("antlr4-python3-runtime",)
 
 
-def _scrubbed_env() -> dict:
-    """The runtime's worker environment scrub (stdlib-only module, loaded by file), plus PIP_*.
+def _worker_env() -> dict:
+    """The environment the plugin gives the worker: the runtime's scrub (stdlib-only module, loaded by file).
 
     Run from inside QGIS, the parent environment carries QGIS's PYTHONPATH/PYTHONHOME
     and library paths; none of that may reach the new environment's interpreters.
@@ -72,7 +76,13 @@ def _scrubbed_env() -> dict:
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module  # dataclasses resolve annotations through sys.modules
     spec.loader.exec_module(module)
-    env = module.build_worker_env(os.environ).env
+    return module.build_worker_env(os.environ).env
+
+
+def _scrubbed_env() -> dict:
+    """``_worker_env`` plus PIP_*, for the steps that run pip."""
+
+    env = _worker_env()
     env.update({k: v for k, v in os.environ.items() if k.startswith("PIP_")})
     return env
 
@@ -145,6 +155,9 @@ def plan(args, info: dict):
         steps.append(pip + ["--no-deps", os.path.abspath(args.nxmndr)])
     steps.append(pip + ["--no-deps", HERE])
     steps.append([vpy, "-E", "-s", "-m", "nxmndr_worker", "--check", "--contracts-dir", CONTRACTS_DIR])
+    # The plugin's interpreter flags (runtime.launch.INTERPRETER_FLAGS without -u, which only
+    # unbuffers the protocol): -B, so nothing is written next to the plugin's contracts.
+    steps.append([vpy, "-E", "-s", "-B", "-m", "nxmndr_worker", "--warm-up", "--contracts-dir", CONTRACTS_DIR])
     return venv, vpy, lock, steps
 
 
@@ -185,6 +198,7 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
 
     env = _scrubbed_env()
+    worker_env = _worker_env()
     try:
         info = probe(args.python, env)
     except (OSError, subprocess.TimeoutExpired, RuntimeError) as exc:
@@ -221,12 +235,16 @@ def main(argv=None) -> int:
     print(f"base python : {args.python} ({info['implementation']} {'.'.join(map(str, info['version']))})")
     print(f"environment : {venv}")
     print(f"lock        : {'none (--no-lock)' if args.no_lock else lock}")
+    check, warm = steps[-2:]
     for step in steps:
         print("$ " + shlex.join(step))
         if not args.dry_run:
-            # The check runs from inside the environment: with -m, the working directory is
-            # sys.path[0], and a source checkout there would shadow the installed worker.
-            result = subprocess.run(step, env=env, cwd=venv if step is steps[-1] else None)
+            # The check and the warm-up run from inside the environment: with -m, the working
+            # directory is sys.path[0], and a source checkout there would shadow the installed worker.
+            # The warm-up gets exactly the plugin's worker environment: the caches it builds are
+            # found by HOME and the cache variables.
+            result = subprocess.run(step, env=worker_env if step is warm else env,
+                                    cwd=venv if step is check or step is warm else None)
             if result.returncode != 0:
                 print(f"error: step failed with exit code {result.returncode}", file=sys.stderr)
                 return result.returncode

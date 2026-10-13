@@ -72,10 +72,11 @@ class NxmndrService:
                 raise ServiceStartError(f"The gRPC service reports not ready: {health.message}")
             # No deadline here. The first Capabilities lists the backend's model catalog and the
             # input sizes of its classes (and, in a new home directory, matplotlib builds its font
-            # cache), and later calls read those caches. On the first start after an install it took
-            # 22 s on an Apple M4 Max and about 70 s with the CPU and disk throttled, where the
-            # 30 s deadline it had failed the start with DEADLINE_EXCEEDED. The host bounds the
-            # whole startup (runtime Timeouts.startup_s) and stops a worker that is not ready by then.
+            # cache), and later calls read those caches. On a first start that the installer's warm-up
+            # did not precede it took 22 s on an Apple M4 Max and about 70 s with the CPU and disk
+            # throttled, where the 30 s deadline it had failed the start with DEADLINE_EXCEEDED. The
+            # host bounds the whole startup (runtime Timeouts.startup_s) and stops a worker that is
+            # not ready by then.
             caps = stub.Capabilities(inference_pb2.CapabilitiesRequest(), timeout=None)
             self._caps = {item.key: item.value for item in caps.capabilities}
         finally:

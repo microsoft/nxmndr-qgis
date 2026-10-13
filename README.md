@@ -117,8 +117,12 @@ Either way the installer creates a virtual environment (default:
 chooses another), installs the pinned lock `worker/locks/<os>-<arch>-cp<XY>.txt` (binary
 wheels only, except `antlr4-python3-runtime` 4.9.3, a torchgeo dependency that PyPI publishes
 only as source), then nxmndr from the given source without dependencies, then the worker
-package, and runs the worker's `--check`. It prints `Worker Python: <path>`; that path goes
-into Settings > Runtime > Worker Python. Nothing is installed into QGIS's Python.
+package, and runs the worker's `--check`. Last, it starts the worker's service once and stops
+it (`--warm-up`, with the environment the plugin gives the worker), so the plugin's first start
+is not the first load of the environment's libraries and finds the font cache that matplotlib
+builds in the home directory; this adds about 40 s to the install. It prints
+`Worker Python: <path>`; that path goes into Settings > Runtime > Worker Python. Nothing is
+installed into QGIS's Python.
 
 Locks exist for `macos-arm64-cp312`, `linux-x86_64-cp312` (Ubuntu 24.04's Python) and
 `linux-x86_64-cp313` (Debian 13's); the Linux ones are frozen and tested in the `qgis/qgis`
@@ -182,10 +186,11 @@ Every entry point, and the test that proves its path, is listed in `docs/rebuild
   (or Quick Labels request), announces a loopback gRPC endpoint and stops when the
   plugin unloads. Its model cache is the local cache directory on Settings > Inference
   Providers. If Worker Python is not set, a local job reports that and nothing starts.
-  The first start after an install is slower while the worker fills its caches (37 s on
-  an Apple M4 Max, against about 3 s later); the plugin waits up to 120 s for it. Its
-  log, startup included, is in the nxmndr tab of QGIS's Log Messages panel (View >
-  Panels > Log Messages), each line prefixed `[worker]`.
+  The installer's warm-up (step 3) makes its first start as fast as later ones: 3 s on an
+  Apple M4 Max against 42 s without the warm-up, and 20 s against 97 s with the CPU and disk
+  throttled; the plugin waits up to 120 s for it. Its log, startup included, is in the
+  nxmndr tab of QGIS's Log Messages panel (View > Panels > Log Messages), each line
+  prefixed `[worker]`.
 - **Remote**: an nxmndr server started elsewhere, for example
   `python -m nxmndr.server.server --grpc-port 50051` in the backend's environment. The
   server listens on 127.0.0.1 (its own machine) unless it is started with `--host`: reach

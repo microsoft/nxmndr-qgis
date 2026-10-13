@@ -101,6 +101,22 @@ class ProductionLaunchTest(unittest.TestCase):
         self.assertTrue(caps["worker.python_executable"].startswith(os.path.dirname(os.path.dirname(WORKER_PYTHON))))
         self.assertTrue(h.sup.stop())
 
+    def test_the_warm_up_leaves_the_first_start_caches_in_home(self):
+        """``--warm-up`` (the installer's last step) with the plugin's worker environment in a new home:
+        the service starts once, and the font cache matplotlib builds during the first Capabilities
+        is in that home afterwards, so the plugin's first start reads it instead of building it."""
+
+        home = _home()
+        settings = RuntimeSettings(worker_python=WORKER_PYTHON, worker_source_dir=WORKER_SRC)
+        spec = build_launch_spec(settings, work_dir=tempfile.mkdtemp(), parent_env=dict(os.environ, HOME=home))[0]
+        proc = subprocess.run(spec.argv() + ["--warm-up"], env=dict(spec.env), cwd=spec.cwd, capture_output=True,
+                              text=True, timeout=300, stdin=subprocess.DEVNULL)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-3000:])
+        self.assertIn("warm-up: the service started", proc.stderr)
+        caches = [name for _root, _dirs, files in os.walk(home) for name in files
+                  if name.startswith("fontlist-") and name.endswith(".json")]
+        self.assertTrue(caches, proc.stderr[-3000:])
+
     def test_probe_reports_worker_environment(self):
         report = probe_worker(self.spec())
         self.assertTrue(report["ok"], report["problems"])
