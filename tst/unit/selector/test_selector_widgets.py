@@ -348,14 +348,41 @@ class SavedTabTest(SelectorTestCase):
 
     def test_an_entry_saved_with_a_hidden_task_is_labelled_segmentation(self):
         # Entries an earlier version saved after an Object Detection or Embedding Generation run;
-        # the inference view now runs them as segmentation, so the card says so.
+        # the inference view now runs them as segmentation, so the card says so, in any spelling.
         other = ModelRegistry(self.settings, provider_registry=support.FakeProviderRegistry())
-        for name, task in (("det.onnx", "object_detection"), ("emb.onnx", "embedding"), ("seg.onnx", "segmentation")):
-            payload = {"source": "local", "path": self.model_file(name), "task_type": task, "pipeline": task}
+        tasks = ("object_detection", "embedding", "segmentation", "detection", "Object Detection",
+                 "Embedding Generation")
+        for number, task in enumerate(tasks):
+            payload = {"source": "local", "path": self.model_file(f"m{number}.onnx"), "task_type": task,
+                       "pipeline": task}
             other.record_selection("local", "Local (this machine)", normalize_selection(payload), display=payload)
         selector, _ = self.make_selector()
         self.assertEqual([w.pipeline_label.text() for w in self._saved_widgets(selector)],
-                         ["Pipeline: segmentation - Local (this machine)"] * 3)
+                         ["Pipeline: segmentation - Local (this machine)"] * len(tasks))
+
+    def test_a_hub_result_keeps_its_tag_and_its_saved_card_says_segmentation(self):
+        # The search result describes the model on the Hub; the Saved card describes what the
+        # inference view runs, which is segmentation for a tag that names a hidden task.
+        tags = ("object-detection", "zero-shot-object-detection", "feature-extraction", "image-feature-extraction")
+        models = support.hub_models(len(tags))
+        for model, tag in zip(models, tags):
+            model["pipeline_tag"] = tag
+        selector, emitted = self.make_selector()
+        hf = selector.hf_widget
+        with support.LoopbackHub(models):
+            hf.search_input.setText("det")
+            hf.perform_search()
+            self.assertTrue(support.wait_until(lambda: len(_result_widgets(hf.result_list.content_layout)) == len(tags)))
+        self.assertTrue(support.wait_until(lambda: hf.search_manager._current_thread is None))
+        results = _result_widgets(hf.result_list.content_layout)
+        self.assertEqual([w.pipeline_label.text() for w in results], [f"Pipeline: {tag}" for tag in tags])
+        for result in results:
+            result._on_select()
+        self.assertEqual(len(emitted), len(tags))
+        providers = selector.previous_widget.provider_combo
+        providers.setCurrentIndex(providers.findData("huggingface"))
+        self.assertEqual([w.pipeline_label.text() for w in self._saved_widgets(selector)],
+                         ["Pipeline: segmentation - Hugging Face"] * len(tags))
 
     def test_selecting_a_saved_entry_again_moves_it_to_the_front(self):
         selector, emitted = self.make_selector()

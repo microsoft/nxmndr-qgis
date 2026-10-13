@@ -634,7 +634,8 @@ class ViewWiringTest(unittest.TestCase):
         combo = self.widget.task_combo
         self.assertEqual([(combo.itemText(i), combo.itemData(i)) for i in range(combo.count())],
                          [("Segmentation", "segmentation")])
-        for saved in ("object_detection", "embedding", "embedding_generation"):
+        for saved in ("object_detection", "embedding", "embedding_generation", "detection", "Object Detection",
+                      "Embedding Generation"):
             with self.subTest(saved=saved):
                 info = {"name": "model", "path": "/tmp/model.onnx", "source": "local", "task_type": saved,
                         "pipeline": saved}
@@ -659,9 +660,10 @@ class ViewWiringTest(unittest.TestCase):
                 self.assertEqual((request.options["task_type"], request.model.task), ("segmentation", "segmentation"))
                 self.assertNotIn("return_embeddings", request.options)
         # A Hugging Face model's card names the task the view runs, not a hidden pipeline tag.
-        hf = self.widget._build_card_info({"source": "hf", "name": "org/detector", "repo_id": "org/detector",
-                                           "pipeline": "object-detection"})
-        self.assertEqual(hf["pipeline"], "segmentation")
+        for tag in ("object-detection", "zero-shot-object-detection", "feature-extraction", "image-feature-extraction"):
+            hf = self.widget._build_card_info({"source": "hf", "name": "org/detector", "repo_id": "org/detector",
+                                               "pipeline": tag})
+            self.assertEqual(hf["pipeline"], "segmentation", tag)
 
     def test_hugging_face_token_reaches_open_session_only_through_model_token(self):
         # wave2-chunk-4 [0], wave2-chunk-3 [4]

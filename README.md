@@ -343,7 +343,10 @@ A script that needs the authentication database then sets a known master passwor
   Segmentation only: it offered every task for every model, and for an Ultralytics YOLO
   model the server fails every tile of an embedding task and answers an object detection
   task with instance masks. A model or Saved entry stored with either task opens and runs
-  as segmentation.
+  as segmentation, and its Saved card and model card say segmentation, whatever the
+  spelling of the task (a Hugging Face tag such as `zero-shot-object-detection` or
+  `image-feature-extraction` included). Hugging Face search results keep the Hub's tag,
+  which describes the model on the Hub.
 - **Embeddings from Ultralytics YOLO models.** The server refuses `return_embeddings`
   for instance models, so Return embeddings is off for them.
 - **YOLO detection thresholds are fixed.** Every local YOLO job sends `conf` 0.1 (the

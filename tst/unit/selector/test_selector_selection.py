@@ -143,12 +143,16 @@ class EverySourceTest(unittest.TestCase):
 
     def test_a_card_shows_a_hidden_task_as_segmentation(self):
         # Object detection and embedding generation are not offered by the inference view, which
-        # runs a saved entry that names one of them as segmentation.
+        # runs a saved entry that names one of them as segmentation. Every spelling counts: the
+        # payload labels, the short alias, the combo's former texts and the Hugging Face tags.
         for label in ("object_detection", "OBJECT_DETECTION", "object-detection", "embedding",
-                      "embedding_generation", "feature-extraction"):
+                      "embedding_generation", "feature-extraction", "image-feature-extraction",
+                      "detection", "Detection", "Object Detection", "Embedding Generation",
+                      "zero-shot-object-detection"):
             self.assertEqual(shown_task_label(label), "segmentation", label)
+        # Hub tags that name neither hidden task keep their spelling.
         for label in ("segmentation", "image-segmentation", "image-classification", "depth-estimation",
-                      "local", "Unknown task", ""):
+                      "keypoint-detection", "voice-activity-detection", "local", "Unknown task", ""):
             self.assertEqual(shown_task_label(label), label, label)
 
     def test_payload_without_a_model_is_rejected(self):
