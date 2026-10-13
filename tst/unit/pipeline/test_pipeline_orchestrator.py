@@ -166,6 +166,23 @@ class StateAndBoundsTest(unittest.TestCase):
         self.assertEqual((outcome.kind, log.terminal().error_code), ("error", "no_result"))
         self.assertEqual(outcome.outputs, ())
 
+    def test_a_job_without_a_result_names_the_first_tile_error_and_the_count(self):
+        reason = ("ultralytics_yolo models return instance masks only; embeddings and confidence "
+                  "are not available")
+
+        def server(chip, tile_id, options):
+            if tile_id == "r0_c0":
+                return {"metadata": {"error": reason, "error_code": "malformed_options", "error_scope": "tile"}}
+            bad = np.zeros((3, 3), np.float32)
+            return {"output": bad.tobytes(), "shape": bad.shape, "dtype": "float32",
+                    "metadata": {"payload_format": "raw", "result_type": "raw"}}
+
+        outcome, log, _, _, _, _ = run(32, 32, 16, transport=sup.FakeTransport(server))
+        self.assertEqual((outcome.kind, log.terminal().error_code), ("error", "no_result"))
+        self.assertEqual(log.terminal().message,
+                         f"no tile produced a result (4 of 4 tiles failed); first tile error: {reason}")
+        self.assertEqual(outcome.message, log.terminal().message)
+
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class TransactionalWriteTest(unittest.TestCase):
