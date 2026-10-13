@@ -549,7 +549,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             overlay.deleteLater()
 
     def _on_tiling_settings_changed(self, *args) -> None:  # noqa: ANN002 - Qt signals
-        """Layer, capture area, chip or stride changed: a finished job's display gives way to the preview."""
+        """Layer, capture area, chip, stride, band choice or SAM-style changed: a finished job's display
+        gives way to the preview."""
         if not self._running and self._tile_presenter is not None and self._tile_presenter.board is not None:
             self._tile_presenter.reset()
         self._update_tiling_overlay()
@@ -966,6 +967,10 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             ("green", self.band_g_combo),
             ("blue", self.band_b_combo),
         ]
+        for _name, combo in self._band_comboboxes:
+            # With a SAM-style model the bands read decide between the file and the rendered map,
+            # so a band choice can change the grid the preview shows.
+            combo.currentIndexChanged.connect(self._on_tiling_settings_changed)
         geo_layout.addWidget(self.band_mapping_group)
 
         # Tiling controls layout - chip size and stride side by side
@@ -1090,6 +1095,9 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
                 self.sam_toolbar_widget.initialize_tools()
             else:
                 self.sam_toolbar_widget.cleanup()
+        # A SAM-style model runs on the rendered map when the job cannot read three 8-bit bands from
+        # the file, so the checkbox can change the grid the preview shows.
+        self._on_tiling_settings_changed()
 
     # ---------- Model Load (No-op now) ----------
     def load_model(self):  # retained for compatibility

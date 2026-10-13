@@ -120,19 +120,28 @@ class InferenceJobMixin:
             defaults.update(self._band_mapping_default)
         return defaults
 
+    def _band_mapping(self) -> Optional[dict]:
+        """The band mapping the band selectors give now, or None when every channel is at its default
+        (the job then reads the layer's own bands). The run stores it and the preview reads it, so both
+        follow the selectors as they are, not a mapping a previous Run stored."""
+
+        comboboxes = getattr(self, "_band_comboboxes", None) or ()
+        # A chosen band always holds; a channel left at its default reads its own default band.
+        chosen = {}
+        for name, combo in comboboxes:
+            value = combo.currentData() if combo is not None else None
+            if value is not None:
+                chosen[name] = int(value)
+        if not chosen:
+            return None
+        defaults = self._default_bands()
+        return {name: chosen.get(name, defaults[name]) for name, _ in comboboxes}
+
     def _collect_tiling_settings(self) -> dict:
         config: dict = {}
-        if self._band_comboboxes:
-            # A chosen band always holds; a channel left at its default reads its own default band.
-            # With every channel at its default there is no mapping: the job reads the layer's bands.
-            chosen = {}
-            for name, combo in self._band_comboboxes:
-                value = combo.currentData() if combo is not None else None
-                if value is not None:
-                    chosen[name] = int(value)
-            if chosen:
-                defaults = self._default_bands()
-                config["band_mapping"] = {name: chosen.get(name, defaults[name]) for name, _ in self._band_comboboxes}
+        mapping = self._band_mapping()
+        if mapping:
+            config["band_mapping"] = mapping
 
         # Get resolved pixel values (includes defaults when spinbox is at 0)
         chip_pair, stride_pair = self._get_tiling_pixels()
@@ -448,8 +457,8 @@ class InferenceJobMixin:
         return desc.dtype == "uint8" and len(desc.bands) == 3
 
     def _requested_bands(self, layer) -> Optional[Tuple[int, ...]]:
-        mapping = self.inference_settings.get("band_mapping")
-        if isinstance(mapping, dict) and all(k in mapping for k in ("red", "green", "blue")):
+        mapping = self._band_mapping()
+        if mapping:
             bands = tuple(int(mapping[k]) for k in ("red", "green", "blue"))
             # A default band can be one the layer lacks (green 2 on a one-band layer).
             count = layer.bandCount()
@@ -466,6 +475,11 @@ class InferenceJobMixin:
         captured = self.inference_settings.get("capture_layer_source")
         if captured:
             return describe_gdal_source(str(captured), mode="rendered", bands=(1, 2, 3), dtype="uint8")
+        return self._native_input_descriptor(layer, capture_mode)
+
+    def _native_input_descriptor(self, layer, capture_mode: str) -> InputDescriptor:
+        from ..core.adapters import describe_gdal_source
+
         uri = layer.dataProvider().dataSourceUri()
         window = self._native_window(layer, capture_mode, uri)
         return describe_gdal_source(uri, bands=self._requested_bands(layer), window=window)
@@ -479,7 +493,9 @@ class InferenceJobMixin:
             gt, width, height = canvas.canvas_grid(canvas.capture_settings(map_canvas), mode, CENTER_WINDOW_PX)
             crs = map_canvas.mapSettings().destinationCrs().authid()
             return crs, gt, width, height
-        desc = self._input_descriptor(layer, capture_mode)
+        # The layer's file, never the capture a previous rendered Run left in inference_settings
+        # (the next Run clears that before it builds its request).
+        desc = self._native_input_descriptor(layer, capture_mode)
         return desc.crs, desc.geotransform, desc.width, desc.height
 
     def _native_window(self, layer, capture_mode: str, uri: str):

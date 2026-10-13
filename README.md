@@ -166,7 +166,9 @@ After installation a **Models** menu appears in the QGIS menu bar:
 While a job runs, the canvas shows one outline per tile coloured by its state (pending
 white, in flight yellow, OK green, error red, cancelled dashed grey) and the panel shows
 a legend with the counts. The outlines of a job are always drawn; the Tiling options
-group's toggle shows or hides the preview grid only.
+group's toggle shows or hides the preview grid only. Before a job, the preview grid
+outlines the tiles the next run would submit with the view as it is now (layer, capture
+area, chip size, stride, band choices and SAM-style model).
 
 Every entry point, and the test that proves its path, is listed in `docs/rebuild/UI_SURFACE.md`.
 

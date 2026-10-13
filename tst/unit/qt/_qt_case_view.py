@@ -483,6 +483,105 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(run_dir.name, "20260101_000001")
         self.assertEqual(Path(native.output_dir).parents[1].name, "20260101_000002")
 
+    def _add_raster(self, name, bands, dtype=gdal.GDT_Byte, size=96):
+        path = os.path.join(tempfile.mkdtemp(prefix="c6-view-layer-"), f"{name}.tif")
+        ds = gdal.GetDriverByName("GTiff").Create(path, size, size, bands, dtype)
+        ds.SetGeoTransform((0.0, 1.0, 0.0, float(size), 0.0, -1.0))
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(3857)
+        ds.SetProjection(srs.ExportToWkt())
+        ds = None
+        layer = QgsRasterLayer(path, name)
+        self.assertTrue(layer.isValid())
+        QgsProject.instance().addMapLayer(layer)
+        self.addCleanup(QgsProject.instance().removeMapLayer, layer.id())
+        return layer
+
+    def _select(self, layer):
+        self.widget._populate_layer_combo()
+        self.widget.layer_combo.setCurrentIndex(self.widget.layer_combo.findData(layer.id()))
+        QCoreApplication.processEvents()
+
+    def _run_once(self):
+        """Run Inference with a runner that ends at once; return the request it submitted."""
+
+        def runner(request):
+            self.requests.append(request)
+            stream = FakeTileStream(build_manifest(request, session_id="s-once"), [("end",)], JobEvent)
+            self.addCleanup(stream.cancel)
+            return stream
+
+        count = len(self.requests)
+        self.widget._create_job_runner = runner
+        self.widget.run_inference()
+        self.assertTrue(wait_until(lambda: not self.widget._running))
+        self.assertEqual(len(self.requests), count + 1, self.widget.status_label.text())
+        return self.requests[-1]
+
+    def _preview(self):
+        """The preview the overlay draws: its tile IDs and its capture bound (the canvas CRS is the layers')."""
+
+        geom = self.overlay._capture_band.asGeometry()  # held: vertices() iterates over it
+        return self.overlay.preview_tile_ids, [(round(p.x(), 6), round(p.y(), 6)) for p in geom.vertices()]
+
+    @staticmethod
+    def _outline(request):
+        """What a preview of ``request``'s grid draws: its manifest's tile IDs and its input grid's outline."""
+
+        from nxmndr_qgis.contracts import pixel_to_map
+
+        inp = request.input
+        corners = ((0, 0), (inp.width, 0), (inp.width, inp.height), (0, inp.height), (0, 0))
+        return ([t.tile_id for t in build_manifest(request, session_id="s-outline").tiles],
+                [tuple(round(v, 6) for v in pixel_to_map(inp.geotransform, c, r)) for c, r in corners])
+
+    def test_the_preview_follows_the_layer_the_bands_and_sam_not_the_last_run(self):
+        # The preview is the grid the next Run reads with the view as it is now. It used to read the band
+        # mapping and the capture the last Run stored: after a layer switch it vanished (a stored band the
+        # new layer lacks) or outlined the last capture, and the SAM-style checkbox left it as it was.
+        self.widget.chip_spin.setValue(32)
+        self.widget.stride_spin.setValue(32)
+        four, three = self._add_raster("four", 4), self._add_raster("three", 3)
+        u16 = self._add_raster("u16", 4, gdal.GDT_UInt16)
+
+        self._select(four)
+        self.widget.band_r_combo.setCurrentIndex(self.widget.band_r_combo.findData(4))
+        self.assertEqual(tuple(self._run_once().input.bands), (4, 2, 3))
+        self._select(three)  # red 4 does not exist here: the selector falls back to its default
+        self.assertIsNone(self.widget.band_r_combo.currentData())
+        self.assertIsNotNone(self.widget.preview_manifest(three, "layer_full"))
+        preview = self._preview()
+        self.assertTrue(preview[0])
+        self.assertEqual(preview, self._outline(self._run_once()))
+
+        with mock.patch.object(self.widget, "_layer_needs_rendered_input", return_value=True):
+            rendered = self._run_once()
+        self._select(four)
+        preview = self._preview()
+        native = self._run_once()
+        self.assertEqual((rendered.input.mode, native.input.mode), ("rendered", "native"))
+        self.assertEqual(preview, self._outline(native))
+        self.assertNotEqual(preview, self._outline(rendered))
+
+        self._select(u16)
+        self.assertEqual(self._preview(), self._outline(self._run_once()))  # read from the file
+        self.widget.sam_style_checkbox.setChecked(True)  # a 16-bit raster: SAM-style runs on the map as drawn
+        QCoreApplication.processEvents()
+        preview = self._preview()
+        sam = self._run_once()
+        self.assertEqual(sam.input.mode, "rendered")
+        self.assertEqual(preview, self._outline(sam))
+
+        # SAM-style on an 8-bit 4-band raster: the map as drawn with every band at its default, the file
+        # once a choice makes three bands to read.
+        self._select(four)
+        self.assertEqual(self._preview(), self._outline(self._run_once()))
+        self.widget.band_r_combo.setCurrentIndex(self.widget.band_r_combo.findData(3))
+        preview = self._preview()
+        chosen = self._run_once()
+        self.assertEqual((chosen.input.mode, tuple(chosen.input.bands)), ("native", (3, 2, 3)))
+        self.assertEqual(preview, self._outline(chosen))
+
     def test_the_job_takes_the_selector_selection_and_the_task_from_the_view(self):
         # wave2-chunk-4 [0]: ModelSelection.from_dict(model_info[SELECTION_KEY]), not the legacy keys.
         from nxmndr_qgis.contracts import ModelSelection
