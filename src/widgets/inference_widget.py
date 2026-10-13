@@ -78,6 +78,10 @@ INSTANCE_MODEL_EMBEDDINGS_TOOLTIP = (
 # Why the chip size is locked for a catalog class that takes one chip size only: the server
 # fails every tile of another size (CONTRACTS.md 2.6, decision 50).
 FIXED_CHIP_SIZE_NOTE = "{model} takes only {size} x {size} chips."
+# The status line while a local job waits for its worker to start. No tile is sent before the worker
+# is ready, so the job has no progress to show, and a cold start took 42 s on an Apple M4 Max (97 s
+# with the CPU and disk throttled).
+WORKER_STARTING_STATUS = "Starting the local worker..."
 
 
 class SelectedModelCard(QWidget):
@@ -351,6 +355,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self.model_registry = model_registry
         self.provider_map = {}
         self._current_layer_name = None
+        # The current job's status line once its tiles run (the worker start shows its own).
+        self._running_status = ""
         # Name prefix of the current job's result layers: "<input layer name> <model basename>".
         self._job_layer_prefix = ""
         # The current job's outputs (contracts.OutputRef), once the controller attaches them.
@@ -1203,9 +1209,9 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self._job_layer_prefix = " ".join(part for part in (layer_name, self.model_id) if part)
         self._job_outputs = ()
         status_suffix = f" via {provider_label}" if provider_label else ""
-        self._set_status_message(
-            f"Running inference using {self.model_id} on {layer_part}{status_suffix}..."
-        )
+        self._running_status = f"Running inference using {self.model_id} on {layer_part}{status_suffix}..."
+        self._set_status_message(self._running_status)
+        self.progress_bar.setRange(0, 100)  # a job that ended while its worker started left it busy
         self.progress_bar.setValue(0)
         self.progress_bar.setVisible(True)
         self._running = True
@@ -1237,7 +1243,21 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if request.model.source_kind == "huggingface":
             # Resolved just before the session opens, never stored in the request (chunk 4 request [0]).
             model_token = lambda: extract_hf_token(self.settings, self.inference_settings) or ""  # noqa: E731
-        return JobRunner(request, worker_supervisor=self.worker_supervisor, model_token=model_token)
+        runner = JobRunner(request, worker_supervisor=self.worker_supervisor, model_token=model_token)
+        runner.worker_starting.connect(self._on_worker_starting)
+        return runner
+
+    def _on_worker_starting(self, starting):
+        """While a local job waits for its worker to start, say so with a busy bar, not 0 %."""
+
+        if not self._running:
+            return
+        if starting:
+            self._set_status_message(WORKER_STARTING_STATUS)
+            self.progress_bar.setRange(0, 0)
+        else:
+            self._set_status_message(self._running_status)
+            self.progress_bar.setRange(0, 100)
 
     def _attach_job_outputs(self, outputs):
         """The controller's layer attacher: result layers named ``<input layer> <model> <role>``.

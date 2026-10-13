@@ -13,6 +13,7 @@ production ones.
 """
 
 import dataclasses
+import functools
 import json
 import os
 import sys
@@ -31,17 +32,21 @@ from qgis.testing import start_app  # noqa: E402
 APP = start_app()
 
 from osgeo import gdal, osr  # noqa: E402
-from qgis.core import Qgis, QgsPointXY, QgsProject, QgsRasterLayer  # noqa: E402
+from qgis.core import Qgis, QgsPointXY, QgsProject, QgsRasterLayer, QgsTask  # noqa: E402
 from qgis.gui import QgisInterface, QgsMapCanvas  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
 from qgis.PyQt.QtGui import QColor  # noqa: E402
 from qgis.PyQt.QtWidgets import QMainWindow, QWidget  # noqa: E402
 
 from _qt_fake_stream import FakeTileStream  # noqa: E402
+from _qt_support import REPO_ROOT  # noqa: E402
 from nxmndr_qgis.contracts import JobEvent  # noqa: E402
-from nxmndr_qgis.inference.orchestrator import JobControl, build_manifest, run_tiled_job  # noqa: E402
+from nxmndr_qgis.inference.orchestrator import JobControl, build_manifest, fail_job, run_tiled_job  # noqa: E402
+from nxmndr_qgis.runtime import LaunchSpec, WorkerSupervisor, build_worker_env, default_contracts_dir  # noqa: E402
+from nxmndr_qgis.runtime.qt import QProcessTransport, QtScheduler  # noqa: E402
 from nxmndr_qgis.widgets.inference_job import JobBuildError  # noqa: E402
-from nxmndr_qgis.widgets.inference_widget import InferenceWidget  # noqa: E402
+from nxmndr_qgis.widgets.inference_widget import WORKER_STARTING_STATUS, InferenceWidget  # noqa: E402
+from nxmndr_qgis.widgets.inference_worker import JobRunner  # noqa: E402
 
 gdal.UseExceptions()
 
@@ -108,6 +113,31 @@ class _OrchestratedRun:
         self.control.cancel()
         if self.thread is not None:
             self.thread.join(10.0)
+
+
+def _stub_worker_spec(start_delay_s):
+    """Launch spec of chunk 2's stub worker (a loopback socket for the gRPC service) that takes
+    ``start_delay_s`` to report ready, with the production scrubbed environment."""
+
+    boot = os.path.join(REPO_ROOT, "tst", "unit", "runtime", "_runtime_worker_boot.py")
+    env = build_worker_env(dict(os.environ, NXMNDR_TEST_STUB_DELAY=str(start_delay_s))).env
+    args = ("-E", "-s", "-B", "-u", boot, "--worker-src", os.path.join(REPO_ROOT, "worker"), "--stub", "--",
+            "--contracts-dir", default_contracts_dir())
+    return LaunchSpec(program=os.environ["C6_STUB_PYTHON"], args=args, env=env, cwd=tempfile.mkdtemp())
+
+
+class _HeldTask(QgsTask):
+    """Stands in for the tiled task once the worker is ready: holds until released, then ends the job."""
+
+    def __init__(self, manifest, emit, control, release):
+        super().__init__("nxmndr held view test task", QgsTask.Flag.CanCancel)
+        self._manifest, self._emit, self._control, self._release = manifest, emit, control, release
+
+    def run(self):
+        self._release.wait(60)
+        self._control.outcome = fail_job(self._manifest, "test task released", error_code="internal",
+                                         emit=self._emit)
+        return False
 
 
 class _RegistrySettings:
@@ -722,6 +752,43 @@ class ViewWiringTest(unittest.TestCase):
                          f"Inference complete for model.onnx on input. Embeddings written to {directory}")
         self._run_to_result([])  # a job without embeddings names none
         self.assertEqual(self.widget.status_label.text(), "Inference complete for model.onnx on input.")
+
+    def test_the_status_line_says_the_local_worker_is_starting_until_it_is_ready(self):
+        """A local job whose worker is not running: while the plugin's supervisor starts the stub worker
+        (held 1 s before it reports ready), the status line says the worker is starting and the bar is
+        busy; once the job's task is queued on the ready worker, the job's status and 0-100 progress
+        return. Before, the line read "Running inference ..." at 0 % from the start."""
+
+        release = threading.Event()
+        self.addCleanup(release.set)
+        endpoints = []
+
+        def held_task(request, manifest, *, endpoint, emit, control, max_inflight, model_token):
+            endpoints.append(endpoint)
+            return _HeldTask(manifest, emit, control, release)
+
+        sup = WorkerSupervisor(lambda: _stub_worker_spec(1.0), QProcessTransport, QtScheduler())
+        self.addCleanup(sup.stop)
+        self.widget.worker_supervisor = sup
+        del self.widget._create_job_runner  # the view's own runner factory, not setUp's fake stream
+        bar = self.widget.progress_bar
+        with mock.patch("nxmndr_qgis.widgets.inference_widget.JobRunner",
+                        functools.partial(JobRunner, task_factory=held_task)):
+            self.widget.run_inference()
+        self.assertEqual(sup.state, "starting")
+        self.assertEqual(self.widget.status_label.text(), WORKER_STARTING_STATUS)
+        self.assertEqual((bar.minimum(), bar.maximum()), (0, 0))  # busy, not 0 %
+        wait_until(lambda: False, timeout=0.3)
+        self.assertEqual((sup.state, self.widget.status_label.text()), ("starting", WORKER_STARTING_STATUS))
+
+        self.assertTrue(wait_until(lambda: endpoints, timeout=60), (sup.state, sup.error))
+        self.assertEqual(endpoints, [sup.endpoint])
+        self.assertEqual(self.widget.status_label.text(),
+                         "Running inference using model.onnx on input via Local (this machine)...")
+        self.assertEqual((bar.minimum(), bar.maximum(), bar.value()), (0, 100, 0))
+        release.set()
+        self.assertTrue(wait_until(lambda: not self.widget._running))
+        self.assertIn("test task released", self.widget.status_label.text())
 
     def test_return_embeddings_is_off_for_an_instance_model(self):
         # Decision 49: the server fails every tile of an ultralytics_yolo request with return_embeddings

@@ -188,7 +188,8 @@ Every entry point, and the test that proves its path, is listed in `docs/rebuild
   Providers. If Worker Python is not set, a local job reports that and nothing starts.
   The installer's warm-up (step 3) makes its first start as fast as later ones: 3 s on an
   Apple M4 Max against 42 s without the warm-up, and 20 s against 97 s with the CPU and disk
-  throttled; the plugin waits up to 120 s for it. Its log, startup included, is in the
+  throttled; the plugin waits up to 120 s for it, and the inference view's status line
+  reads `Starting the local worker...` meanwhile. Its log, startup included, is in the
   nxmndr tab of QGIS's Log Messages panel (View > Panels > Log Messages), each line
   prefixed `[worker]`.
 - **Remote**: an nxmndr server started elsewhere, for example

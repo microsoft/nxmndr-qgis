@@ -8,8 +8,9 @@ gRPC endpoint (the local worker's, read only while the supervisor is ``ready``,
 or the remote provider's), starts a ``TiledInferenceTask`` and republishes the
 job's ``contracts.JobEvent`` stream on its ``job_event`` signal. For a local job
 whose worker is not ready, it starts the worker and waits for readiness without
-blocking the main thread (the supervisor fails with an actionable error when no
-worker is configured or it does not start in time). The task runs
+blocking the main thread, and says so on its ``worker_starting`` signal (the
+supervisor fails with an actionable error when no worker is configured or it does
+not start in time). The task runs
 ``inference.orchestrator.run_tiled_job`` on a QGIS task thread with its own GDAL
 handle and gRPC channels; it never touches the project, layers or the canvas.
 
@@ -172,6 +173,11 @@ class JobRunner(QObject):
     """
 
     job_event = pyqtSignal(object)  # contracts.JobEvent
+    # True when a local job begins to wait for its worker to start, False when the worker is ready
+    # and the job goes on. Until then no tile is sent, so the job has no progress to show, and a cold
+    # start can take most of a minute: the view says what the job waits for. A wait that ends in
+    # failure or cancellation ends with the job's terminal event instead.
+    worker_starting = pyqtSignal(bool)
 
     def __init__(
         self,
@@ -197,6 +203,7 @@ class JobRunner(QObject):
         self._model_token = model_token
         self._task_factory = task_factory
         self._emit: Optional[Callable[[JobEvent], None]] = None
+        self._waiting_for_worker = False
         self.logger = get_qgis_logger("nxmndr.JobRunner")
 
     @property
@@ -238,6 +245,9 @@ class JobRunner(QObject):
             return
         state = supervisor.state
         if state == READY:
+            if self._waiting_for_worker:
+                self._waiting_for_worker = False
+                self.worker_starting.emit(False)
             self._launch()
             return
         if state in (FAILED, IDLE):
@@ -246,6 +256,9 @@ class JobRunner(QObject):
                 f"The local inference worker is {state}; start it in Settings > Runtime and retry.")
             self.control.outcome = fail_job(self.manifest, message, error_code="transport_failed", emit=self._publish)
             return
+        if not self._waiting_for_worker:
+            self._waiting_for_worker = True
+            self.worker_starting.emit(True)
         QTimer.singleShot(int(READY_POLL_S * 1000), lambda: self._await_worker(supervisor))
 
     def _launch(self) -> None:
