@@ -37,7 +37,14 @@ from ..inference.io import (
 )
 from ..qgis_logging import get_qgis_logger
 from ..model_registry import ModelRegistry, ModelUsageRegistryMixin
-from ..model_selection import ULTRALYTICS_YOLO, class_label, normalize_selection, required_input_size
+from ..model_selection import (
+    HIDDEN_TASKS,
+    ULTRALYTICS_YOLO,
+    class_label,
+    normalize_selection,
+    required_input_size,
+    shown_task_label,
+)
 from ..provider_registry import populate_provider_combo
 from .inference_worker import DEFAULT_TASK, JobRunner
 from .huggingface import build_hf_card_info, extract_hf_token
@@ -49,10 +56,16 @@ from .sam_toolbar import SAMToolbar
 logger = get_qgis_logger("nxmndr.inference_widget")
 
 
+# The hidden tasks stay listed so that HIDDEN_TASKS alone decides what the combo offers and
+# what the model cards call a stored task.
 TASK_CHOICES = [
-    ("object_detection", "Object Detection"),
-    ("segmentation", "Segmentation"),
-    ("embedding", "Embedding Generation"),
+    (value, label)
+    for value, label in (
+        ("object_detection", "Object Detection"),
+        ("segmentation", "Segmentation"),
+        ("embedding", "Embedding Generation"),
+    )
+    if value not in HIDDEN_TASKS
 ]
 
 EMBEDDING_TASK_VALUES = {"embedding"}
@@ -1420,6 +1433,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if source_key in {"hf", "huggingface"} or info.get("repo_id"):
             hf_card = build_hf_card_info(info)
             if hf_card:
+                hf_card["pipeline"] = shown_task_label(hf_card["pipeline"])
                 return hf_card
 
         pipeline_value = (
@@ -1427,7 +1441,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             or str(info.get("task") or "").strip()
             or str(info.get("source") or "").strip()
         )
-        pipeline = pipeline_value or "Unknown task"
+        pipeline = shown_task_label(pipeline_value) or "Unknown task"
 
         url = info.get("url") or info.get("model_url")
         if not url and info.get("repo_id"):

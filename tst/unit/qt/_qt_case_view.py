@@ -496,6 +496,44 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(request.model.locator, "/models/other.onnx")
         self.assertEqual(request.model.task, "segmentation")  # the view's task combo wins
 
+    def test_the_view_offers_segmentation_only_and_a_saved_hidden_task_opens_as_it(self):
+        # Object detection and embedding generation are hidden: for an Ultralytics YOLO model the
+        # server refuses an embedding task and answers object detection with instance masks.
+        # Entries an earlier version saved with either task open, run and are labelled as segmentation.
+        from nxmndr_qgis.model_selection import SELECTION_KEY, normalize_selection
+
+        combo = self.widget.task_combo
+        self.assertEqual([(combo.itemText(i), combo.itemData(i)) for i in range(combo.count())],
+                         [("Segmentation", "segmentation")])
+        for saved in ("object_detection", "embedding", "embedding_generation"):
+            with self.subTest(saved=saved):
+                info = {"name": "model", "path": "/tmp/model.onnx", "source": "local", "task_type": saved,
+                        "pipeline": saved}
+                info[SELECTION_KEY] = normalize_selection(info).to_dict()
+                self.assertNotEqual(info[SELECTION_KEY]["task"], "segmentation")
+                reopened = InferenceWidget(info, iface=self.iface)
+                self.addCleanup(reopened.cleanup)
+                self.assertEqual(reopened.task_combo.currentData(), "segmentation")
+                self.assertFalse(reopened.return_embeddings_checkbox.isChecked())
+                self.assertEqual(reopened.model_card.meta_label.text(), "Pipeline: segmentation")
+                requests = []
+
+                def runner(request, requests=requests):
+                    requests.append(request)
+                    stream = FakeTileStream(build_manifest(request, session_id="s-saved"), [("end",)], JobEvent)
+                    self.addCleanup(stream.cancel)
+                    return stream
+
+                reopened._create_job_runner = runner
+                reopened.run_inference()
+                (request,) = requests
+                self.assertEqual((request.options["task_type"], request.model.task), ("segmentation", "segmentation"))
+                self.assertNotIn("return_embeddings", request.options)
+        # A Hugging Face model's card names the task the view runs, not a hidden pipeline tag.
+        hf = self.widget._build_card_info({"source": "hf", "name": "org/detector", "repo_id": "org/detector",
+                                           "pipeline": "object-detection"})
+        self.assertEqual(hf["pipeline"], "segmentation")
+
     def test_hugging_face_token_reaches_open_session_only_through_model_token(self):
         # wave2-chunk-4 [0], wave2-chunk-3 [4]
         from nxmndr_qgis.contracts import ModelSelection
@@ -595,7 +633,7 @@ class ViewWiringTest(unittest.TestCase):
         checkbox = yolo.return_embeddings_checkbox
         self.assertEqual((checkbox.isEnabled(), checkbox.isChecked()), (False, False))
         self.assertIn("Ultralytics YOLO", checkbox.toolTip())
-        yolo.task_combo.setCurrentIndex(yolo.task_combo.findData("embedding"))  # would tick it for other models
+        yolo._update_return_embeddings_default("embedding")  # the hidden task's default ticks it for other models
         self.assertFalse(checkbox.isChecked())
         yolo.task_combo.setCurrentIndex(yolo.task_combo.findData("segmentation"))
         requests = []

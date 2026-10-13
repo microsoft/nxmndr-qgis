@@ -346,6 +346,17 @@ class SavedTabTest(SelectorTestCase):
                          [served["path"], catalog["path"]])
         self.assertEqual(len(self.registry.list_models("local")), 3)  # kept in the registry, not listed
 
+    def test_an_entry_saved_with_a_hidden_task_is_labelled_segmentation(self):
+        # Entries an earlier version saved after an Object Detection or Embedding Generation run;
+        # the inference view now runs them as segmentation, so the card says so.
+        other = ModelRegistry(self.settings, provider_registry=support.FakeProviderRegistry())
+        for name, task in (("det.onnx", "object_detection"), ("emb.onnx", "embedding"), ("seg.onnx", "segmentation")):
+            payload = {"source": "local", "path": self.model_file(name), "task_type": task, "pipeline": task}
+            other.record_selection("local", "Local (this machine)", normalize_selection(payload), display=payload)
+        selector, _ = self.make_selector()
+        self.assertEqual([w.pipeline_label.text() for w in self._saved_widgets(selector)],
+                         ["Pipeline: segmentation - Local (this machine)"] * 3)
+
     def test_selecting_a_saved_entry_again_moves_it_to_the_front(self):
         selector, emitted = self.make_selector()
         first, second = self.model_file("a.onnx"), self.model_file("b.onnx")

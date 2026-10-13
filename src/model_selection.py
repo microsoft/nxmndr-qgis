@@ -114,6 +114,12 @@ _TASK_ALIASES = {
     "custom": "custom",
 }
 
+# Tasks the inference view does not offer. The contract and the pipeline keep them, but the
+# view offered them for every model: for an Ultralytics YOLO model the server refuses an
+# embedding task and answers an object detection task with instance masks. The view runs a
+# selection stored with one of them as segmentation, and its cards say so.
+HIDDEN_TASKS = ("object_detection", "embedding")
+
 # ``source_metadata`` allowlist per source kind (string values only). Hugging Face
 # keeps the weight file and cache options (plan chunk 4: preserve HF revision/cache
 # options; the revision has its own field). Azure AI Foundry keeps the deployment
@@ -409,6 +415,19 @@ def selection_payload(
     return out
 
 
+def shown_task_label(label: Any) -> str:
+    """A stored task label as a model card shows it.
+
+    A label that names a hidden task, in any spelling ``normalize_selection`` reads, shows
+    the task the inference view runs instead; any other label is returned unchanged.
+    """
+
+    text = _text(label)
+    if _TASK_ALIASES.get(text.lower()) in HIDDEN_TASKS:
+        return "segmentation"
+    return text
+
+
 @dataclasses.dataclass(frozen=True)
 class HfArtifactSpec:
     """Hugging Face artifact reference for the legacy in-host loader (transition only).
@@ -661,6 +680,7 @@ __all__ = [
     "CATALOG_FILE",
     "CONSTRUCTOR_ARGUMENTS",
     "DEFAULT_HF_WEIGHT_FILENAME",
+    "HIDDEN_TASKS",
     "HfArtifactSpec",
     "INSTANCE_MODEL_CLASSES_CAPABILITY",
     "LOCAL_MODEL_CLASSES",
@@ -684,5 +704,6 @@ __all__ = [
     "required_input_size",
     "sanitize_payload",
     "selection_payload",
+    "shown_task_label",
     "unserved_reason",
 ]

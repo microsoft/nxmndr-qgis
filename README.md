@@ -147,7 +147,7 @@ After installation a **Models** menu appears in the QGIS menu bar:
     or `torchgeo / unet`, picked from a list that filters as you type; the checkpoint is the
     model's state dict, and its class count and input bands are read from it unless you enter
     them).
-  - The inference view runs a segmentation, object detection or embedding job on a raster
+  - The inference view runs a segmentation job on a raster
     layer (the view centre, the whole view or the full layer) on the local worker or a
     remote server, with band mapping, chip size and stride, optional per-tile embeddings,
     and SAM point, box and text prompts from the SAM Prompts toolbar.
@@ -212,12 +212,12 @@ its styling is finalized when the job ends. While the job runs the file sits at 
 path with the GDAL metadata item `NXMNDR_PARTIAL=1` and its validity mask in a `.msk`
 sidecar beside it; at the end the sidecar is folded into the GeoTIFF, so the delivered
 output is one file with an internal mask. A QGIS crash mid-run leaves the partial file and
-the sidecar behind; the next job writing the same path removes them. The detections
-GeoPackage and the embeddings appear when the job ends.
+the sidecar behind; the next job writing the same path removes them. The embeddings
+appear when the job ends.
 Each layer is named `<input layer> <model file> <role>`: `prediction` (class labels,
 one colour per class with 0 transparent up to 256 classes; or values), `instances` (the
 instance map of an Ultralytics YOLO model, one colour per instance with 0 transparent),
-`confidence`, or `detections` (a GeoPackage polygon layer). Embeddings are files only
+or `confidence`. Embeddings are files only
 (one `.npy` per tile and `manifest.json`); the status line names their directory. A
 Saved model reopens with the chip size, stride and band mapping it was run with. A
 cancelled or failed job removes its layer and its files; Back while a job runs cancels
@@ -318,6 +318,11 @@ A script that needs the authentication database then sets a known master passwor
   server refuses `ModelSpec` preprocessing. Export the preprocessing into the model. A
   torchvision or torchgeo class gets the chip as one `[1, C, H, W]` float image, without
   scaling or normalization.
+- **Object detection and embedding generation tasks.** The inference view offers
+  Segmentation only: it offered every task for every model, and for an Ultralytics YOLO
+  model the server fails every tile of an embedding task and answers an object detection
+  task with instance masks. A model or Saved entry stored with either task opens and runs
+  as segmentation.
 - **Embeddings from Ultralytics YOLO models.** The server refuses `return_embeddings`
   for instance models, so Return embeddings is off for them.
 - **YOLO detection thresholds are fixed.** Every local YOLO job sends `conf` 0.1 (the

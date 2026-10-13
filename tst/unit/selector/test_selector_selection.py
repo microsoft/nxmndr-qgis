@@ -17,6 +17,7 @@ from nxmndr_qgis.model_selection import (
     normalize_selection,
     sanitize_payload,
     selection_payload,
+    shown_task_label,
     unserved_reason,
 )
 
@@ -139,6 +140,16 @@ class EverySourceTest(unittest.TestCase):
                  "text-generation": "", "Unknown task": ""}
         for label, task in cases.items():
             self.assertEqual(normalize_selection({"source": "local", "path": "/m/a.onnx", "pipeline": label}).task, task, label)
+
+    def test_a_card_shows_a_hidden_task_as_segmentation(self):
+        # Object detection and embedding generation are not offered by the inference view, which
+        # runs a saved entry that names one of them as segmentation.
+        for label in ("object_detection", "OBJECT_DETECTION", "object-detection", "embedding",
+                      "embedding_generation", "feature-extraction"):
+            self.assertEqual(shown_task_label(label), "segmentation", label)
+        for label in ("segmentation", "image-segmentation", "image-classification", "depth-estimation",
+                      "local", "Unknown task", ""):
+            self.assertEqual(shown_task_label(label), label, label)
 
     def test_payload_without_a_model_is_rejected(self):
         for payload in ({}, {"source": "local"}, {"source": "hf"}, {"source": "azure_foundry"}, {"downloads": 3}):
