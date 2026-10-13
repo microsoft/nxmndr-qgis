@@ -74,9 +74,11 @@ class RuntimeSettings:
 class Timeouts:
     """Bounds for the worker lifecycle, in seconds.
 
-    startup_s: ready line after launch. The real worker imports torch and nxmndr
-      (about 3.5 s on the development Mac with a warm disk); 120 s leaves room for a
-      cold first launch and slow disks without hanging forever.
+    startup_s: ready line after launch. The real worker imports torch and nxmndr and
+      waits for the server's first Capabilities, which has no deadline of its own
+      (about 3.5 s on the development Mac with a warm disk; the first start after an
+      install took 37 s on an Apple M4 Max and 101 s with the CPU and disk throttled);
+      120 s leaves room for a cold first launch and slow disks without hanging forever.
     shutdown_s: shutdown_ack and exit after the shutdown command (covers a gRPC grace
       period and helper cancellation inside the worker).
     kill_s: after a terminate signal, before the forced kill.

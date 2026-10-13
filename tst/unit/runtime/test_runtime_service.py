@@ -100,6 +100,16 @@ class CreateServerTest(unittest.TestCase):
             NxmndrService().start()
         self.assertIn("Could not bind a loopback port", str(caught.exception))
 
+    def test_the_first_capabilities_has_no_deadline_of_its_own(self):
+        """A cold first start took longer than 30 s in the first Capabilities and failed with
+        DEADLINE_EXCEEDED; the host's startup bound is the only limit on it."""
+
+        self.backend()
+        stub = sys.modules["nxmndr.inference.inference_pb2_grpc"].InferenceServiceStub.return_value
+        NxmndrService().start()
+        self.assertIsNone(stub.Capabilities.call_args.kwargs["timeout"])
+        self.assertIsNotNone(stub.Health.call_args.kwargs["timeout"])
+
 
 if __name__ == "__main__":
     unittest.main()

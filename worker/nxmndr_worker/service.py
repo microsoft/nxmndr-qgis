@@ -20,6 +20,7 @@ log = logging.getLogger("nxmndr_worker.service")
 
 # serve() and InferenceService default to 4 worker slots.
 DEFAULT_MAX_CORES = 4
+# Health answers at once on a started server; the bound only stops a wait on one that does not.
 SELF_CHECK_TIMEOUT_S = 30.0
 
 
@@ -69,7 +70,13 @@ class NxmndrService:
             health = stub.Health(inference_pb2.HealthRequest(), timeout=SELF_CHECK_TIMEOUT_S)
             if not health.ready:
                 raise ServiceStartError(f"The gRPC service reports not ready: {health.message}")
-            caps = stub.Capabilities(inference_pb2.CapabilitiesRequest(), timeout=SELF_CHECK_TIMEOUT_S)
+            # No deadline here. The first Capabilities lists the backend's model catalog and the
+            # input sizes of its classes (and, in a new home directory, matplotlib builds its font
+            # cache), and later calls read those caches. On the first start after an install it took
+            # 22 s on an Apple M4 Max and about 70 s with the CPU and disk throttled, where the
+            # 30 s deadline it had failed the start with DEADLINE_EXCEEDED. The host bounds the
+            # whole startup (runtime Timeouts.startup_s) and stops a worker that is not ready by then.
+            caps = stub.Capabilities(inference_pb2.CapabilitiesRequest(), timeout=None)
             self._caps = {item.key: item.value for item in caps.capabilities}
         finally:
             channel.close()
