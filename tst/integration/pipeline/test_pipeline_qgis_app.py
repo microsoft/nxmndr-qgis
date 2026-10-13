@@ -203,6 +203,19 @@ def test_rendered_capture_is_georeferenced_from_the_map_output(qgis_run, tmp_pat
     assert fw["phases"]["tiled_run"]["forbidden"] == []
 
 
+def test_band_choices_reach_the_model_inside_qgis(qgis_run, tmp_path, pipeline_env):
+    # Run Inference in the real view: with every band at its default the job reads the layer's own
+    # bands; red set to band 3 with green and blue at their defaults reads bands 3, 2, 3 (the first-band
+    # model then returns band 3); an explicit swap of all three reads them in that order.
+    run, fw, result = _probe(qgis_run, tmp_path, pipeline_env, ["bands"], "bands")
+    data = result["cases"]["bands"]["data"]
+    for name, bands, first in (("defaults", [1, 2, 3], 1), ("red_only", [3, 2, 3], 3), ("swap", [2, 3, 1], 2)):
+        facts = data[name]
+        assert facts["finished"] and facts["kind"] == "result", facts
+        assert (facts["bands"], facts["equals_band"], facts["mask_all_valid"]) == (bands, [first], True), facts
+    assert fw["phases"]["tiled_run"]["forbidden"] == []
+
+
 def test_result_families_builder_and_controller_inside_qgis(qgis_run, tmp_path, pipeline_env):
     run, fw, result = _probe(qgis_run, tmp_path, pipeline_env, ["families", "builder", "controller"], "more")
     fam = result["cases"]["families"]["data"]

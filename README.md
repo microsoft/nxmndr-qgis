@@ -150,7 +150,12 @@ After installation a **Models** menu appears in the QGIS menu bar:
   - The inference view runs a segmentation job on a raster
     layer (the view centre, the whole view or the full layer) on the local worker or a
     remote server, with band mapping, chip size and stride, optional per-tile embeddings,
-    and SAM point, box and text prompts from the SAM Prompts toolbar.
+    and SAM point, box and text prompts from the SAM Prompts toolbar. Band mapping: with
+    Red, Green and Blue at their defaults a job reads the layer's own bands; once one is
+    chosen it reads the three in that order, and a channel left at its default reads the
+    band its default entry names (red band 3 with the others at their defaults reads bands
+    3, 2 and 3). A web map layer, and SAM prompts on a raster that is not 8-bit, run on the
+    map view as drawn, so the band mapping does not apply to them.
 - **Quick Labels**: the Quick Labels panel: labels for the map view from an OpenAI or Azure
   OpenAI image-edit model, optionally with the classes and colors of a categorized vector
   layer, a custom prompt, alignment to the capture and polygons.

@@ -113,13 +113,13 @@ def pump(seconds=0.0):
         time.sleep(0.01)
 
 
-def write_rgb_raster(path, size=128):
-    ds = gdal.GetDriverByName("GTiff").Create(path, size, size, 3, gdal.GDT_Byte)
+def write_rgb_raster(path, size=128, bands=3):
+    ds = gdal.GetDriverByName("GTiff").Create(path, size, size, bands, gdal.GDT_Byte)
     ds.SetGeoTransform((0.0, 1.0, 0.0, float(size), 0.0, -1.0))
     srs = osr.SpatialReference()
     srs.ImportFromEPSG(3857)
     ds.SetProjection(srs.ExportToWkt())
-    for band in range(3):
+    for band in range(bands):
         ds.GetRasterBand(band + 1).Fill(40 * (band + 1))
     ds = None
     return path
@@ -566,6 +566,47 @@ class ViewLinkTest(unittest.TestCase):
             combo.setCurrentIndex(combo.findData(band))
         request = run_view(self.view)
         self.assertEqual((request.input.mode, tuple(request.input.bands)), ("native", (3, 2, 1)))
+
+    def test_a_band_left_at_its_default_reads_its_default_band(self):
+        # One band chosen, the others at their defaults: each default channel reads its own default
+        # band, and the chosen band stays. A BGR raster's swap leaves green at its default.
+        red, green, blue = self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo
+        red.setCurrentIndex(red.findData(3))
+        self.assertEqual((green.currentData(), blue.currentData()), (None, None))
+        self.assertEqual((green.currentText(), blue.currentText()), ("Band 2 (2) - default", "Band 3 (3) - default"))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (3, 2, 3))
+        blue.setCurrentIndex(blue.findData(1))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (3, 2, 1))
+
+    def _select_new_layer(self, name, bands):
+        path = write_rgb_raster(os.path.join(self.plugin.tmp, f"{name}.tif"), size=64, bands=bands)
+        layer = QgsRasterLayer(path, name)
+        QgsProject.instance().addMapLayer(layer)
+        self.addCleanup(QgsProject.instance().removeMapLayer, layer.id())
+        self.view.layer_refresh_button.click()
+        self.view.layer_combo.setCurrentIndex(self.view.layer_combo.findData(layer.id()))
+        return layer
+
+    def test_with_every_band_at_its_default_the_job_reads_the_layers_own_bands(self):
+        self._select_new_layer("four bands", 4)
+        self.assertEqual(tuple(run_view(self.view).input.bands), (1, 2, 3, 4))
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(4))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (4, 2, 3))
+
+    def test_a_default_band_the_layer_lacks_stops_the_run_with_the_reason(self):
+        self._select_new_layer("one band", 1)
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(1))
+        requests = []
+        self.view._create_job_runner = fake_runner(requests)
+        with mock.patch.object(inference_widget_module.QMessageBox, "warning") as warning:
+            self.view.infer_button.click()
+            pump()
+        self.assertEqual(requests, [])
+        self.assertFalse(self.view._running)
+        (_parent, title, text), _ = warning.call_args
+        self.assertEqual(title, "Inference not started")
+        self.assertIn("green band 2 and blue band 3", text)
+        self.assertIn(text, self.view.status_label.text())
 
     def test_sam_thresholds_reach_the_request(self):
         self.view.sam_style_checkbox.setChecked(True)

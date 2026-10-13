@@ -111,25 +111,28 @@ class InferenceJobMixin:
     def _parse_int_single(value) -> Optional[int]:
         return parse_int_single(value)
 
+    def _default_bands(self) -> dict:
+        """Each channel's default band, the one its combo's default entry names: the band mapping
+        the model or Saved entry carries, else red 1, green 2, blue 3."""
+
+        defaults = {"red": 1, "green": 2, "blue": 3}
+        if isinstance(self._band_mapping_default, dict):
+            defaults.update(self._band_mapping_default)
+        return defaults
+
     def _collect_tiling_settings(self) -> dict:
         config: dict = {}
         if self._band_comboboxes:
-            mapping: dict[str, int] = {}
+            # A chosen band always holds; a channel left at its default reads its own default band.
+            # With every channel at its default there is no mapping: the job reads the layer's bands.
+            chosen = {}
             for name, combo in self._band_comboboxes:
-                if combo is None:
-                    mapping = {}
-                    break
-                value = combo.currentData()
-                if value is None:
-                    mapping = {}
-                    break
-                try:
-                    mapping[name] = int(value)
-                except (TypeError, ValueError):
-                    mapping = {}
-                    break
-            if mapping:
-                config["band_mapping"] = mapping
+                value = combo.currentData() if combo is not None else None
+                if value is not None:
+                    chosen[name] = int(value)
+            if chosen:
+                defaults = self._default_bands()
+                config["band_mapping"] = {name: chosen.get(name, defaults[name]) for name, _ in self._band_comboboxes}
 
         # Get resolved pixel values (includes defaults when spinbox is at 0)
         chip_pair, stride_pair = self._get_tiling_pixels()
@@ -447,7 +450,14 @@ class InferenceJobMixin:
     def _requested_bands(self, layer) -> Optional[Tuple[int, ...]]:
         mapping = self.inference_settings.get("band_mapping")
         if isinstance(mapping, dict) and all(k in mapping for k in ("red", "green", "blue")):
-            return tuple(int(mapping[k]) for k in ("red", "green", "blue"))
+            bands = tuple(int(mapping[k]) for k in ("red", "green", "blue"))
+            # A default band can be one the layer lacks (green 2 on a one-band layer).
+            count = layer.bandCount()
+            missing = [f"{name} band {band}" for name, band in zip(("red", "green", "blue"), bands) if band > count]
+            if missing:
+                raise JobBuildError(f"the band mapping reads {' and '.join(missing)}, but the layer has {count} "
+                                    f"band(s); choose bands it has under Band mapping")
+            return bands
         return None
 
     def _input_descriptor(self, layer, capture_mode: str) -> InputDescriptor:

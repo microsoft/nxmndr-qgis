@@ -436,21 +436,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if not entries:
             entries = [(1, "Band 1 (1)"), (2, "Band 2 (2)"), (3, "Band 3 (3)")]
 
-        default_mapping: dict[str, int] = {
-            "red": 1,
-            "green": 2,
-            "blue": 3,
-        }
-        if isinstance(self._band_mapping_default, dict):
-            for key, value in self._band_mapping_default.items():
-                try:
-                    key_name = str(key).strip().lower()
-                    key_alias = {"r": "red", "g": "green", "b": "blue"}
-                    key_name = key_alias.get(key_name, key_name)
-                    if key_name:
-                        default_mapping[key_name] = int(value)
-                except (TypeError, ValueError):
-                    continue
+        # The run resolves a default channel to this same band (_collect_tiling_settings).
+        default_mapping = self._default_bands()
 
         label_lookup = {idx: text for idx, text in entries}
 
