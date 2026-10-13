@@ -65,6 +65,23 @@ def _stub_worker_source():
     return source
 
 
+def _message_log_signal():
+    """QGIS's message log signal that carries (message, tag, level), selected without a type index.
+
+    ``messageReceived[str, str, Qgis.MessageLevel]`` needs the binding to map a scoped enum in a
+    signal signature, which this suite has seen work on PyQt5 only. QGIS 4 has
+    ``messageReceivedWithFormat`` (message, tag, level, format), which is not overloaded, and
+    deprecates the three-argument ``messageReceived``. Before QGIS 4, the unindexed
+    ``messageReceived`` is that three-argument overload, the one QGIS declares before
+    ``messageReceived(bool)`` (QGIS 3.44 with PyQt5 binds it so).
+    """
+
+    log = QgsApplication.messageLog()
+    if hasattr(log, "messageReceivedWithFormat"):
+        return log.messageReceivedWithFormat
+    return log.messageReceived
+
+
 def _alive(pid):
     try:
         os.kill(pid, 0)
@@ -183,14 +200,12 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         """Every stderr line of the worker, its startup included, goes to the nxmndr tab of QGIS's
         Log Messages panel, so a failed start can be read whole there."""
 
-        from qgis.core import Qgis
-
         received = []
 
-        def sink(message, tag, level):
+        def sink(message, tag, level, *_format):
             received.append((tag, message))
 
-        signal = QgsApplication.messageLog().messageReceived[str, str, Qgis.MessageLevel]
+        signal = _message_log_signal()
         signal.connect(sink)
         self.addCleanup(signal.disconnect, sink)
         _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
