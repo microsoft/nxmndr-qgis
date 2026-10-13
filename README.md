@@ -154,8 +154,12 @@ After installation a **Models** menu appears in the QGIS menu bar:
     Red, Green and Blue at their defaults a job reads the layer's own bands; once one is
     chosen it reads the three in that order, and a channel left at its default reads the
     band its default entry names (red band 3 with the others at their defaults reads bands
-    3, 2 and 3). A web map layer, and SAM prompts on a raster that is not 8-bit, run on the
-    map view as drawn, so the band mapping does not apply to them.
+    3, 2 and 3). A layer GDAL cannot read (a web map, for example), and a SAM-style model on
+    a raster that is not 8-bit, run on the map as drawn: the bands come from the layer's
+    symbology, so the band selectors are disabled with a note saying why, and they apply
+    again once the input is read from the file. A SAM-style model on an 8-bit raster reads
+    three bands from the file; with every band at its default on a raster that does not
+    have three bands, it runs on the map as drawn until you choose bands.
 - **Quick Labels**: the Quick Labels panel: labels for the map view from an OpenAI or Azure
   OpenAI image-edit model, optionally with the classes and colors of a categorized vector
   layer, a custom prompt, alignment to the capture and polygons.

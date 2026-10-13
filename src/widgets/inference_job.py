@@ -14,10 +14,12 @@ Input rules (plan: native versus rendered input):
   bands and grid. ``layer_full`` reads the whole raster; ``viewport_full`` reads the
   raster pixels under the canvas view and ``center_1024`` a 1024 x 1024 pixel window
   around the canvas centre, both clipped to the raster. Nothing is resampled.
-- A layer GDAL cannot read (XYZ, WMS and other services), and a SAM prompt job on a
-  raster that is not 8-bit RGB, is rendered: QGIS renders the canvas onto a declared
-  grid (``widgets/canvas.render_capture``), and the job reads that GeoTIFF
-  (``mode=rendered``, 3 bands, uint8).
+- A layer GDAL cannot read (XYZ, WMS and other services), and a SAM prompt job that
+  cannot read three 8-bit bands from the file, is rendered: QGIS renders the canvas onto
+  a declared grid (``widgets/canvas.render_capture``), and the job reads that GeoTIFF
+  (``mode=rendered``, 3 bands, uint8). Its bands are the ones the layer's symbology
+  draws, so a rendered job takes no band mapping, and the view disables the band
+  selectors with the reason when no band choice could make the input native.
 - Tiling (CONTRACTS.md 2.2): the chip is the chip size; the written window is the
   stride, clamped to the chip (v1 cannot leave gaps between windows); Ultralytics
   YOLO models write their full chip.
@@ -65,6 +67,22 @@ CENTER_WINDOW_PX = 1024  # the "center_1024" capture mode's size
 # (nxmndr.models.ultralytics_yolo): conf 0.1 is the paper's DelineateAnything run; iou 0.7
 # and max_det 300 are Ultralytics' own predict defaults, which that run left unchanged.
 YOLO_DETECTION_OPTIONS = (("conf", "0.1"), ("iou", "0.7"), ("max_det", "300"))
+
+# Why the band selectors are disabled: a rendered input is the map as QGIS draws it, so its three bands are
+# the ones the layer's symbology draws, and no band choice can reach the job.
+RENDERED_LAYER_NOTE = (
+    "This layer is not a file GDAL can read (a web map, for example), so the job runs on the map as drawn: "
+    "the bands come from the layer's symbology, and band choices do not apply."
+)
+RENDERED_SAM_NOTE = (
+    "A SAM-style model runs on a raster that is not 8-bit as the map draws it: the bands come from the "
+    "layer's symbology, and band choices do not apply."
+)
+# Why a SAM job renders while the band selectors stay enabled: a choice gives three bands to read from the file.
+SAM_DEFAULT_BANDS_NOTE = (
+    "With every band at its default, a SAM-style model runs on this {count}-band raster as the map draws it "
+    "(the bands come from the layer's symbology). Choose bands to read three of its bands from the file."
+)
 
 _TASK_TO_CONTRACT = {
     "segmentation": "segmentation",
@@ -137,10 +155,12 @@ class InferenceJobMixin:
         defaults = self._default_bands()
         return {name: chosen.get(name, defaults[name]) for name, _ in comboboxes}
 
-    def _collect_tiling_settings(self) -> dict:
+    def _collect_tiling_settings(self, layer=None) -> dict:
         config: dict = {}
         mapping = self._band_mapping()
-        if mapping:
+        # A rendered input holds the bands the layer's symbology draws: no band mapping goes with it, and
+        # the run stores none (the selectors keep their values for a layer read from its file).
+        if mapping and not self._layer_needs_rendered_input(layer):
             config["band_mapping"] = mapping
 
         # Get resolved pixel values (includes defaults when spinbox is at 0)
@@ -198,8 +218,8 @@ class InferenceJobMixin:
                 pass
         return None
 
-    def _apply_tiling_config(self) -> None:
-        config = self._collect_tiling_settings()
+    def _apply_tiling_config(self, layer=None) -> None:
+        config = self._collect_tiling_settings(self._get_selected_layer() if layer is None else layer)
         targets = [self.inference_settings, self.model_info]
         keys = ("tiling", "band_mapping", "stride", "chip_size")
         if config:
@@ -284,7 +304,7 @@ class InferenceJobMixin:
                 mark_user=self._return_embeddings_user_set,
             )
 
-        self._apply_tiling_config()
+        self._apply_tiling_config(layer)
 
         # Capture SAM prompt settings if SAM-style model is enabled
         if self.sam_style_checkbox and self.sam_style_checkbox.isChecked():
@@ -441,20 +461,44 @@ class InferenceJobMixin:
         except ContractError as exc:
             raise JobBuildError(f"provider {provider_id!r} cannot run tiled inference: {exc}") from exc
 
-    def _layer_needs_rendered_input(self, layer) -> bool:
+    def _rendered_input_reason(self, layer) -> Optional[str]:
+        """Why a job on ``layer`` runs on the map as drawn whatever the band choice, or None.
+
+        The view disables the band selectors and shows this text under them: a rendered input holds the
+        three bands the layer's symbology draws, so no band choice can reach the job.
+        """
+
+        if layer is None:
+            return None
         if self._layer_needs_canvas_capture(layer):
-            return True
-        sam_active = bool(getattr(self, "sam_style_checkbox", None) and self.sam_style_checkbox.isChecked())
-        return sam_active and not self._native_rgb8(layer)
+            return RENDERED_LAYER_NOTE
+        if getattr(self, "sam_style_checkbox", None) and self.sam_style_checkbox.isChecked():
+            from ..core.adapters import describe_gdal_source
 
-    def _native_rgb8(self, layer) -> bool:
-        from ..core.adapters import describe_gdal_source
+            try:
+                dtype = describe_gdal_source(layer.dataProvider().dataSourceUri()).dtype
+            except Exception:  # noqa: BLE001 - unreadable natively means rendered
+                dtype = None
+            if dtype != "uint8":
+                return RENDERED_SAM_NOTE
+        return None
 
-        try:
-            desc = describe_gdal_source(layer.dataProvider().dataSourceUri(), bands=self._requested_bands(layer))
-        except Exception:  # noqa: BLE001 - unreadable natively means rendered
+    def _layer_needs_rendered_input(self, layer) -> bool:
+        if layer is None:
             return False
-        return desc.dtype == "uint8" and len(desc.bands) == 3
+        if self._rendered_input_reason(layer):
+            return True
+        if not (getattr(self, "sam_style_checkbox", None) and self.sam_style_checkbox.isChecked()):
+            return False
+        # A SAM-style model on an 8-bit raster reads the file when the job reads three bands: the chosen
+        # ones (a channel at its default reads its default band), or the layer's own with every channel
+        # at its default. A chosen band the layer lacks reads the file too, where the run stops with the
+        # reason: an explicit choice is never dropped for the rendered map.
+        try:
+            bands = self._requested_bands(layer)
+        except JobBuildError:
+            return False
+        return (len(bands) if bands else layer.bandCount()) != 3
 
     def _requested_bands(self, layer) -> Optional[Tuple[int, ...]]:
         mapping = self._band_mapping()

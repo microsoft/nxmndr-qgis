@@ -49,7 +49,7 @@ from ..provider_registry import populate_provider_combo
 from .inference_worker import DEFAULT_TASK, JobRunner
 from .huggingface import build_hf_card_info, extract_hf_token
 from .inference_controller import InferenceController
-from .inference_job import InferenceJobMixin, JobBuildError
+from .inference_job import SAM_DEFAULT_BANDS_NOTE, InferenceJobMixin, JobBuildError
 from .tiling import TileStatusLegend, TileStatusPresenter, TilingOverlay
 from .sam_toolbar import SAMToolbar
 
@@ -326,6 +326,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self.band_r_combo = None
         self.band_g_combo = None
         self.band_b_combo = None
+        self.band_mapping_note = None
         self.stride_group = None
         self.stride_spin = None
         self.chip_group = None
@@ -572,7 +573,30 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
                     collapsed = True
         return collapsed
 
+    def _update_band_mapping_state(self) -> None:
+        """Enable the band selectors when a band choice can reach the job; else disable them, keeping their
+        values for a layer read from its file, and say why under them."""
+
+        note = self.band_mapping_note
+        if note is None:
+            return
+        layer = self._get_selected_layer()
+        if layer is not None and layer.type() != Qgis.LayerType.Raster:
+            layer = None
+        reason = self._rendered_input_reason(layer)
+        for _name, combo in self._band_comboboxes:
+            combo.setEnabled(reason is None)
+        if reason is None and self._layer_needs_rendered_input(layer):
+            # A SAM-style model on an 8-bit raster without three bands to read: a choice reads the file,
+            # so the selectors stay enabled.
+            reason = SAM_DEFAULT_BANDS_NOTE.format(count=layer.bandCount())
+        note.setText(reason or "")
+        note.setVisible(bool(reason))
+
     def _update_tiling_overlay(self, *args) -> None:  # noqa: ANN002 - Qt signals
+        # Every change that can switch the input between the file and the rendered map (layer, band
+        # choice, SAM-style) redraws the preview through here, so the band selectors follow it too.
+        self._update_band_mapping_state()
         self._update_tiling_display_defaults()
         overlay = self._ensure_tiling_overlay()
         if overlay is None:
@@ -962,6 +986,11 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         band_layout.addWidget(self.band_g_combo, 1, 1)
         band_layout.addWidget(QLabel("Blue band"), 2, 0)
         band_layout.addWidget(self.band_b_combo, 2, 1)
+        self.band_mapping_note = QLabel("")
+        self.band_mapping_note.setWordWrap(True)
+        self.band_mapping_note.setStyleSheet(style.caption_style())
+        self.band_mapping_note.hide()
+        band_layout.addWidget(self.band_mapping_note, 3, 0, 1, 2)
         self._band_comboboxes = [
             ("red", self.band_r_combo),
             ("green", self.band_g_combo),

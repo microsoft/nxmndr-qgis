@@ -213,6 +213,16 @@ def test_band_choices_reach_the_model_inside_qgis(qgis_run, tmp_path, pipeline_e
         facts = data[name]
         assert facts["finished"] and facts["kind"] == "result", facts
         assert (facts["bands"], facts["equals_band"], facts["mask_all_valid"]) == (bands, [first], True), facts
+    # A SAM-style model on a 16-bit raster runs on the map as drawn: the selectors (holding bands 3, 2, 1)
+    # are disabled with the reason, the job reads the capture's bands with no band mapping, and the model
+    # returns the capture's red channel; once SAM-style is off the selectors are enabled again.
+    rendered = data["rendered"]
+    assert (rendered["enabled"], rendered["choice"]) == ([False] * 3, [3, 2, 1]), rendered
+    assert "symbology" in rendered["note"], rendered
+    assert rendered["finished"] and rendered["kind"] == "result", rendered
+    assert (rendered["mode"], rendered["bands"], rendered["stored_mapping"]) == ("rendered", [1, 2, 3], None), rendered
+    assert rendered["valid_pixels"] > 0 and rendered["equals_capture_red"], rendered
+    assert rendered["enabled_native"] == [True] * 3
     assert fw["phases"]["tiled_run"]["forbidden"] == []
 
 
