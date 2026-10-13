@@ -60,6 +60,9 @@ TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 # antlr4-python3-runtime: omegaconf 2.3 and hydra-core 1.3 (torchgeo's dependency lightly) pin
 # 4.9.*, and 4.9.3 has no wheel.
 SOURCE_ONLY = ("antlr4-python3-runtime",)
+# Bound of the warm-up step. The slowest cold first start measured was 97 s (CPU and disk
+# throttled); 600 s leaves room for slower disks and still ends an install whose service hangs.
+WARM_UP_TIMEOUT_S = 600.0
 
 
 def _worker_env() -> dict:
@@ -243,8 +246,19 @@ def main(argv=None) -> int:
             # directory is sys.path[0], and a source checkout there would shadow the installed worker.
             # The warm-up gets exactly the plugin's worker environment: the caches it builds are
             # found by HOME and the cache variables.
-            result = subprocess.run(step, env=worker_env if step is warm else env,
-                                    cwd=venv if step is check or step is warm else None)
+            if step is warm:
+                # The warm-up loads no model: a scratch model cache keeps it from creating the
+                # default cache directory when the user has chosen another one.
+                with tempfile.TemporaryDirectory(prefix="nxmndr-warm-up-") as cache:
+                    try:
+                        result = subprocess.run(step + ["--model-cache-dir", cache], env=worker_env, cwd=venv,
+                                                timeout=WARM_UP_TIMEOUT_S)
+                    except subprocess.TimeoutExpired:
+                        print(f"error: the warm-up did not finish within {WARM_UP_TIMEOUT_S:.0f} s",
+                              file=sys.stderr)
+                        return 1
+            else:
+                result = subprocess.run(step, env=env, cwd=venv if step is check else None)
             if result.returncode != 0:
                 print(f"error: step failed with exit code {result.returncode}", file=sys.stderr)
                 return result.returncode

@@ -207,8 +207,12 @@ class WarmUpTest(unittest.TestCase):
             plugin_worker_env = build_worker_env(os.environ).env
         self.assertEqual(code, 0)
         (warm_step, warm), (check_step, check) = calls[-1], calls[-2]
-        self.assertEqual(warm_step[1:], ["-E", "-s", "-B", "-m", "nxmndr_worker", "--warm-up", "--contracts-dir",
-                                         installer.CONTRACTS_DIR])
+        self.assertEqual(warm_step[1:-2], ["-E", "-s", "-B", "-m", "nxmndr_worker", "--warm-up", "--contracts-dir",
+                                           installer.CONTRACTS_DIR])
+        # a scratch model cache, removed after the step, and a bound on the step
+        self.assertEqual(warm_step[-2], "--model-cache-dir")
+        self.assertFalse(os.path.exists(warm_step[-1]))
+        self.assertEqual(warm["timeout"], installer.WARM_UP_TIMEOUT_S)
         self.assertIn("--check", check_step)
         self.assertEqual(warm["env"], plugin_worker_env)
         self.assertEqual(warm["env"]["HOME"], "/home/first-start")
@@ -217,6 +221,29 @@ class WarmUpTest(unittest.TestCase):
         self.assertEqual(calls[1][1]["env"]["PIP_NO_INPUT"], "1")
         self.assertEqual((warm["cwd"], check["cwd"]), (venv, venv))
 
+
+    def test_a_warm_up_that_hangs_fails_the_install_at_its_bound(self):
+        installer = _load("_test_install_worker_env_warm_up_hang", INSTALLER)
+        facts = {"version": [3, 12, 3], "implementation": "cpython", "prefix": "/usr", "machine": "x86_64",
+                 "platform": "linux", "qgis": False}
+        lock = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        lock.write("numpy==2.4.3\n")
+        lock.close()
+        venv = os.path.join(tempfile.mkdtemp(), "env")
+
+        def run(step, **kwargs):
+            if "--warm-up" in step:
+                raise subprocess.TimeoutExpired(step, kwargs["timeout"])
+            return subprocess.CompletedProcess(step, 0)
+
+        err = io.StringIO()
+        with mock.patch.object(installer, "probe", return_value=facts), \
+                mock.patch.object(installer.subprocess, "run", side_effect=run), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = installer.main(["--python", "/usr/bin/python3", "--nxmndr", WORKER_SRC, "--lock", lock.name,
+                                   "--venv", venv])
+        self.assertNotEqual(code, 0)
+        self.assertIn("warm-up did not finish", err.getvalue())
 
 if __name__ == "__main__":
     unittest.main()
