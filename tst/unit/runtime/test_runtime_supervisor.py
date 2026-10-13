@@ -186,6 +186,22 @@ class SupervisorTest(unittest.TestCase):
         self.assertIn("nxmndr", sup.error.details)
         self.assertEqual(len(FakeTransport.instances), 1)  # a failed startup is not retried
 
+    def test_every_worker_log_line_reaches_the_plugin_log(self):
+        """The error keeps a 10-line tail; the whole log, startup included, goes to the plugin's log."""
+
+        sup = self.make()
+        sup.start()
+        lines = [f"startup line {n}" for n in range(30)]
+        with self.assertLogs("nxmndr.runtime", level=logging.INFO) as captured:
+            for line in lines:
+                self.proc.emit_stderr(line)
+            self.proc.emit(WorkerEvent("fatal", message="Deadline Exceeded"))
+            self.proc.exit(3)
+        self.assertEqual(sup.state, FAILED)
+        logged = [record.getMessage() for record in captured.records]
+        self.assertEqual([m for m in logged if m.startswith("[worker] ")], [f"[worker] {line}" for line in lines])
+        self.assertIn("Log Messages", sup.error.message)
+
     def test_startup_timeout_escalates_then_fails(self):
         sup = self.make()
         sup.start()

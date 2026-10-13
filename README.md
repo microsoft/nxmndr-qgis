@@ -177,7 +177,9 @@ Every entry point, and the test that proves its path, is listed in `docs/rebuild
   plugin unloads. Its model cache is the local cache directory on Settings > Inference
   Providers. If Worker Python is not set, a local job reports that and nothing starts.
   The first start after an install is slower while the worker fills its caches (37 s on
-  an Apple M4 Max, against about 3 s later); the plugin waits up to 120 s for it.
+  an Apple M4 Max, against about 3 s later); the plugin waits up to 120 s for it. Its
+  log, startup included, is in the nxmndr tab of QGIS's Log Messages panel (View >
+  Panels > Log Messages), each line prefixed `[worker]`.
 - **Remote**: an nxmndr server started elsewhere, for example
   `python -m nxmndr.server.server --grpc-port 50051` in the backend's environment. The
   server listens on 127.0.0.1 (its own machine) unless it is started with `--host`: reach
