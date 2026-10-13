@@ -108,12 +108,10 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `docs/rebuild/HARNESS.md` | 7 | harness | how to run the lanes, the isolated-profile and matched-worker rules, adding a scenario |
 | `docs/rebuild/OPEN_QUESTIONS.md` | 8 | release | design questions left open on purpose |
 | `docs/rebuild/OWNERSHIP.md` | 0 | contracts | this table |
-| `docs/rebuild/PAPER_MISMATCHES.md` | 8 | release | paper claims the code does not match, for a later paper revision |
 | `docs/rebuild/QT_MIGRATION.md` | 6 | qt-ui | Qt5/Qt6 migration recipe and the supported-version decision |
 | `docs/rebuild/UI_SURFACE.md` | 6 | qt-ui | every user-reachable entry point with its status and proof; `tst/unit/qt/_qt_case_surface.py` checks its locators against the running plugin |
 | `docs/rebuild/check_host_imports.py` | 0 | contracts | static plugin-load-path import check |
 | `docs/rebuild/check_ownership.py` | 0 | contracts | check for this table |
-| `docs/rebuild/upstream/` | 4 | selector | exact upstream selector source and its provenance (reference only; never shipped) |
 | `metadata.txt` | 8 | release | QGIS plugin metadata (version range 3.40 to 4.99); the zip puts it at the package root |
 | `pyproject.toml` | 8 | release | QGIS-side dependency metadata (host packages only) and pytest configuration |
 | `requirements-host.txt` | 8 | release | the host packages QGIS's Python gains, including the nxmndr-wire wheel line |

@@ -374,10 +374,10 @@ nxmndr-qgis/
 ├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check
 ├── src/                    # the plugin package (classFactory in __init__.py)
 ├── worker/                 # the worker package, its lock and install_worker_env.py
-├── docs/rebuild/           # contracts, ownership, cutover, open questions, paper mismatches
+├── docs/rebuild/           # contracts, ownership, cutover, open questions
 └── tst/                    # tests
 ```
 
 ## License
 
-MIT License - see [LICENSE](../LICENSE) for details.
+MIT License - see [LICENSE](LICENSE) for details.

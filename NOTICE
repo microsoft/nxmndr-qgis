@@ -1,0 +1,29 @@
+NOTICES
+
+This repository incorporates material as listed below or described in the code.
+Each package is used under its own license; license texts ship with the installed
+package metadata.
+
+Installed into QGIS's Python by scripts/install_host_deps.py (requirements-host.txt):
+
+  grpcio             Apache-2.0      https://github.com/grpc/grpc
+  protobuf           BSD-3-Clause    https://github.com/protocolbuffers/protobuf
+  typing-extensions  PSF-2.0         https://github.com/python/typing_extensions
+
+Installed into the separate worker environment by worker/install_worker_env.py
+(worker/requirements-worker.txt and worker/locks/*.txt hold the full pinned list):
+
+  numpy              BSD-3-Clause    https://github.com/numpy/numpy
+  torch              BSD-3-Clause    https://github.com/pytorch/pytorch
+  torchvision        BSD-3-Clause    https://github.com/pytorch/vision
+  torchgeo           MIT             https://github.com/microsoft/torchgeo
+  onnxruntime        MIT             https://github.com/microsoft/onnxruntime
+  transformers       Apache-2.0      https://github.com/huggingface/transformers
+  huggingface-hub    Apache-2.0      https://github.com/huggingface/huggingface_hub
+  openai             Apache-2.0      https://github.com/openai/openai-python
+  opencv-python      Apache-2.0      https://github.com/opencv/opencv-python
+  ultralytics        AGPL-3.0        https://github.com/ultralytics/ultralytics
+                     (imported only when a local YOLO model is loaded; see README.md)
+
+The plugin runs inside QGIS (GPL-2.0-or-later, https://qgis.org), which is not
+distributed with this repository.

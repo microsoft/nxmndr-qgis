@@ -14,7 +14,7 @@ Provenance:
 
 | Behaviour | Source |
 |---|---|
-| Keyword-only options after ``parent`` | upstream ``83a4d914`` (``docs/rebuild/upstream/model_source_selector_83a4d914.py``) |
+| Keyword-only options after ``parent`` | upstream ``83a4d914`` (``src/widgets/model_source_selector.py`` at that commit) |
 | ``model_selected(dict)``, ``refresh_registry()``, ``refresh_from_settings()`` | upstream and local |
 | Saved tab when a registry exists | upstream; the local default registry makes it unconditional |
 | Default registry from settings; settings passed to the Hugging Face tab; local and Hugging Face selections saved to the registry; tab activation and deactivation hooks; cleanup on close; tab order and labels | local baseline ``8ef099e`` |
