@@ -5,11 +5,11 @@
 
 from typing import List, Optional, Tuple
 import numpy as np
-from qgis.core import QgsPointXY, QgsWkbTypes
+from qgis.core import Qgis, QgsPointXY
 from qgis.gui import QgsMapToolEmitPoint, QgsRubberBand, QgsVertexMarker
 from qgis.PyQt.QtCore import Qt
-from qgis.PyQt.QtGui import QColor
-from qgis.PyQt.QtWidgets import QAction, QLabel, QLineEdit, QSlider, QToolBar, QWidget
+from qgis.PyQt.QtGui import QAction, QColor
+from qgis.PyQt.QtWidgets import QLabel, QLineEdit, QSlider, QToolBar, QWidget
 
 
 class SAMToolbar(QToolBar):
@@ -131,7 +131,7 @@ class SAMToolbar(QToolBar):
         label4.setStyleSheet("padding: 0 6px; color: #333;")
         self.addWidget(label4)
 
-        self.conf_threshold_slider = QSlider(Qt.Horizontal)
+        self.conf_threshold_slider = QSlider(Qt.Orientation.Horizontal)
         self.conf_threshold_slider.setMinimum(0)
         self.conf_threshold_slider.setMaximum(1000)  # 0-1000 for 3 decimal precision
         self.conf_threshold_slider.setValue(500)  # Default 0.5
@@ -155,7 +155,7 @@ class SAMToolbar(QToolBar):
         label5.setStyleSheet("padding: 0 6px; color: #333;")
         self.addWidget(label5)
 
-        self.mask_threshold_slider = QSlider(Qt.Horizontal)
+        self.mask_threshold_slider = QSlider(Qt.Orientation.Horizontal)
         self.mask_threshold_slider.setMinimum(0)
         self.mask_threshold_slider.setMaximum(1000)  # 0-1000 for 3 decimal precision
         self.mask_threshold_slider.setValue(500)  # Default 0.5
@@ -395,7 +395,7 @@ class SAMPointStorage:
                 marker.setColor(QColor(255, 0, 0))  # Red for negative
                 marker.setFillColor(QColor(255, 0, 0))
             marker.setIconSize(12)
-            marker.setIconType(QgsVertexMarker.ICON_CIRCLE)
+            marker.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
 
         self.markers.append(marker)
         self.points.append(point)
@@ -445,7 +445,7 @@ class SAMBBoxStorage:
         self.canvas = canvas
         self.start_point: Optional[QgsPointXY] = None
         self.end_point: Optional[QgsPointXY] = None
-        self.rubber_band = QgsRubberBand(canvas, QgsWkbTypes.PolygonGeometry)
+        self.rubber_band = QgsRubberBand(canvas, Qgis.GeometryType.Polygon)
 
         # Style the rubber band
         self.rubber_band.setColor(QColor(0, 0, 255))
@@ -460,7 +460,7 @@ class SAMBBoxStorage:
 
     def _show_rect(self):
         """Display the rectangle on canvas."""
-        self.rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+        self.rubber_band.reset(Qgis.GeometryType.Polygon)
 
         if self.start_point is None or self.end_point is None:
             return
@@ -484,7 +484,7 @@ class SAMBBoxStorage:
 
     def clear(self):
         """Clear the bounding box."""
-        self.rubber_band.reset(QgsWkbTypes.PolygonGeometry)
+        self.rubber_band.reset(Qgis.GeometryType.Polygon)
         self.start_point = None
         self.end_point = None
         self.canvas.refresh()
@@ -520,13 +520,13 @@ class SAMPointTool(QgsMapToolEmitPoint):
 
         # Set cursor
         if is_positive:
-            self.setCursor(Qt.CrossCursor)
+            self.setCursor(Qt.CursorShape.CrossCursor)
         else:
-            self.setCursor(Qt.CrossCursor)
+            self.setCursor(Qt.CursorShape.CrossCursor)
 
     def canvasPressEvent(self, event):
         """Handle canvas click to add point."""
-        point = self.toMapCoordinates(event.pos())
+        point = event.originalMapPoint()
         self.point_storage.add_point(point, self.is_positive, self.canvas)
         self.canvas.refresh()
 
@@ -548,11 +548,11 @@ class SAMRectTool(QgsMapToolEmitPoint):
         self.end_point: Optional[QgsPointXY] = None
         self.is_drawing = False
 
-        self.setCursor(Qt.CrossCursor)
+        self.setCursor(Qt.CursorShape.CrossCursor)
 
     def canvasPressEvent(self, event):
         """Start drawing rectangle."""
-        self.start_point = self.toMapCoordinates(event.pos())
+        self.start_point = event.originalMapPoint()
         self.end_point = self.start_point
         self.is_drawing = True
         self.bbox_storage._show_rect()
@@ -562,7 +562,7 @@ class SAMRectTool(QgsMapToolEmitPoint):
         if not self.is_drawing:
             return
 
-        self.end_point = self.toMapCoordinates(event.pos())
+        self.end_point = event.originalMapPoint()
         if self.start_point and self.end_point:
             self.bbox_storage.start_point = self.start_point
             self.bbox_storage.end_point = self.end_point
@@ -574,7 +574,7 @@ class SAMRectTool(QgsMapToolEmitPoint):
             return
 
         self.is_drawing = False
-        self.end_point = self.toMapCoordinates(event.pos())
+        self.end_point = event.originalMapPoint()
 
         if self.start_point and self.end_point:
             if (

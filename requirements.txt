@@ -1,3 +1,12 @@
-# Core dependencies for nxmndr QGIS plugin (pinned to tested versions).
-scikit-image==0.26.0
-nxmndr==0.1.0
+# What runs inside QGIS: the host packages, and nothing else. The list is
+# requirements-host.txt (grpcio, protobuf, typing-extensions and the nxmndr-wire wheel).
+#
+# Install them only with scripts/install_host_deps.py, which uses QGIS's own pip with
+# --target into a per-user directory outside the QGIS application. Do not
+# `pip install -r` this file into QGIS's Python: that writes into the QGIS bundle and
+# replaces QGIS's own typing_extensions.
+#
+# Before the rebuild this file installed the full nxmndr backend (NumPy 2, torch) into
+# the current Python, which breaks QGIS's pandas and osgeo.gdal_array. The model runtime
+# now lives in the worker environment: worker/requirements-worker.txt and worker/locks/.
+-r requirements-host.txt

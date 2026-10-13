@@ -53,6 +53,10 @@ def combo_box_style() -> str:
     return font_rule(COMBO_FONT_PX)
 
 
+def spinbox_style() -> str:
+    return font_rule(BASE_FONT_PX)
+
+
 def control_label_style() -> str:
     return font_rule(LABEL_FONT_PX)
 

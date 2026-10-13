@@ -9,3 +9,6 @@ build/
 *.egg-info/
 .pytest_cache/
 .benchmarks/
+
+# local credentials (OPENAI_API_KEY, HF_TOKEN) - never commit
+.creds

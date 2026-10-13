@@ -1,8 +1,8 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-from PyQt5.QtCore import pyqtSignal
-from PyQt5.QtWidgets import (
+from qgis.PyQt.QtCore import pyqtSignal
+from qgis.PyQt.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
@@ -195,6 +195,18 @@ class HuggingFaceWidget(QWidget):
         self.search_manager.search(
             self.search_input.text().strip(), page=current_page + 1
         )
+
+    def refresh_from_settings(self):
+        """Re-read the saved Hugging Face token after a settings change."""
+        self.auth_token = self.settings.huggingface_token()
+        self.search_manager.set_auth_token(self.auth_token)
+
+    def cleanup(self):
+        """Stop a running search thread. Safe to call repeatedly."""
+        self.search_manager.cleanup_current_search()
+
+    # Name that controller.py and the previous selector call.
+    _cleanup_search_thread = cleanup
 
     def update_pagination(self):
         """Update pagination controls state."""

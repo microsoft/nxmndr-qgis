@@ -7,15 +7,16 @@ license = "MIT"
 authors = [
   {name = "Microsoft Corporation"},
 ]
+# Only what runs inside QGIS (requirements-host.txt; installed by
+# scripts/install_host_deps.py, never by pip into QGIS's own site-packages).
+# nxmndr-wire is the wheel in wheels/. requests, numpy and GDAL come with QGIS and are
+# not listed. The worker's packages (nxmndr with NumPy 2, torch, ultralytics, OpenCV,
+# openai) are in worker/requirements-worker.txt and worker/locks/.
 dependencies = [
-    "nxmndr>=0.1.0",
-    "scikit-image>=0.24.0",
-    "torchvision>=0.20.0",
-    "opencv-python-headless>=4.8.0",
-    "aiohttp>=3.9.0",
-    "azure-identity>=1.15.0",
-    "openai>=1.0.0",
-    "requests>=2.31.0",
+    "grpcio==1.78.0",
+    "protobuf==6.33.6",
+    "typing-extensions==4.16.0",
+    "nxmndr-wire==0.1.0",
 ]
 
 [build-system]

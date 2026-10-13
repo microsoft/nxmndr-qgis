@@ -1,8 +1,8 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-from PyQt5.QtCore import QObject
-from PyQt5.QtWidgets import QVBoxLayout
+from qgis.PyQt.QtCore import QObject
+from qgis.PyQt.QtWidgets import QVBoxLayout
 
 from .qgis_logging import get_qgis_logger
 from .widgets import HuggingFaceWidget, LocalFileWidget, ModelSourceSelector

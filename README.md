@@ -1,97 +1,383 @@
 # nxmndr-qgis
 
-QGIS plugin for interactive geospatial segmentation using foundation models (SAM, etc.) with local and remote inference support.
+QGIS plugin ("Anaximander") that runs geospatial deep-learning models from QGIS: tiled inference on a local worker process or on a remote nxmndr server, and Quick Labels, which sends the map view with a legend-derived prompt to an OpenAI or Azure OpenAI image-edit model.
 
-## Features
+## Architecture
 
-- **Model Browser**: Browse and load segmentation models from HuggingFace, local files, or remote servers
-- **Quick Labels**: Interactive labeling tool for rapid annotation using vision models
-- **Multiple Inference Backends**: Local CPU/GPU inference or connect to remote `nxmndr` servers
-- **SAM Support**: Segment Anything Model integration for point/box prompting
+- **QGIS side (this plugin).** Widgets, map interaction, raster reads through QGIS's own GDAL, tiling, output assembly, georeferencing and styling. QGIS's Python gains exactly four packages, installed outside the QGIS application: `grpcio`, `protobuf`, `typing-extensions` (only where QGIS ships none) and `nxmndr-wire` (the nxmndr gRPC client, generated stubs and tensor codec, without the ML runtime). QGIS's own NumPy 1.x, GDAL and Qt are never changed.
+- **Worker (local compute).** A separate Python 3.12 (or 3.13 on Linux) environment with NumPy 2, PyTorch, torchvision, torchgeo, ONNX Runtime, transformers, Ultralytics, OpenCV and the full nxmndr package. The plugin starts it as a child process when a local job or Quick Labels needs it. It serves nxmndr's gRPC service on a loopback port and runs the Quick Labels cloud request.
+- **Remote compute.** Any nxmndr server of the matched version that QGIS can reach over gRPC.
+- **Protocol.** Local and remote tiled jobs use the same stream: `Capabilities`, `OpenSession`, one bidirectional `StreamPredict` for the whole job, `CloseSession`; cancelling sends `CancelSession` and cancels the stream. Tiles never travel over HTTP or over the worker's control channel.
+
+Details: `docs/rebuild/CONTRACTS.md`.
 
 ## Requirements
 
-- QGIS 3.22+
-- Python 3.9+
-- `nxmndr` package (the inference backend)
+- QGIS 3.40 to 4.99 (the range in `metadata.txt`). Tested: QGIS 3.44.9 on macOS arm64, QGIS 3.44.15 and QGIS 4.2.3 on Linux (full test suite); see [Tested QGIS versions](#tested-qgis-versions).
+- For local compute: a CPython 3.12 (3.13 also works on Linux) that is **not** QGIS's Python (for example from python.org or Homebrew), and a checkout (or wheel) of the nxmndr backend at the commit this plugin release was built against: `backend_commit` in `wheels/PROVENANCE.txt`.
+- Network access for the installers (PyPI).
+
+> **Do not `pip install` nxmndr, torch, numpy or any ML package into QGIS's Python.**
+> QGIS 3.44 ships numpy 1.26.4 together with numpy-1 builds of `pandas` and
+> `osgeo.gdal_array`. Installing numpy 2.x into QGIS breaks both, and QGIS then reports
+> "A module that was compiled using NumPy 1.x cannot be run in NumPy 2.x" at every start.
+> Model code runs in the worker environment instead.
+>
+> `requirements.txt` and `pyproject.toml` now list only the host packages (they include
+> `requirements-host.txt`). Install those only with `scripts/install_host_deps.py`; do not
+> `pip install -r requirements.txt` into QGIS's Python, because that writes into the QGIS
+> application and replaces QGIS's own `typing_extensions`. Before this rebuild,
+> `requirements.txt` installed the full nxmndr backend: if you ran it, or the old
+> Settings > Library "Install nxmndr library" button, see
+> [Upgrading from the pre-rebuild plugin](#upgrading-from-the-pre-rebuild-plugin).
 
 ## Installation
 
-### 1. Install the nxmndr package
+### 1. Host dependencies
 
-Install the base inference package into your QGIS Python environment:
-
-```bash
-# Find your QGIS Python path:
-# Linux: /usr/bin/python3
-# Windows: C:\Program Files\QGIS 3.x\apps\Python39\python.exe
-# macOS: /Applications/QGIS.app/Contents/MacOS/bin/python3
-
-<qgis-python> -m pip install /path/to/nxmndr/nxmndr/
-```
-
-### 2. Install the plugin
-
-Copy the plugin source files to your QGIS plugins directory:
+Run the installer from this repository with **QGIS's own Python**. It uses QGIS's pip
+with `--target` to put `grpcio`, `protobuf`, `typing-extensions` and the `nxmndr-wire`
+wheel from `wheels/` into a per-user directory **outside** the QGIS application. The
+plugin appends that directory to `sys.path` at load time, so QGIS's own packages keep
+priority and a QGIS update or reinstall does not remove them.
 
 ```bash
-# Linux/macOS
-cp -r src/* ~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/nxmndr_qgis/
+# macOS: the python inside the QGIS app you installed. The Homebrew casks install
+# QGIS-LTR.app (3.44) and QGIS-final-4_2_2.app (4.2); use that name instead of QGIS.app.
+/Applications/QGIS.app/Contents/MacOS/python scripts/install_host_deps.py
 
-# Windows
-xcopy /E src\* %APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\nxmndr_qgis\
+# Linux: the system python3 that QGIS runs. PEP 668 (externally-managed) does not
+# apply to `pip install --target`, so no --break-system-packages is needed.
+/usr/bin/python3 scripts/install_host_deps.py
 ```
 
-### 3. Enable in QGIS
+On Windows, open the **OSGeo4W Shell** that ships with QGIS and run
+`python scripts\install_host_deps.py`. The standalone MSI and "full" OSGeo4W installs
+ship pip. A minimal OSGeo4W network install needs the `python3-pip` package selected.
 
-1. Open QGIS
-2. Go to Plugins → Manage and Install Plugins → Installed
-3. Enable "Anaximander" (nxmndr-qgis)
+The script prints the install location and the installed versions. It stops with an
+error when another `nxmndr` in QGIS's Python would be imported instead of `nxmndr-wire`.
+On Linux and Windows it then imports `grpc` and `protobuf` and checks that the pinned
+versions are the ones that load. On macOS that check runs when QGIS loads the plugin:
+QGIS's standalone interpreter runs under the hardened runtime and cannot load these
+libraries, while the QGIS application can.
+
+The directory is named after QGIS's Python, so a QGIS Python upgrade gets a fresh
+install. Every current macOS and OSGeo4W build bundles CPython 3.12. On Linux QGIS uses
+the system Python: 3.12 on Ubuntu 24.04, 3.13 on Debian 13 and Ubuntu 25.10.
+
+| OS | Directory |
+|---|---|
+| macOS | `~/Library/Application Support/nxmndr/host-deps/cpython-312-darwin` |
+| Linux | `${XDG_DATA_HOME:-~/.local/share}/nxmndr/host-deps/cpython-312-linux` (or `cpython-313-linux`) |
+| Windows | `%LOCALAPPDATA%\nxmndr\host-deps\cpython-312-win32` |
+
+Set `NXMNDR_HOST_DEPS_DIR` to use a different directory. To uninstall, delete it.
+
+**Linux: distro packages win.** The directory is appended to `sys.path`. If the distro
+`python3-protobuf` (3.21) or `python3-grpcio` (1.51) is installed in
+`/usr/lib/python3/dist-packages`, it loads instead of the pinned copy, and the generated
+stubs refuse to import because they need protobuf 6.x. The installer reports this as a
+version mismatch and names the copy that loaded. Neither package is a dependency of
+QGIS; remove them with apt if nothing else on the machine needs them.
+
+### 2. The plugin
+
+Build the plugin zip and install it through QGIS:
+
+```bash
+python3 scripts/build_plugin_zip.py      # writes build/nxmndr_qgis-<version>.zip
+```
+
+In QGIS: Plugins > Manage and Install Plugins > Install from ZIP, then enable
+"Anaximander" on the Installed tab. The zip holds the plugin package with its
+`metadata.txt` and a copy of `worker/` (the worker package, its lock and installer),
+which Settings > Runtime uses to create the worker environment.
+
+For development you can copy `src/` instead
+(`cp -r src/* <profile>/python/plugins/nxmndr_qgis/` and `metadata.txt` next to it). Such
+a copy has no `worker/`; create the worker environment from the command line (step 3).
+
+### 3. The worker runtime (local compute)
+
+Either in QGIS: Models > Settings... > Runtime > **Create the worker environment**. Enter
+the base Python (CPython 3.12, or 3.13 on Linux; not QGIS's) and the nxmndr source (the backend checkout's
+`nxmndr` directory, the one with `pyproject.toml`, or a wheel), then press the button.
+QGIS stays usable while it runs; the output appears in the section. On success, Worker
+Python is filled in: press OK to save it, then **Test worker**.
+
+Or from a terminal in this repository:
+
+```bash
+python3.12 worker/install_worker_env.py --python "$(command -v python3.12)" --nxmndr ../nxmndr/nxmndr
+```
+
+Either way the installer creates a virtual environment (default:
+`~/Library/Application Support/nxmndr/worker-env/macos-arm64-cp312` on macOS; `--venv`
+chooses another), installs the pinned lock `worker/locks/<os>-<arch>-cp<XY>.txt` (binary
+wheels only, except `antlr4-python3-runtime` 4.9.3, a torchgeo dependency that PyPI publishes
+only as source), then nxmndr from the given source without dependencies, then the worker
+package, and runs the worker's `--check`. It prints `Worker Python: <path>`; that path goes
+into Settings > Runtime > Worker Python. Nothing is installed into QGIS's Python.
+
+Locks exist for `macos-arm64-cp312`, `linux-x86_64-cp312` (Ubuntu 24.04's Python) and
+`linux-x86_64-cp313` (Debian 13's); the Linux ones are frozen and tested in the `qgis/qgis`
+images (see [Tested QGIS versions](#tested-qgis-versions)). On other platforms `--no-lock`
+resolves from nxmndr's own pins; that is unverified.
+
+Worker packages with licenses other than MIT, BSD or Apache (from their installed metadata):
+
+| Package | Version | License | Needed for |
+|---|---|---|---|
+| `ultralytics` | 8.4.142 | AGPL-3.0 | local YOLO models (DelineateAnything). It is imported only when such a model loads; without it only those models fail, with FAILED_PRECONDITION. |
+
+The main others: torch 2.11.0 (BSD-3-Clause), torchvision 0.26.0 (BSD), torchgeo 0.10.1
+(MIT), onnxruntime 1.24.4 (MIT), transformers 5.3.0 (Apache 2.0), huggingface-hub 1.30.0 (Apache-2.0),
+opencv-python 5.0.0.93 (Apache 2.0), openai 2.29.0 (Apache-2.0), numpy 2.4.3 (BSD-3-Clause
+and others). The full list is the lock file.
 
 ## Usage
 
-After installation, a **Models** menu appears in the QGIS menu bar:
+After installation a **Models** menu appears in the QGIS menu bar:
 
-- **Models → Browse models**: Open the model browser panel
-- **Models → Quick Labels**: Open the quick labeling tool
-- **Models → Settings...**: Configure inference providers, authentication, and preferences
+- **Browse models**: the Model Browser panel, then the inference view for the selected model.
+  - Model sources: Saved (earlier selections), Hugging Face (Hub search) and Local (an ONNX
+    file, or a `.pt` or `.pth` checkpoint with its model class: Ultralytics YOLO or one of the 104
+    torchvision and torchgeo architectures the worker serves, such as `torchvision / resnet50`
+    or `torchgeo / unet`, picked from a list that filters as you type; the checkpoint is the
+    model's state dict, and its class count and input bands are read from it unless you enter
+    them).
+  - The inference view runs a segmentation, object detection or embedding job on a raster
+    layer (the view centre, the whole view or the full layer) on the local worker or a
+    remote server, with band mapping, chip size and stride, optional per-tile embeddings,
+    and SAM point, box and text prompts from the SAM Prompts toolbar.
+- **Quick Labels**: the Quick Labels panel: labels for the map view from an OpenAI or Azure
+  OpenAI image-edit model, optionally with the classes and colors of a categorized vector
+  layer, a custom prompt, alignment to the capture and polygons.
+- **Settings...**: Authentication (the HuggingFace, OpenAI and Azure AI Foundry sign-ins),
+  Inference Providers, Quick Labels and Runtime. On macOS the entry stays in the Models
+  menu; the plugin gives it no menu role, so Qt does not move it to the application menu.
 
-### Connecting to a Remote Server
+While a job runs, the canvas shows one outline per tile coloured by its state (pending
+white, in flight yellow, OK green, error red, cancelled dashed grey) and the panel shows
+a legend with the counts. The outlines of a job are always drawn; the Tiling options
+group's toggle shows or hides the preview grid only.
 
-1. Start an `nxmndr` server (see [nxmndr README](https://github.com/microsoft/nxmndr))
-2. In QGIS: Models → Settings... → "Inference Providers" tab
-3. Add the server URL (e.g., `http://localhost:8080`)
+Every entry point, and the test that proves its path, is listed in `docs/rebuild/UI_SURFACE.md`.
+
+### Compute providers
+
+- **Local** (always listed): the worker from step 3. It starts on the first local job
+  (or Quick Labels request), announces a loopback gRPC endpoint and stops when the
+  plugin unloads. Its model cache is the local cache directory on Settings > Inference
+  Providers. If Worker Python is not set, a local job reports that and nothing starts.
+- **Remote**: an nxmndr server started elsewhere, for example
+  `python -m nxmndr.server.server --grpc-port 50051` in the backend's environment. The
+  server listens on 127.0.0.1 (its own machine) unless it is started with `--host`: reach
+  it through an SSH tunnel (next item), or, on a trusted network or VPN only, start it
+  with `--host 0.0.0.0`, because every gRPC client can make the server run code it
+  supplies (backend README, Security). Add it on Settings > Inference Providers with a
+  name and its address. `host:port` is plaintext gRPC (so are `http://` and `grpc://`).
+  `https://host:port` is the only way to get TLS, with the certificate
+  checked against the default root certificates; the nxmndr server itself listens in
+  plaintext, so TLS needs a TLS endpoint in front of it. An address with a path, query or
+  user name is refused. An address saved by an earlier plugin version is migrated once
+  to plaintext `host:port`, as those versions connected; after that, typing `https://`
+  chooses TLS. The server must be the matched version: a
+  server that does not advertise `stream_context_version = 1` is refused with an
+  explanation.
+  Remote providers are listed for Hugging Face models and for models whose saved
+  preferred provider is remote. A model file picked on the Local tab is listed for local
+  compute only, because a server receives its path, not the file.
+- **A GPU host over SSH.** On the host, create a Python 3.12 venv, install the CUDA build
+  of the torch and torchvision versions in `worker/locks`, then the backend at the matched
+  commit (`backend_commit` in `wheels/PROVENANCE.txt`) with
+  `pip install -e '<backend>/nxmndr[server,geo]'` (add `ultralytics` if YOLO models should
+  run there). Hugging Face models need the host's own token in the server's environment:
+  put `export HF_TOKEN=...` in a file only you can read (for example
+  `~/.config/nxmndr/env`, mode 600) and source it before starting the server; never put
+  the token on an ssh or shell command line, where other users can read it with `ps`.
+  Start the server in a tmux session, pinned to one GPU:
+  `CUDA_VISIBLE_DEVICES=<gpu> nxmndr-server --grpc-port 50051`. It listens on 127.0.0.1
+  only, and PyTorch catalog models run on that GPU. Then open a tunnel on this machine,
+  `ssh -N -L 50051:127.0.0.1:50051 user@host`, and add the provider `127.0.0.1:50051`. The
+  server can keep its PyTorch worker on yet another host: see the backend README, External
+  Worker Mode (`NXMNDR_RPC_EXTERNAL_WORKER=1`, with `MASTER_ADDR` set to an address of the
+  server host that the worker can reach, on a trusted network only).
+
+A job's raster output (a GeoTIFF on the input layer's grid, with an internal mask that
+marks failed tiles and input nodata as invalid) is added to the project as soon as its
+first tile is written and fills in as tiles complete, at most five repaints per second;
+its styling is finalized when the job ends. While the job runs the file sits at its final
+path with the GDAL metadata item `NXMNDR_PARTIAL=1` and its validity mask in a `.msk`
+sidecar beside it; at the end the sidecar is folded into the GeoTIFF, so the delivered
+output is one file with an internal mask. A QGIS crash mid-run leaves the partial file and
+the sidecar behind; the next job writing the same path removes them. The detections
+GeoPackage and the embeddings appear when the job ends.
+Each layer is named `<input layer> <model file> <role>`: `prediction` (class labels,
+one colour per class with 0 transparent up to 256 classes; or values), `instances` (the
+instance map of an Ultralytics YOLO model, one colour per instance with 0 transparent),
+`confidence`, or `detections` (a GeoPackage polygon layer). Embeddings are files only
+(one `.npy` per tile and `manifest.json`); the status line names their directory. A
+Saved model reopens with the chip size, stride and band mapping it was run with. A
+cancelled or failed job removes its layer and its files; Back while a job runs cancels
+it, and QGIS's message bar says so.
+
+### Quick Labels: OpenAI and Azure OpenAI
+
+Settings > Quick Labels chooses the provider and how to reach it:
+
+- **OpenAI, direct**: base URL (default `https://api.openai.com/v1`), model (default
+  `gpt-image-1`), optional organization and project. Enter the API key on Settings >
+  Authentication > OpenAI (Log in to OpenAI). The key is stored in the QGIS
+  authentication database, not in the settings file.
+- **Azure OpenAI, direct**: endpoint, deployment and API version. Sign in on Settings >
+  Authentication > Azure AI Foundry (device code). The sign-in record is stored in the
+  QGIS authentication database; each request sends the current access token.
+- **Proxy** (either provider): the nxmndr OpenAI/Azure proxy
+  (`python -m nxmndr.server.server --azure-proxy`). The plugin sends no credential; the
+  proxy holds them. The proxy has no authentication, so it listens on 127.0.0.1 unless
+  started with `--host`; expose it only on a trusted network.
+
+Pressing OK in Settings validates the Quick Labels tab only when its form was changed, so
+an untouched tab (the default is Azure OpenAI through a proxy with no proxy URL) never
+blocks saving a sign-in or the other tabs. A model or deployment name can be typed when
+the endpoint cannot list models. The request itself, and the optional alignment of the returned image to the capture (OpenCV),
+run in the worker, so Quick Labels needs Worker Python set. The capture, crop, result
+loading, GeoTIFF writing and polygons run in QGIS with QImage and QGIS's own GDAL, so
+Quick Labels needs no Pillow or rasterio in QGIS.
+
+### Credentials and the QGIS master password
+
+Stored secrets (the OpenAI API key, the Azure sign-in) live in the QGIS authentication
+database, encrypted with the QGIS master password; settings keep only a reference. QGIS
+may ask for its master password once per session, the first time the plugin reads a
+stored secret. If a secret cannot be stored there, the plugin keeps it for the current QGIS
+session only and says so. The Hugging Face token (Settings > Authentication > HuggingFace)
+is still kept in the QGIS settings file in plain text.
+
+The first start of a new profile creates the authentication database and, on macOS with
+the password helper on (the default), a random master password stored in the login
+keychain as an item named `QGIS`. Keep that item: without it the stored secrets cannot be
+read and QGIS asks for a password nobody has. Recovery, with QGIS closed: move
+`<profile>/qgis-auth.db` aside; the next start creates a fresh database and keychain item,
+and the secrets have to be entered again.
+
+Headless use (for example `QT_QPA_PLATFORM=offscreen` in tests or CI): for a profile
+whose `qgis-auth.db` has no master-password hash, QGIS 3.44 generates a random master
+password at startup, writes it into the macOS login keychain and then waits forever for
+the keychain under the offscreen platform. Before the **first** start of a new profile,
+put these lines into `<profile>/qgis.org/QGIS3.ini`:
+
+```ini
+[authentication]
+generate-random-password-for-keychain=false
+use_password_helper=false
+
+[auth]
+use_password_helper=false
+```
+
+A script that needs the authentication database then sets a known master password with
+`QgsApplication.authManager().setMasterPassword("<known>", True)`.
+
+## Tested QGIS versions
+
+`metadata.txt` claims QGIS 3.40 to 4.99. What actually ran for this release:
+
+| QGIS | Platform | Qt / Python | What ran | Result |
+|---|---|---|---|---|
+| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `2969d93`, lock `macos-arm64-cp312`; plugin `c7a818f`, this release's code before squashing, 2026-10-12), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier at plugin `400fa8e` (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/rebuild/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 449 passed, 148 skipped, 0 failed (148 subtests) at `c7a818f`; earlier 440 / 145 / 0 at `613ed11` (backend `09d33bb`) and 433 / 139 / 0 in each of the three runs at `400fa8e` |
+| 3.40.5 LTR | macOS, x86_64 bundle under Rosetta | Qt 5.15.2, Python 3.9.5 | the Qt5/Qt6 audit resolves every `src/` name against its bindings; every `src/` file compiles under its Python 3.9; `scripts/install_host_deps.py` installs the four host packages for it (cp39). A headless start was tried: this QGIS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin | static checks passed; the plugin never ran |
+| 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (qgis-headless run 38111181778, plugin `570cabc` (this release's code before squashing), 2026-10-11): the full plugin test suite under Xvfb with the matched worker (backend `45b2d55`, the tree of `2969d93`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 441 passed, 146 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
+| 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `45b2d55`, the tree of `2969d93`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/rebuild/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 440 passed, 147 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
+| any | Windows | | nothing: no Windows machine (the smoke lane is written, not executed). Open risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
+
+## Unsupported combinations
+
+- **Interactive segmentation** (SLIC superpixels or a model decoder on cached embeddings,
+  Geo-SAM style prompting in a separate panel): not in this release. Where the panel's
+  embeddings come from is an open design question (`docs/rebuild/OPEN_QUESTIONS.md`); SAM
+  prompts work in the inference view.
+- **Local model files on a remote provider.** The server receives the file's path, not
+  the file, so the path must exist on the server (for example shared storage). Hugging Face
+  models work on remote servers.
+- **Local PyTorch files other than a `.pt` or `.pth` state dict of an offered class** (whole
+  pickled models, `.bin` or `.safetensors` files): the server builds a PyTorch model from
+  its class name and loads a state dict into it. The Local tab offers ONNX files (no model
+  class) and `.pt` or `.pth` checkpoints with a class from its list; saved models of other
+  kinds are not listed. Use ONNX or Hugging Face models.
+  Torchvision detection, video, optical-flow and quantized models, and torchgeo models whose
+  forward needs more than one image, are not in the list (`docs/rebuild/CONTRACTS.md`
+  decision 48).
+- **Azure AI Foundry deployments as models.** The server cannot run them (a deployment has
+  no model format), so the Model Browser has no Azure AI Foundry tab. The Azure AI Foundry
+  sign-in in Settings is for Quick Labels (Azure OpenAI, direct).
+- **Models that expect preprocessing** (NCHW layout, scaling, ImageNet normalization): the
+  model receives the chip exactly as sent (`[H, W, C]`, the layer's data type) and the
+  server refuses `ModelSpec` preprocessing. Export the preprocessing into the model. A
+  torchvision or torchgeo class gets the chip as one `[1, C, H, W]` float image, without
+  scaling or normalization.
+- **Embeddings from Ultralytics YOLO models.** The server refuses `return_embeddings`
+  for instance models, so Return embeddings is off for them.
+- **YOLO detection thresholds are fixed.** Every local YOLO job sends `conf` 0.1 (the
+  paper's DelineateAnything run), `iou` 0.7 and `max_det` 300 (Ultralytics' defaults); the
+  plugin has no control to change them, and the pre-rebuild `model_info` settings are not read.
+- **Overlapping tiles.** Stride must equal the output window; a chip larger than its
+  window gives context without overlapping writes.
+- **QGIS under Rosetta with an arm64 worker** (for example the x86_64 QGIS-LTR 3.40.5 app on
+  Apple silicon): untested; the worker is started with QGIS's architecture.
+
+## Upgrading from the pre-rebuild plugin
+
+- If the old Settings > Library button or the old `requirements.txt` put nxmndr into
+  QGIS's Python, remove it with that Python (`<QGIS python> -m pip uninstall nxmndr`).
+  `scripts/install_host_deps.py` refuses to finish while such a copy shadows `nxmndr-wire`.
+- Old copies of the plugin in QGIS profiles (`<profile>/python/plugins/nxmndr_qgis`) import
+  the ML stack into QGIS; replace them with the zip from step 2.
+- Settings keys of the old Azure direct/proxy configuration are migrated automatically.
+- A remote provider's optional server cache directory is no longer a setting: no version
+  sent it to a server. A stored value is ignored and dropped the next time Settings is saved.
+- The OpenAI API key moved from Settings > Quick Labels to Settings > Authentication
+  (Log in to OpenAI). A key stored by an earlier version is still found by its reference;
+  there is nothing to re-enter.
+- Raster outputs are no longer written under a temporary name: a job's output exists at
+  its final path from its first tile, marked `NXMNDR_PARTIAL=1` until the job ends.
 
 ## Development
 
-### Running Tests
-
-Tests require QGIS headless mode dependencies:
+Tests run with pytest in a separate environment, and start QGIS as a subprocess for the
+headless cases. The backend checkout and a worker environment built from the matched
+backend commit are inputs:
 
 ```bash
-# Ubuntu
-sudo apt-get install -y qgis python3-qgis xvfb
-
-# Run tests
-pytest -q
+NXMNDR_TEST_WORKER_PYTHON=<worker-env>/bin/python \
+  python -m pytest tst --backend-root <backend checkout>/nxmndr
 ```
 
-### Project Structure
+The worker environment must come from the matched backend: the worker refuses an nxmndr
+without `create_server`, so an environment built from an older backend fails the
+real-service tests.
+
+Release checks: `python scripts/release_check.py --backend <backend checkout>/nxmndr --rebuild`
+(wheel sha256 and backend commit, metadata, QGIS-side manifests, Qt imports, NumPy shims,
+placeholder text in the UI),
+and `python tst/release/_release_install_sim.py --scratch <new dir> --backend <backend checkout>/nxmndr`
+for the install simulation on macOS. `scripts/refresh_wire_wheel.py` rebuilds `wheels/`
+when the backend changes.
 
 ```
 nxmndr-qgis/
-├── pyproject.toml
-├── requirements.txt
-├── metadata.txt          # QGIS plugin metadata
-└── src/
-    ├── __init__.py       # Plugin entry point (classFactory)
-    ├── ui.py             # Main plugin UI
-    ├── controller.py     # Workflow orchestration
-    ├── inference/        # Inference integration
-    ├── widgets/          # Qt widgets
-    └── ...
+├── metadata.txt            # QGIS plugin metadata (the zip puts it in the package)
+├── requirements-host.txt   # the only packages QGIS's Python gains, incl. the wire wheel
+├── wheels/                 # nxmndr-wire wheel + PROVENANCE.txt
+├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check
+├── src/                    # the plugin package (classFactory in __init__.py)
+├── worker/                 # the worker package, its lock and install_worker_env.py
+├── docs/rebuild/           # contracts, ownership, cutover, open questions, paper mismatches
+└── tst/                    # tests
 ```
 
 ## License
 
-MIT License - see [LICENSE](./LICENSE) for details.
+MIT License - see [LICENSE](../LICENSE) for details.

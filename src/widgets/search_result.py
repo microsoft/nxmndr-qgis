@@ -3,9 +3,9 @@
 
 from typing import Callable, Optional
 
-from PyQt5.QtCore import QEvent, Qt, QUrl, pyqtSignal
-from PyQt5.QtGui import QColor, QCursor, QDesktopServices, QPainter, QPen
-from PyQt5.QtWidgets import (
+from qgis.PyQt.QtCore import QEvent, Qt, QUrl, pyqtSignal
+from qgis.PyQt.QtGui import QColor, QCursor, QDesktopServices, QPainter, QPen
+from qgis.PyQt.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
@@ -57,7 +57,7 @@ class SearchResultWidget(QWidget):
 
         # Set up layout
         self.setObjectName("hfSearchResult")
-        self.setAttribute(Qt.WA_StyledBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setAutoFillBackground(False)
 
         self.main_layout = QVBoxLayout()
@@ -66,10 +66,10 @@ class SearchResultWidget(QWidget):
         self.setLayout(self.main_layout)
 
         # Make the widget interactive
-        self.setCursor(Qt.PointingHandCursor)
-        self.setAttribute(Qt.WA_Hover, True)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self.setMouseTracking(True)
-        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum)
 
         # Model name (always visible)
         self.name_label = QLabel(f"<b>{model_info['name']}</b>")
@@ -118,13 +118,13 @@ class SearchResultWidget(QWidget):
 
         self.select_button = QPushButton("Select Model")
         self.select_button.clicked.connect(self._on_select)
-        self.select_button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.select_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.select_button.setMinimumWidth(170)
         buttons_layout.addWidget(self.select_button)
 
         self.open_button = QPushButton("Open in Browser")
         self.open_button.clicked.connect(self._open_model_url)
-        self.open_button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+        self.open_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.open_button.setMinimumWidth(170)
         buttons_layout.addWidget(self.open_button)
 
@@ -132,7 +132,7 @@ class SearchResultWidget(QWidget):
         if self._allow_remove:
             self.remove_button = QPushButton(self._remove_label)
             self.remove_button.clicked.connect(self._on_remove)
-            self.remove_button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            self.remove_button.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
             self.remove_button.setMinimumWidth(140)
             buttons_layout.addWidget(self.remove_button)
 
@@ -169,7 +169,7 @@ class SearchResultWidget(QWidget):
         self.update_style()
 
     def mousePressEvent(self, event):
-        if event.button() == Qt.LeftButton:
+        if event.button() == Qt.MouseButton.LeftButton:
             self.clicked.emit(self)
         super().mousePressEvent(event)
 
@@ -203,15 +203,15 @@ class SearchResultWidget(QWidget):
         self.update_style()
 
     def event(self, event):  # noqa: D401 - using Qt event dispatch
-        if event.type() == QEvent.HoverEnter:
+        if event.type() == QEvent.Type.HoverEnter:
             if not self.is_hovered:
                 self.is_hovered = True
                 self.update_style()
-        elif event.type() == QEvent.HoverMove:
+        elif event.type() == QEvent.Type.HoverMove:
             if not self.is_hovered:
                 self.is_hovered = True
                 self.update_style()
-        elif event.type() == QEvent.HoverLeave:
+        elif event.type() == QEvent.Type.HoverLeave:
             cursor_pos = self.mapFromGlobal(QCursor.pos())
             if not self.rect().contains(cursor_pos):
                 if self.is_hovered:
@@ -288,7 +288,7 @@ class SearchResultWidget(QWidget):
 
     def paintEvent(self, event):
         painter = QPainter(self)
-        painter.setRenderHint(QPainter.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
         if self.is_expanded or self.is_selected:
             fill_color = self.COLOR_EXPANDED

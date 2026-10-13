@@ -8,8 +8,8 @@ from html import escape
 from typing import Optional
 
 import requests
-from PyQt5.QtCore import QObject, QThread, QTimer, pyqtSignal, Qt
-from PyQt5.QtWidgets import QDialog, QDialogButtonBox, QLabel, QMessageBox, QVBoxLayout
+from qgis.PyQt.QtCore import QObject, QThread, QTimer, pyqtSignal, Qt
+from qgis.PyQt.QtWidgets import QDialog, QDialogButtonBox, QLabel, QMessageBox, QVBoxLayout
 
 from ... import style
 
@@ -146,7 +146,7 @@ class AzureLoginDialog(QDialog):
         self.instructions_label = QLabel(
             "Sign in with your Azure account using the device-code flow (similar to <code>az login</code>)."
         )
-        self.instructions_label.setTextFormat(Qt.RichText)
+        self.instructions_label.setTextFormat(Qt.TextFormat.RichText)
         self.instructions_label.setWordWrap(True)
         layout.addWidget(self.instructions_label)
 
@@ -154,19 +154,19 @@ class AzureLoginDialog(QDialog):
             "Fetching device code…<br/><br/>A browser window will open automatically."
         )
         self.code_label.setWordWrap(True)
-        self.code_label.setTextFormat(Qt.RichText)
+        self.code_label.setTextFormat(Qt.TextFormat.RichText)
         self.code_label.setOpenExternalLinks(True)
-        self.code_label.setTextInteractionFlags(Qt.TextBrowserInteraction)
+        self.code_label.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
         layout.addWidget(self.code_label)
 
         self.status_label = QLabel()
         self.status_label.setWordWrap(True)
         self.status_label.setTextInteractionFlags(
-            Qt.TextSelectableByMouse | Qt.TextSelectableByKeyboard
+            Qt.TextInteractionFlag.TextSelectableByMouse | Qt.TextInteractionFlag.TextSelectableByKeyboard
         )
         layout.addWidget(self.status_label)
 
-        self.button_box = QDialogButtonBox(QDialogButtonBox.Close)
+        self.button_box = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
         self.button_box.rejected.connect(self.reject)
         layout.addWidget(self.button_box)
         QTimer.singleShot(0, self._start_flow)

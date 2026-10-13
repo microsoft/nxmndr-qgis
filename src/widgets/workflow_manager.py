@@ -1,9 +1,9 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-from typing import Callable, Optional
+from typing import Callable, Mapping, Optional
 
-from PyQt5.QtWidgets import QVBoxLayout, QWidget
+from qgis.PyQt.QtWidgets import QVBoxLayout, QWidget
 
 from .. import style
 from ..plugin_settings import PluginSettings
@@ -21,12 +21,16 @@ class WorkflowManagerWidget(QWidget):
         iface=None,
         debug_mode: bool = False,
         settings: PluginSettings | None = None,
-        azure_token_provider: Optional[Callable[[], Optional[str]]] = None,
-        open_settings_callback: Optional[Callable[[], None]] = None,
+        worker_supervisor: Optional[Callable[[], object]] = None,
+        worker_capabilities: Optional[Callable[[], Optional[Mapping[str, str]]]] = None,
     ):
         super().__init__(parent)
         style.apply_plugin_styles(self)
         self.iface = iface
+        # Returns the local worker's supervisor, creating it on first use (ui.py).
+        self.worker_supervisor = worker_supervisor
+        # Returns the ready local worker's Capabilities, or None (ui.py).
+        self.worker_capabilities = worker_capabilities
         self.settings = settings or PluginSettings()
         registry = get_provider_registry_or_default(self.settings)
         self.model_registry = ModelRegistry(self.settings, provider_registry=registry)
@@ -37,9 +41,8 @@ class WorkflowManagerWidget(QWidget):
             self,
             debug_mode=debug_mode,
             settings=self.settings,
-            azure_token_provider=azure_token_provider,
-            open_settings_callback=open_settings_callback,
             model_registry=self.model_registry,
+            worker_capabilities=worker_capabilities,
         )
         self.inference_widget = None
         self.layout.addWidget(self.model_selector)
@@ -65,6 +68,8 @@ class WorkflowManagerWidget(QWidget):
             iface=self.iface,
             settings=self.settings,
             model_registry=self.model_registry,
+            worker_supervisor=self.worker_supervisor,
+            worker_capabilities=self.worker_capabilities,
         )
         self.inference_widget.back_requested.connect(self._handle_inference_back)
         self.inference_widget.registry_updated.connect(self._handle_registry_updated)
@@ -81,6 +86,8 @@ class WorkflowManagerWidget(QWidget):
 
     def cleanup(self):
         """Clean up resources when widget is closed."""
+        # Stops the selector's Hugging Face search and Azure fetch threads (chunk 4 request [2]).
+        self.model_selector.cleanup()
         if self.inference_widget:
             self.inference_widget.cleanup()
 

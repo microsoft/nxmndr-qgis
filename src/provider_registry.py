@@ -8,9 +8,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
-from PyQt5.QtWidgets import QComboBox
+from qgis.PyQt.QtWidgets import QComboBox
 
-from .plugin_settings import PluginSettings, sanitize_host
+from .contracts import ProviderConfig
+from .plugin_settings import PluginSettings, sanitize_grpc_endpoint
 
 _DEFAULT_LOCAL_ID = "local"
 _DEFAULT_LOCAL_LABEL = "Local (this machine)"
@@ -25,7 +26,6 @@ class ProviderRecord:
     is_remote: bool
     endpoint: str = ""
     provider_name: str = ""
-    model_cache_dir: str = ""
     max_gpu_devices: int = 0
     max_cpu_cores: int = 0
 
@@ -41,8 +41,6 @@ class ProviderRecord:
             payload["endpoint"] = self.endpoint
         if self.provider_name:
             payload["provider_name"] = self.provider_name
-        if self.model_cache_dir:
-            payload["model_cache_dir"] = self.model_cache_dir
         return payload
 
 
@@ -61,14 +59,9 @@ class ProviderRegistry:
             if provider.id == _DEFAULT_LOCAL_ID:
                 has_local = True
         if not has_local:
-            normalized.insert(
-                0,
-                ProviderRecord(
-                    id=_DEFAULT_LOCAL_ID,
-                    label=_DEFAULT_LOCAL_LABEL,
-                    is_remote=False,
-                ),
-            )
+            local = ProviderRecord(id=_DEFAULT_LOCAL_ID, label=_DEFAULT_LOCAL_LABEL, is_remote=False)
+            normalized.insert(0, local)
+            index[local.id] = local  # get() and provider_config() know the implicit local provider too
         self._providers = tuple(normalized)
         self._index = index
 
@@ -84,6 +77,22 @@ class ProviderRegistry:
         provider = self._index.get(str(provider_id))
         return provider.as_dict() if provider else None
 
+    def provider_config(self, provider_id: str, *, timeout_s: float) -> ProviderConfig:
+        """``ProviderConfig`` v1 for a local or remote provider.
+
+        ``timeout_s`` is the caller's: the contract gives it no default (CONTRACTS
+        decision 19). Raises KeyError for an unknown id and ValueError
+        (``contracts.ContractError``) for an endpoint the contract refuses.
+        """
+
+        provider = self._index.get(str(provider_id))
+        if provider is None:
+            raise KeyError(provider_id)
+        if provider.is_remote:
+            return ProviderConfig(provider_id=provider.id, compute_kind="remote", timeout_s=timeout_s,
+                                  endpoint=provider.endpoint)
+        return ProviderConfig(provider_id=provider.id, compute_kind="local", timeout_s=timeout_s)
+
 
 _PROVIDER_REGISTRY: ProviderRegistry | None = None
 
@@ -93,14 +102,9 @@ def _build_registry_from_settings(
 ) -> ProviderRegistry:
     records: List[ProviderRecord] = []
 
-    local_cache_dir = ""
     local_gpu_devices = 0
     local_cpu_cores = 0
     if settings is not None:
-        try:
-            local_cache_dir = settings.local_model_cache_dir()
-        except Exception:
-            local_cache_dir = ""
         try:
             local_gpu_devices = max(0, int(settings.local_inference_max_gpus()))
         except Exception:
@@ -115,7 +119,6 @@ def _build_registry_from_settings(
             id=_DEFAULT_LOCAL_ID,
             label=_DEFAULT_LOCAL_LABEL,
             is_remote=False,
-            model_cache_dir=local_cache_dir,
             max_gpu_devices=local_gpu_devices,
             max_cpu_cores=local_cpu_cores,
         )
@@ -131,12 +134,14 @@ def _build_registry_from_settings(
     for idx, descriptor in enumerate(remote_records):
         if not isinstance(descriptor, dict):
             continue
-        endpoint = sanitize_host(descriptor.get("url", ""))
+        try:
+            endpoint = sanitize_grpc_endpoint(descriptor.get("url", ""))
+        except ValueError:  # stored by an earlier build: listed as stored; a job on it fails
+            endpoint = str(descriptor.get("url") or "").strip()
         if not endpoint:
             continue
         name = str(descriptor.get("name") or "").strip() or "Remote Provider"
         label = f"{name} ({endpoint})" if name else endpoint
-        cache_dir = str(descriptor.get("model_cache_dir") or "").strip()
         gpu_devices = 0
         cpu_cores = 0
         try:
@@ -154,13 +159,20 @@ def _build_registry_from_settings(
                 is_remote=True,
                 endpoint=endpoint,
                 provider_name=name,
-                model_cache_dir=cache_dir,
                 max_gpu_devices=gpu_devices,
                 max_cpu_cores=cpu_cores,
             )
         )
 
     return ProviderRegistry(records)
+
+
+def cloud_provider_config(settings: PluginSettings, *, model: str = "") -> ProviderConfig:
+    """``ProviderConfig`` v1 for the Quick Labels cloud provider (OpenAI or Azure OpenAI,
+    direct or proxy). It names its credential by reference only. Raises
+    ``cloud.CloudConfigError`` when the settings are incomplete."""
+
+    return settings.cloud_settings().provider_config(model=model)
 
 
 def initialize_provider_registry(settings: PluginSettings) -> ProviderRegistry:
@@ -244,9 +256,6 @@ def build_provider_options(
         provider_name = descriptor.get("provider_name")
         if provider_name:
             entry["provider_name"] = provider_name
-        cache_dir = descriptor.get("model_cache_dir")
-        if cache_dir:
-            entry["model_cache_dir"] = cache_dir
         options.append(entry)
 
     default_provider = _select_default_provider(
@@ -297,6 +306,7 @@ def populate_provider_combo(
 __all__ = [
     "ProviderRegistry",
     "ProviderRecord",
+    "cloud_provider_config",
     "initialize_provider_registry",
     "set_provider_registry",
     "get_provider_registry",

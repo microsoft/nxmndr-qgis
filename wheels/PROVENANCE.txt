@@ -1,0 +1,10 @@
+# nxmndr-wire wheel provenance. Written by scripts/refresh_wire_wheel.py and checked by
+# scripts/release_check.py; do not edit by hand.
+wheel = nxmndr_wire-0.1.0-py3-none-any.whl
+sha256 = 3fe4ee1160411acb5854a6acac5f77e25bff725b5c3b4c1bf9f2ffd2d83be376
+version = 0.1.0
+backend_commit = 2969d9318e9bf31e725b9d8271ef731a2357abf5
+wire_inputs_commit = 2969d9318e9bf31e725b9d8271ef731a2357abf5
+source_date_epoch = 1791790079
+builder_python = 3.12.0
+builder_setuptools = 81.0.0

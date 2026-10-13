@@ -1,0 +1,212 @@
+{
+ "about": "ProviderConfig v1 examples. credential_ref names a stored secret; the secret itself never appears.",
+ "valid": [
+  {
+   "contract": "provider_config",
+   "version": 1,
+   "provider_id": "local",
+   "compute_kind": "local",
+   "timeout_s": 120.0,
+   "endpoint": "",
+   "cloud_provider": "",
+   "connection_mode": "",
+   "model": "",
+   "api_version": "",
+   "organization": "",
+   "project": "",
+   "credential_ref": ""
+  },
+  {
+   "contract": "provider_config",
+   "version": 1,
+   "provider_id": "remote-gpu",
+   "compute_kind": "remote",
+   "timeout_s": 120.0,
+   "endpoint": "127.0.0.1:50051",
+   "cloud_provider": "",
+   "connection_mode": "",
+   "model": "",
+   "api_version": "",
+   "organization": "",
+   "project": "",
+   "credential_ref": ""
+  },
+  {
+   "contract": "provider_config",
+   "version": 1,
+   "provider_id": "openai-direct",
+   "compute_kind": "cloud",
+   "timeout_s": 180.0,
+   "endpoint": "https://api.openai.com/v1",
+   "cloud_provider": "openai",
+   "connection_mode": "direct",
+   "model": "gpt-image-1",
+   "api_version": "",
+   "organization": "",
+   "project": "",
+   "credential_ref": "qgis_auth:abc1234"
+  },
+  {
+   "contract": "provider_config",
+   "version": 1,
+   "provider_id": "azure-proxy",
+   "compute_kind": "cloud",
+   "timeout_s": 180.0,
+   "endpoint": "http://127.0.0.1:8080",
+   "cloud_provider": "azure_openai",
+   "connection_mode": "proxy",
+   "model": "gpt-image-1",
+   "api_version": "2025-04-01-preview",
+   "organization": "",
+   "project": "",
+   "credential_ref": ""
+  }
+ ],
+ "invalid": [
+  {
+   "reason": "raw secret field",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "openai-direct",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "https://api.openai.com/v1",
+    "cloud_provider": "openai",
+    "connection_mode": "direct",
+    "model": "gpt-image-1",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": "qgis_auth:abc1234",
+    "api_key": "sk-test"
+   }
+  },
+  {
+   "reason": "cloud provider without connection_mode",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "openai-direct",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "https://api.openai.com/v1",
+    "cloud_provider": "openai",
+    "connection_mode": "",
+    "model": "gpt-image-1",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": "qgis_auth:abc1234"
+   }
+  },
+  {
+   "reason": "remote provider without endpoint",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "remote-gpu",
+    "compute_kind": "remote",
+    "timeout_s": 120.0,
+    "endpoint": "",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   }
+  },
+  {
+   "reason": "credential_ref without a scheme",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "openai-direct",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "https://api.openai.com/v1",
+    "cloud_provider": "openai",
+    "connection_mode": "direct",
+    "model": "gpt-image-1",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": "hunter2"
+   }
+  },
+  {
+   "reason": "credentials embedded in the endpoint",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "openai-direct",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "https://user:pw@api.openai.com/v1",
+    "cloud_provider": "openai",
+    "connection_mode": "direct",
+    "model": "gpt-image-1",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": "qgis_auth:abc1234"
+   }
+  },
+  {
+   "reason": "api_version is Azure-only",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "openai-direct",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "https://api.openai.com/v1",
+    "cloud_provider": "openai",
+    "connection_mode": "direct",
+    "model": "gpt-image-1",
+    "api_version": "2024-05-13",
+    "organization": "",
+    "project": "",
+    "credential_ref": "qgis_auth:abc1234"
+   }
+  },
+  {
+   "reason": "timeout must be > 0",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "remote-gpu",
+    "compute_kind": "remote",
+    "timeout_s": 0,
+    "endpoint": "127.0.0.1:50051",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   }
+  },
+  {
+   "reason": "cloud fields on a non-cloud provider",
+   "payload": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "remote-gpu",
+    "compute_kind": "remote",
+    "timeout_s": 120.0,
+    "endpoint": "127.0.0.1:50051",
+    "cloud_provider": "openai",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   }
+  }
+ ]
+}
