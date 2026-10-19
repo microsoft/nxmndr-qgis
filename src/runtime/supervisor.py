@@ -24,6 +24,9 @@ termination in progress), ``failed`` (with an actionable :class:`WorkerError`).
   became ready is a failed startup and is not restarted automatically.
 - Ownership: only the process this supervisor launched, and on POSIX its verified
   process group, is ever signalled (see ``runtime.processes``).
+- Log: every stderr line of the worker goes to the ``nxmndr.runtime`` logger (in
+  QGIS, the Log Messages panel, tab nxmndr), so a failed start can be read whole;
+  an error's ``details`` keep only the last lines.
 
 Tiled inference does not pass through here: it talks gRPC to ``endpoint``.
 """
@@ -56,6 +59,7 @@ STATES = (IDLE, STARTING, READY, STOPPING, FAILED)
 EXPECTED_WORKER_VERSION = "0.1"
 LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "[::1]", "::1")
 STDERR_TAIL = 40
+WORKER_LOG = "the worker log (QGIS's Log Messages panel, tab nxmndr)"
 
 log = logging.getLogger("nxmndr.runtime")
 
@@ -324,7 +328,7 @@ class WorkerSupervisor:
             self._abort(WorkerError(
                 "startup_timeout",
                 f"The worker did not report ready within {self._timeouts.startup_s:g} s. "
-                "Check the worker log; a first start after installing can be slow.",
+                f"Check {WORKER_LOG}; a first start after installing can be slow.",
                 details=self._tail(),
             ))
 
@@ -349,6 +353,7 @@ class WorkerSupervisor:
 
     def _on_stderr(self, line: str) -> None:
         self._stderr.append(line)
+        log.info("[worker] %s", line)
         self._listener.worker_log(line)
 
     def _on_stdout(self, line: str) -> None:
@@ -375,8 +380,8 @@ class WorkerSupervisor:
             self._fatal = message.message
             self._log(f"worker fatal: {message.message}")
             if self._state == STARTING:
-                self._abort(WorkerError("startup_failed", f"The worker failed to start: {message.message}",
-                                        details=self._tail()))
+                self._abort(WorkerError("startup_failed", f"The worker failed to start: {message.message} "
+                                        f"See {WORKER_LOG}.", details=self._tail()))
         elif kind == "shutdown_ack":
             self._log("worker acknowledged shutdown")
         else:
@@ -446,7 +451,7 @@ class WorkerSupervisor:
             self._fail(self._pending_error or WorkerError(
                 "startup_failed",
                 f"The worker exited with code {exit_code} before it was ready."
-                + (f" It reported: {self._fatal}" if self._fatal else " See the worker log."),
+                + (f" It reported: {self._fatal}" if self._fatal else f" See {WORKER_LOG}."),
                 details=self._tail(),
             ))
         else:

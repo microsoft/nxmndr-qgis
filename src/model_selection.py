@@ -114,6 +114,26 @@ _TASK_ALIASES = {
     "custom": "custom",
 }
 
+# Tasks the inference view does not offer. The contract and the pipeline keep them, but the
+# view offered them for every model: for an Ultralytics YOLO model the server refuses an
+# embedding task and answers an object detection task with instance masks. The view runs a
+# selection stored with one of them as segmentation, and its cards say so.
+HIDDEN_TASKS = ("object_detection", "embedding")
+
+# More spellings of a task that a card can show (lowercased): the short alias "detection"
+# (widgets/inference_job.py _TASK_TO_CONTRACT), the task combo's former texts and the Hugging
+# Face pipeline tag for zero-shot detection. They are kept out of _TASK_ALIASES because only
+# the cards read them: normalize_selection gives a selection with these labels the task it
+# gave before. They map to a task, not straight to "segmentation", so that HIDDEN_TASKS alone
+# decides what a card shows. The Hub tags keypoint-detection and voice-activity-detection
+# name neither hidden task and keep their spelling.
+_CARD_TASK_ALIASES = {
+    "detection": "object_detection",
+    "object detection": "object_detection",
+    "zero-shot-object-detection": "object_detection",
+    "embedding generation": "embedding",
+}
+
 # ``source_metadata`` allowlist per source kind (string values only). Hugging Face
 # keeps the weight file and cache options (plan chunk 4: preserve HF revision/cache
 # options; the revision has its own field). Azure AI Foundry keeps the deployment
@@ -409,6 +429,21 @@ def selection_payload(
     return out
 
 
+def shown_task_label(label: Any) -> str:
+    """A stored task label as a model card shows it.
+
+    A label that names a hidden task, in any spelling ``normalize_selection`` reads or in
+    one of ``_CARD_TASK_ALIASES``, shows the task the inference view runs instead; any other
+    label is returned unchanged.
+    """
+
+    text = _text(label)
+    key = text.lower()
+    if (_TASK_ALIASES.get(key) or _CARD_TASK_ALIASES.get(key)) in HIDDEN_TASKS:
+        return "segmentation"
+    return text
+
+
 @dataclasses.dataclass(frozen=True)
 class HfArtifactSpec:
     """Hugging Face artifact reference for the legacy in-host loader (transition only).
@@ -661,6 +696,7 @@ __all__ = [
     "CATALOG_FILE",
     "CONSTRUCTOR_ARGUMENTS",
     "DEFAULT_HF_WEIGHT_FILENAME",
+    "HIDDEN_TASKS",
     "HfArtifactSpec",
     "INSTANCE_MODEL_CLASSES_CAPABILITY",
     "LOCAL_MODEL_CLASSES",
@@ -684,5 +720,6 @@ __all__ = [
     "required_input_size",
     "sanitize_payload",
     "selection_payload",
+    "shown_task_label",
     "unserved_reason",
 ]

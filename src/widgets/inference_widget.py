@@ -37,22 +37,35 @@ from ..inference.io import (
 )
 from ..qgis_logging import get_qgis_logger
 from ..model_registry import ModelRegistry, ModelUsageRegistryMixin
-from ..model_selection import ULTRALYTICS_YOLO, class_label, normalize_selection, required_input_size
+from ..model_selection import (
+    HIDDEN_TASKS,
+    ULTRALYTICS_YOLO,
+    class_label,
+    normalize_selection,
+    required_input_size,
+    shown_task_label,
+)
 from ..provider_registry import populate_provider_combo
 from .inference_worker import DEFAULT_TASK, JobRunner
 from .huggingface import build_hf_card_info, extract_hf_token
 from .inference_controller import InferenceController
-from .inference_job import InferenceJobMixin, JobBuildError
+from .inference_job import SAM_DEFAULT_BANDS_NOTE, InferenceJobMixin, JobBuildError
 from .tiling import TileStatusLegend, TileStatusPresenter, TilingOverlay
 from .sam_toolbar import SAMToolbar
 
 logger = get_qgis_logger("nxmndr.inference_widget")
 
 
+# The hidden tasks stay listed so that HIDDEN_TASKS alone decides what the combo offers and
+# what the model cards call a stored task.
 TASK_CHOICES = [
-    ("object_detection", "Object Detection"),
-    ("segmentation", "Segmentation"),
-    ("embedding", "Embedding Generation"),
+    (value, label)
+    for value, label in (
+        ("object_detection", "Object Detection"),
+        ("segmentation", "Segmentation"),
+        ("embedding", "Embedding Generation"),
+    )
+    if value not in HIDDEN_TASKS
 ]
 
 EMBEDDING_TASK_VALUES = {"embedding"}
@@ -65,6 +78,10 @@ INSTANCE_MODEL_EMBEDDINGS_TOOLTIP = (
 # Why the chip size is locked for a catalog class that takes one chip size only: the server
 # fails every tile of another size (CONTRACTS.md 2.6, decision 50).
 FIXED_CHIP_SIZE_NOTE = "{model} takes only {size} x {size} chips."
+# The status line while a local job waits for its worker to start. No tile is sent before the worker
+# is ready, so the job has no progress to show, and a cold start took 42 s on an Apple M4 Max (97 s
+# with the CPU and disk throttled).
+WORKER_STARTING_STATUS = "Starting the local worker..."
 
 
 class SelectedModelCard(QWidget):
@@ -313,6 +330,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self.band_r_combo = None
         self.band_g_combo = None
         self.band_b_combo = None
+        self.band_mapping_note = None
         self.stride_group = None
         self.stride_spin = None
         self.chip_group = None
@@ -337,6 +355,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self.model_registry = model_registry
         self.provider_map = {}
         self._current_layer_name = None
+        # The current job's status line once its tiles run (the worker start shows its own).
+        self._running_status = ""
         # Name prefix of the current job's result layers: "<input layer name> <model basename>".
         self._job_layer_prefix = ""
         # The current job's outputs (contracts.OutputRef), once the controller attaches them.
@@ -423,21 +443,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if not entries:
             entries = [(1, "Band 1 (1)"), (2, "Band 2 (2)"), (3, "Band 3 (3)")]
 
-        default_mapping: dict[str, int] = {
-            "red": 1,
-            "green": 2,
-            "blue": 3,
-        }
-        if isinstance(self._band_mapping_default, dict):
-            for key, value in self._band_mapping_default.items():
-                try:
-                    key_name = str(key).strip().lower()
-                    key_alias = {"r": "red", "g": "green", "b": "blue"}
-                    key_name = key_alias.get(key_name, key_name)
-                    if key_name:
-                        default_mapping[key_name] = int(value)
-                except (TypeError, ValueError):
-                    continue
+        # The run resolves a default channel to this same band (_collect_tiling_settings).
+        default_mapping = self._default_bands()
 
         label_lookup = {idx: text for idx, text in entries}
 
@@ -549,7 +556,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             overlay.deleteLater()
 
     def _on_tiling_settings_changed(self, *args) -> None:  # noqa: ANN002 - Qt signals
-        """Layer, capture area, chip or stride changed: a finished job's display gives way to the preview."""
+        """Layer, capture area, chip, stride, band choice or SAM-style changed: a finished job's display
+        gives way to the preview."""
         if not self._running and self._tile_presenter is not None and self._tile_presenter.board is not None:
             self._tile_presenter.reset()
         self._update_tiling_overlay()
@@ -571,7 +579,30 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
                     collapsed = True
         return collapsed
 
+    def _update_band_mapping_state(self) -> None:
+        """Enable the band selectors when a band choice can reach the job; else disable them, keeping their
+        values for a layer read from its file, and say why under them."""
+
+        note = self.band_mapping_note
+        if note is None:
+            return
+        layer = self._get_selected_layer()
+        if layer is not None and layer.type() != Qgis.LayerType.Raster:
+            layer = None
+        reason = self._rendered_input_reason(layer)
+        for _name, combo in self._band_comboboxes:
+            combo.setEnabled(reason is None)
+        if reason is None and self._layer_needs_rendered_input(layer):
+            # A SAM-style model on an 8-bit raster without three bands to read: a choice reads the file,
+            # so the selectors stay enabled.
+            reason = SAM_DEFAULT_BANDS_NOTE.format(count=layer.bandCount())
+        note.setText(reason or "")
+        note.setVisible(bool(reason))
+
     def _update_tiling_overlay(self, *args) -> None:  # noqa: ANN002 - Qt signals
+        # Every change that can switch the input between the file and the rendered map (layer, band
+        # choice, SAM-style) redraws the preview through here, so the band selectors follow it too.
+        self._update_band_mapping_state()
         self._update_tiling_display_defaults()
         overlay = self._ensure_tiling_overlay()
         if overlay is None:
@@ -961,11 +992,20 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         band_layout.addWidget(self.band_g_combo, 1, 1)
         band_layout.addWidget(QLabel("Blue band"), 2, 0)
         band_layout.addWidget(self.band_b_combo, 2, 1)
+        self.band_mapping_note = QLabel("")
+        self.band_mapping_note.setWordWrap(True)
+        self.band_mapping_note.setStyleSheet(style.caption_style())
+        self.band_mapping_note.hide()
+        band_layout.addWidget(self.band_mapping_note, 3, 0, 1, 2)
         self._band_comboboxes = [
             ("red", self.band_r_combo),
             ("green", self.band_g_combo),
             ("blue", self.band_b_combo),
         ]
+        for _name, combo in self._band_comboboxes:
+            # With a SAM-style model the bands read decide between the file and the rendered map,
+            # so a band choice can change the grid the preview shows.
+            combo.currentIndexChanged.connect(self._on_tiling_settings_changed)
         geo_layout.addWidget(self.band_mapping_group)
 
         # Tiling controls layout - chip size and stride side by side
@@ -1090,6 +1130,9 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
                 self.sam_toolbar_widget.initialize_tools()
             else:
                 self.sam_toolbar_widget.cleanup()
+        # A SAM-style model runs on the rendered map when the job cannot read three 8-bit bands from
+        # the file, so the checkbox can change the grid the preview shows.
+        self._on_tiling_settings_changed()
 
     # ---------- Model Load (No-op now) ----------
     def load_model(self):  # retained for compatibility
@@ -1166,9 +1209,9 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self._job_layer_prefix = " ".join(part for part in (layer_name, self.model_id) if part)
         self._job_outputs = ()
         status_suffix = f" via {provider_label}" if provider_label else ""
-        self._set_status_message(
-            f"Running inference using {self.model_id} on {layer_part}{status_suffix}..."
-        )
+        self._running_status = f"Running inference using {self.model_id} on {layer_part}{status_suffix}..."
+        self._set_status_message(self._running_status)
+        self.progress_bar.setRange(0, 100)  # a job that ended while its worker started left it busy
         self.progress_bar.setValue(0)
         self.progress_bar.setVisible(True)
         self._running = True
@@ -1200,7 +1243,21 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if request.model.source_kind == "huggingface":
             # Resolved just before the session opens, never stored in the request (chunk 4 request [0]).
             model_token = lambda: extract_hf_token(self.settings, self.inference_settings) or ""  # noqa: E731
-        return JobRunner(request, worker_supervisor=self.worker_supervisor, model_token=model_token)
+        runner = JobRunner(request, worker_supervisor=self.worker_supervisor, model_token=model_token)
+        runner.worker_starting.connect(self._on_worker_starting)
+        return runner
+
+    def _on_worker_starting(self, starting):
+        """While a local job waits for its worker to start, say so with a busy bar, not 0 %."""
+
+        if not self._running:
+            return
+        if starting:
+            self._set_status_message(WORKER_STARTING_STATUS)
+            self.progress_bar.setRange(0, 0)
+        else:
+            self._set_status_message(self._running_status)
+            self.progress_bar.setRange(0, 100)
 
     def _attach_job_outputs(self, outputs):
         """The controller's layer attacher: result layers named ``<input layer> <model> <role>``.
@@ -1420,6 +1477,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if source_key in {"hf", "huggingface"} or info.get("repo_id"):
             hf_card = build_hf_card_info(info)
             if hf_card:
+                hf_card["pipeline"] = shown_task_label(hf_card["pipeline"])
                 return hf_card
 
         pipeline_value = (
@@ -1427,7 +1485,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             or str(info.get("task") or "").strip()
             or str(info.get("source") or "").strip()
         )
-        pipeline = pipeline_value or "Unknown task"
+        pipeline = shown_task_label(pipeline_value) or "Unknown task"
 
         url = info.get("url") or info.get("model_url")
         if not url and info.get("repo_id"):

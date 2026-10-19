@@ -203,6 +203,29 @@ def test_rendered_capture_is_georeferenced_from_the_map_output(qgis_run, tmp_pat
     assert fw["phases"]["tiled_run"]["forbidden"] == []
 
 
+def test_band_choices_reach_the_model_inside_qgis(qgis_run, tmp_path, pipeline_env):
+    # Run Inference in the real view: with every band at its default the job reads the layer's own
+    # bands; red set to band 3 with green and blue at their defaults reads bands 3, 2, 3 (the first-band
+    # model then returns band 3); an explicit swap of all three reads them in that order.
+    run, fw, result = _probe(qgis_run, tmp_path, pipeline_env, ["bands"], "bands")
+    data = result["cases"]["bands"]["data"]
+    for name, bands, first in (("defaults", [1, 2, 3], 1), ("red_only", [3, 2, 3], 3), ("swap", [2, 3, 1], 2)):
+        facts = data[name]
+        assert facts["finished"] and facts["kind"] == "result", facts
+        assert (facts["bands"], facts["equals_band"], facts["mask_all_valid"]) == (bands, [first], True), facts
+    # A SAM-style model on a 16-bit raster runs on the map as drawn: the selectors (holding bands 3, 2, 1)
+    # are disabled with the reason, the job reads the capture's bands with no band mapping, and the model
+    # returns the capture's red channel; once SAM-style is off the selectors are enabled again.
+    rendered = data["rendered"]
+    assert (rendered["enabled"], rendered["choice"]) == ([False] * 3, [3, 2, 1]), rendered
+    assert "symbology" in rendered["note"], rendered
+    assert rendered["finished"] and rendered["kind"] == "result", rendered
+    assert (rendered["mode"], rendered["bands"], rendered["stored_mapping"]) == ("rendered", [1, 2, 3], None), rendered
+    assert rendered["valid_pixels"] > 0 and rendered["equals_capture_red"], rendered
+    assert rendered["enabled_native"] == [True] * 3
+    assert fw["phases"]["tiled_run"]["forbidden"] == []
+
+
 def test_result_families_builder_and_controller_inside_qgis(qgis_run, tmp_path, pipeline_env):
     run, fw, result = _probe(qgis_run, tmp_path, pipeline_env, ["families", "builder", "controller"], "more")
     fam = result["cases"]["families"]["data"]

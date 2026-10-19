@@ -57,11 +57,14 @@ class InstallerTest(unittest.TestCase):
         out = _run("--python", BASE, "--nxmndr", WORKER_SRC, "--venv", venv, "--lock", lock.name, "--dry-run")
         self.assertEqual(out.returncode, 0, out.stderr)
         lines = [line for line in out.stdout.splitlines() if line.startswith("$ ")]
-        self.assertEqual(len(lines), 5)
+        self.assertEqual(len(lines), 6)
         self.assertIn("-E -s -m venv", lines[0])
         self.assertIn("--only-binary=:all: -r " + lock.name, lines[1])
         self.assertIn("--no-deps " + WORKER_SRC, lines[2])
         self.assertIn("-E -s -m nxmndr_worker --check --contracts-dir", lines[4])
+        # Last, the new worker starts its service once (the caches a first start builds).
+        self.assertIn(os.path.join(venv, "bin", "python") + " -E -s -B -m nxmndr_worker --warm-up --contracts-dir",
+                      lines[5])
         self.assertFalse(os.path.exists(venv))  # dry run changes nothing
 
     @unittest.skipUnless(BASE, "needs a CPython that is not QGIS's")
@@ -175,6 +178,72 @@ class QgisBaseTest(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertFalse(probed)
 
+
+class WarmUpTest(unittest.TestCase):
+    """The warm-up step runs with the environment the plugin gives the worker (offline: steps are recorded)."""
+
+    def test_the_warm_up_runs_last_with_the_plugins_worker_environment(self):
+        from nxmndr_qgis.runtime.environment import build_worker_env
+
+        installer = _load("_test_install_worker_env_warm_up", INSTALLER)
+        facts = {"version": [3, 12, 3], "implementation": "cpython", "prefix": "/usr", "machine": "x86_64",
+                 "platform": "linux", "qgis": False}
+        lock = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        lock.write("numpy==2.4.3\n")
+        lock.close()
+        venv = os.path.join(tempfile.mkdtemp(), "env")
+        calls = []
+
+        def run(step, **kwargs):
+            calls.append((step, kwargs))
+            return subprocess.CompletedProcess(step, 0)
+
+        parent = {"HOME": "/home/first-start", "XDG_CACHE_HOME": "/home/first-start/.cache", "PIP_NO_INPUT": "1"}
+        with mock.patch.dict(os.environ, parent), mock.patch.object(installer, "probe", return_value=facts), \
+                mock.patch.object(installer.subprocess, "run", side_effect=run), \
+                contextlib.redirect_stdout(io.StringIO()):
+            code = installer.main(["--python", "/usr/bin/python3", "--nxmndr", WORKER_SRC, "--lock", lock.name,
+                                   "--venv", venv])
+            plugin_worker_env = build_worker_env(os.environ).env
+        self.assertEqual(code, 0)
+        (warm_step, warm), (check_step, check) = calls[-1], calls[-2]
+        self.assertEqual(warm_step[1:-2], ["-E", "-s", "-B", "-m", "nxmndr_worker", "--warm-up", "--contracts-dir",
+                                           installer.CONTRACTS_DIR])
+        # a scratch model cache, removed after the step, and a bound on the step
+        self.assertEqual(warm_step[-2], "--model-cache-dir")
+        self.assertFalse(os.path.exists(warm_step[-1]))
+        self.assertEqual(warm["timeout"], installer.WARM_UP_TIMEOUT_S)
+        self.assertIn("--check", check_step)
+        self.assertEqual(warm["env"], plugin_worker_env)
+        self.assertEqual(warm["env"]["HOME"], "/home/first-start")
+        self.assertEqual(warm["env"]["XDG_CACHE_HOME"], "/home/first-start/.cache")
+        self.assertNotIn("PIP_NO_INPUT", warm["env"])  # pip's settings are for the pip steps only
+        self.assertEqual(calls[1][1]["env"]["PIP_NO_INPUT"], "1")
+        self.assertEqual((warm["cwd"], check["cwd"]), (venv, venv))
+
+
+    def test_a_warm_up_that_hangs_fails_the_install_at_its_bound(self):
+        installer = _load("_test_install_worker_env_warm_up_hang", INSTALLER)
+        facts = {"version": [3, 12, 3], "implementation": "cpython", "prefix": "/usr", "machine": "x86_64",
+                 "platform": "linux", "qgis": False}
+        lock = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        lock.write("numpy==2.4.3\n")
+        lock.close()
+        venv = os.path.join(tempfile.mkdtemp(), "env")
+
+        def run(step, **kwargs):
+            if "--warm-up" in step:
+                raise subprocess.TimeoutExpired(step, kwargs["timeout"])
+            return subprocess.CompletedProcess(step, 0)
+
+        err = io.StringIO()
+        with mock.patch.object(installer, "probe", return_value=facts), \
+                mock.patch.object(installer.subprocess, "run", side_effect=run), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = installer.main(["--python", "/usr/bin/python3", "--nxmndr", WORKER_SRC, "--lock", lock.name,
+                                   "--venv", venv])
+        self.assertNotEqual(code, 0)
+        self.assertIn("warm-up did not finish", err.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

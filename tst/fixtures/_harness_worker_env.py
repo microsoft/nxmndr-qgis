@@ -15,7 +15,8 @@ server therefore uses the environment this module builds:
 2. A copy of the plugin's ``worker/`` and ``src/`` into ``<cache>/<key>/plugin`` (pip builds
    in-tree; the copy keeps build files out of the checkout).
 3. ``worker/install_worker_env.py --python <base> --nxmndr <export>/<backend relpath> --venv
-   <cache>/<key>/venv`` (lock, nxmndr without dependencies, worker package, ``--check``).
+   <cache>/<key>/venv`` (lock, nxmndr without dependencies, worker package, ``--check``,
+   ``--warm-up``).
 4. ``<cache>/<key>/build.json`` last: its presence marks a complete build.
 
 ``<key>`` is the first 12 hex digits of the backend commit and of a hash of the plugin's

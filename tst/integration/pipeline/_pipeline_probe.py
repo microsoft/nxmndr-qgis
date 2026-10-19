@@ -826,10 +826,146 @@ def case_controller(job):
     return result
 
 
+def case_bands(job):
+    """The inference view's band choices reach the model: Run Inference in the real view, on a 3-band
+    uint8 raster whose bands differ, with the first-band model on the remote server. The model returns
+    its first input channel, so the output names the band the job read for red. A rendered input (a
+    SAM-style model on a 16-bit raster) disables the choices and takes the bands the map draws."""
+
+    import dataclasses
+    from unittest import mock
+
+    import numpy as np
+    from osgeo import gdal, osr
+    from qgis.core import QgsProject, QgsRasterLayer
+    from qgis.gui import QgisInterface, QgsMapCanvas
+    from qgis.PyQt.QtWidgets import QMainWindow
+
+    contracts = _mod("contracts")
+    worker = _mod("widgets.inference_worker")
+    widget_mod = _mod("widgets.inference_widget")
+
+    width, height = 64, 48
+    rows, cols = np.mgrid[0:height, 0:width]
+    data = {b: ((rows * 7 + cols * 3 + 80 * (b - 1)) % 256).astype(np.uint8) for b in (1, 2, 3)}
+    path = os.path.join(job["work_dir"], "three_bands.tif")
+    srs = osr.SpatialReference()
+    srs.ImportFromEPSG(32611)
+    ds = gdal.GetDriverByName("GTiff").Create(path, width, height, 3, gdal.GDT_Byte)
+    ds.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
+    ds.SetProjection(srs.ExportToWkt())
+    for b in (1, 2, 3):
+        ds.GetRasterBand(b).WriteRaster(0, 0, width, height, data[b].tobytes())
+    ds = None
+    layer = QgsRasterLayer(path, "three bands")
+    QgsProject.instance().addMapLayer(layer)
+
+    window = QMainWindow()
+    canvas = QgsMapCanvas(window)
+    canvas.resize(300, 300)
+    canvas.setDestinationCrs(layer.crs())
+    canvas.setLayers([layer])
+    canvas.setExtent(layer.extent())
+    iface = mock.Mock(spec=QgisInterface)
+    iface.mainWindow.return_value = window
+    iface.mapCanvas.return_value = canvas
+    iface.activeLayer.return_value = layer
+    iface.addToolBar.side_effect = window.addToolBar
+    view = widget_mod.InferenceWidget({"name": "first band", "path": job["models"]["uint8"], "source": "local"},
+                                      iface=iface)
+    # The view lists local compute for a model file; the job runs on the remote server of the matched
+    # backend instead (the band choice is in the request's input, whatever the provider).
+    remote = contracts.ProviderConfig(provider_id="remote-test", compute_kind="remote", timeout_s=120.0,
+                                      endpoint=job["remote_endpoint"])
+    runners = []
+
+    def create(request):
+        os.rmdir(request.output_dir)  # the view's own temporary directory, still empty
+        request = dataclasses.replace(request, provider=remote,
+                                      output_dir=os.path.join(job["work_dir"], f"bands_{len(runners)}"))
+        runner = worker.JobRunner(request, endpoint_resolver=worker.resolve_endpoint)
+        runners.append(runner)
+        return runner
+
+    view._create_job_runner = create
+    view._populate_layer_combo()
+    view.layer_combo.setCurrentIndex(view.layer_combo.findData(layer.id()))
+    view.capture_mode_combo.setCurrentIndex(view.capture_mode_combo.findData("layer_full"))
+    view.chip_spin.setValue(32)
+    view.stride_spin.setValue(32)
+    combos = (view.band_r_combo, view.band_g_combo, view.band_b_combo)
+    out = {}
+    try:
+        # None: the channel left at its default
+        for name, choice in (("defaults", (None, None, None)), ("red_only", (3, None, None)), ("swap", (2, 3, 1))):
+            for combo, band in zip(combos, choice):
+                combo.setCurrentIndex(0 if band is None else combo.findData(band))
+            count = len(runners)
+            view.infer_button.click()
+            finished = _pump(lambda: len(runners) > count and not view._running, 120.0)
+            runner = runners[count] if len(runners) > count else None
+            outcome = runner.outcome if runner is not None else None
+            facts = {"finished": finished, "status": view.status_label.text(),
+                     "kind": outcome.kind if outcome else None,
+                     "bands": list(runner.request.input.bands) if runner is not None else None}
+            if outcome is not None and outcome.outputs:
+                pred, mask, _ = _read_band(outcome.outputs[0].path)
+                facts["mask_all_valid"] = bool(mask.all())
+                facts["equals_band"] = [b for b in (1, 2, 3) if np.array_equal(pred.astype(np.int64), data[b])]
+            out[name] = facts
+
+        # SAM-style on a 16-bit raster runs on the map as drawn: the selectors, holding an explicit choice,
+        # are disabled; the job reads the capture's three bands with no band mapping, so the first-band
+        # model returns the capture's red channel, the one the layer's symbology draws.
+        path16 = os.path.join(job["work_dir"], "sixteen_bit.tif")
+        ds = gdal.GetDriverByName("GTiff").Create(path16, width, height, 3, gdal.GDT_UInt16)
+        ds.SetGeoTransform((500000.0, 10.0, 0.0, 4000000.0, 0.0, -10.0))
+        ds.SetProjection(srs.ExportToWkt())
+        for b in (1, 2, 3):
+            ds.GetRasterBand(b).WriteRaster(0, 0, width, height, (data[b].astype(np.uint16) * 200).tobytes())
+        ds = None
+        layer16 = QgsRasterLayer(path16, "sixteen bit")
+        QgsProject.instance().addMapLayer(layer16)
+        canvas.setLayers([layer16])
+        canvas.setExtent(layer16.extent())
+        view._populate_layer_combo()
+        view.layer_combo.setCurrentIndex(view.layer_combo.findData(layer16.id()))
+        for combo, band in zip(combos, (3, 2, 1)):
+            combo.setCurrentIndex(combo.findData(band))
+        view.sam_style_checkbox.setChecked(True)
+        note = getattr(view, "band_mapping_note", None)  # absent before 2026-10-13: the facts still record the run
+        facts = {"enabled": [c.isEnabled() for c in combos], "choice": [c.currentData() for c in combos],
+                 "note": note.text() if note is not None and not note.isHidden() else ""}
+        count = len(runners)
+        view.infer_button.click()
+        facts["finished"] = _pump(lambda: len(runners) > count and not view._running, 120.0)
+        runner = runners[count] if len(runners) > count else None
+        outcome = runner.outcome if runner is not None else None
+        facts.update(status=view.status_label.text(), kind=outcome.kind if outcome else None,
+                     mode=runner.request.input.mode if runner is not None else None,
+                     bands=list(runner.request.input.bands) if runner is not None else None,
+                     stored_mapping=view.inference_settings.get("band_mapping"))
+        capture = view.inference_settings.get("capture_layer_source")
+        if outcome is not None and outcome.outputs and capture:
+            pred, mask, _ = _read_band(outcome.outputs[0].path)
+            red, _, _ = _read_band(capture)
+            facts["valid_pixels"] = int(mask.sum())
+            facts["equals_capture_red"] = bool(np.array_equal(pred[mask].astype(np.int64), red[mask].astype(np.int64)))
+        view.sam_style_checkbox.setChecked(False)  # read from the file: the choice applies again
+        facts["enabled_native"] = [c.isEnabled() for c in combos]
+        out["rendered"] = facts
+    finally:
+        view.cleanup()
+        view.deleteLater()
+        window.deleteLater()
+    return out
+
+
 CASES = {
     "streaming": case_streaming,
     "capture": case_capture,
     "families": case_families,
     "builder": case_builder,
     "controller": case_controller,
+    "bands": case_bands,
 }

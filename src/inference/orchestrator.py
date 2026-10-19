@@ -37,7 +37,8 @@ Job outcome policy: user cancellation ends ``cancelled`` and deletes every parti
 output; a stream-scope failure (server stream error, transport failure, timeout)
 ends ``error`` and deletes partial outputs; a stream that completes ends
 ``result`` when at least one tile succeeded, with failed tiles masked invalid in
-the outputs and counted in the message, and ``error`` otherwise.
+the outputs and counted in the message, and ``error`` otherwise (``no_result``; the
+message counts the failed tiles and gives the first failed tile's reason).
 
 A tile is ``ok`` only when every output took it (CONTRACTS.md decision 40). When
 one writer fails, ``OutputSet.write`` invalidates the tile in every output it
@@ -377,7 +378,10 @@ def run_tiled_job(
     counts = tracker.counts()
     if counts["ok"] == 0:
         outputs.abort()
-        message = "no tile produced a result"
+        # The tiles' own reasons say why (a refused option, a failed decode); name the first one.
+        failed = [tile_id for tile_id in tiles if tracker.state(tile_id) == "error"]
+        message = (f"no tile produced a result ({len(failed)} of {len(tiles)} tiles failed); "
+                   f"first tile error: {tracker.reason(failed[0])}")
         tracker.finish_error(message, "no_result")
         return JobOutcome("error", (), message, counts, limits, close_status)
     try:

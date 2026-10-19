@@ -66,6 +66,7 @@ from nxmndr_qgis.model_selection import catalog_model_classes  # noqa: E402
 from nxmndr_qgis.plugin_settings import PluginSettings  # noqa: E402
 from nxmndr_qgis.runtime import READY  # noqa: E402
 from nxmndr_qgis.ui import ModelBrowserUI  # noqa: E402
+from nxmndr_qgis.widgets import inference_job as inference_job_module  # noqa: E402
 from nxmndr_qgis.widgets import inference_widget as inference_widget_module  # noqa: E402
 from nxmndr_qgis.widgets import local_widget as local_widget_module  # noqa: E402
 from nxmndr_qgis.widgets import plugin_settings_dialog  # noqa: E402
@@ -113,13 +114,13 @@ def pump(seconds=0.0):
         time.sleep(0.01)
 
 
-def write_rgb_raster(path, size=128):
-    ds = gdal.GetDriverByName("GTiff").Create(path, size, size, 3, gdal.GDT_Byte)
+def write_rgb_raster(path, size=128, bands=3, dtype=gdal.GDT_Byte):
+    ds = gdal.GetDriverByName("GTiff").Create(path, size, size, bands, dtype)
     ds.SetGeoTransform((0.0, 1.0, 0.0, float(size), 0.0, -1.0))
     srs = osr.SpatialReference()
     srs.ImportFromEPSG(3857)
     ds.SetProjection(srs.ExportToWkt())
-    for band in range(3):
+    for band in range(bands):
         ds.GetRasterBand(band + 1).Fill(40 * (band + 1))
     ds = None
     return path
@@ -566,6 +567,115 @@ class ViewLinkTest(unittest.TestCase):
             combo.setCurrentIndex(combo.findData(band))
         request = run_view(self.view)
         self.assertEqual((request.input.mode, tuple(request.input.bands)), ("native", (3, 2, 1)))
+
+    def test_a_band_left_at_its_default_reads_its_default_band(self):
+        # One band chosen, the others at their defaults: each default channel reads its own default
+        # band, and the chosen band stays. A BGR raster's swap leaves green at its default.
+        red, green, blue = self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo
+        red.setCurrentIndex(red.findData(3))
+        self.assertEqual((green.currentData(), blue.currentData()), (None, None))
+        self.assertEqual((green.currentText(), blue.currentText()), ("Band 2 (2) - default", "Band 3 (3) - default"))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (3, 2, 3))
+        blue.setCurrentIndex(blue.findData(1))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (3, 2, 1))
+
+    def _select_new_layer(self, name, bands, dtype=gdal.GDT_Byte, uri=None, provider="gdal"):
+        if uri is None:
+            uri = write_rgb_raster(os.path.join(self.plugin.tmp, f"{name}.tif"), size=64, bands=bands, dtype=dtype)
+        layer = QgsRasterLayer(uri, name, provider)
+        assert layer.isValid(), name
+        QgsProject.instance().addMapLayer(layer)
+        self.addCleanup(QgsProject.instance().removeMapLayer, layer.id())
+        self.view.layer_refresh_button.click()
+        self.view.layer_combo.setCurrentIndex(self.view.layer_combo.findData(layer.id()))
+        return layer
+
+    def test_with_every_band_at_its_default_the_job_reads_the_layers_own_bands(self):
+        self._select_new_layer("four bands", 4)
+        self.assertEqual(tuple(run_view(self.view).input.bands), (1, 2, 3, 4))
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(4))
+        self.assertEqual(tuple(run_view(self.view).input.bands), (4, 2, 3))
+
+    def test_a_default_band_the_layer_lacks_stops_the_run_with_the_reason(self):
+        self._select_new_layer("one band", 1)
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(1))
+        requests = []
+        self.view._create_job_runner = fake_runner(requests)
+        with mock.patch.object(inference_widget_module.QMessageBox, "warning") as warning:
+            self.view.infer_button.click()
+            pump()
+        self.assertEqual(requests, [])
+        self.assertFalse(self.view._running)
+        (_parent, title, text), _ = warning.call_args
+        self.assertEqual(title, "Inference not started")
+        self.assertIn("green band 2 and blue band 3", text)
+        self.assertIn(text, self.view.status_label.text())
+
+    def test_band_choices_are_disabled_with_the_reason_when_the_job_runs_on_the_map_as_drawn(self):
+        # A rendered input holds the bands the layer's symbology draws, so no band choice can reach the job:
+        # the selectors are disabled with the reason under them, the job takes no band mapping, and the
+        # choice applies again once the input is read from the file. Before, the selectors stayed enabled
+        # and the job dropped the choice without a word.
+        combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
+        note = self.view.band_mapping_note
+        for combo, band in zip(combos, (3, 2, 1)):
+            combo.setCurrentIndex(combo.findData(band))
+        self._select_new_layer("sixteen bit", 4, gdal.GDT_UInt16)
+        self.assertEqual(([c.isEnabled() for c in combos], note.isHidden()), ([True] * 3, True))
+        self.view.sam_style_checkbox.setChecked(True)  # a SAM-style model on a raster that is not 8-bit
+        self.assertEqual([c.isEnabled() for c in combos], [False] * 3)
+        self.assertEqual((note.isHidden(), note.text()), (False, inference_job_module.RENDERED_SAM_NOTE))
+        self.assertEqual([c.currentData() for c in combos], [3, 2, 1])  # kept for a native input
+        request = run_view(self.view)
+        self.assertEqual((request.input.mode, tuple(request.input.bands)), ("rendered", (1, 2, 3)))
+        self.assertNotIn("band_mapping", self.view.inference_settings)
+        self.assertNotIn("band_mapping", self.view.model_info)  # the Saved entry records no mapping for it
+        self.view.sam_style_checkbox.setChecked(False)
+        self.assertEqual(([c.isEnabled() for c in combos], note.isHidden()), ([True] * 3, True))
+        request = run_view(self.view)
+        self.assertEqual((request.input.mode, tuple(request.input.bands)), ("native", (3, 2, 1)))
+
+        # A layer GDAL cannot read (an XYZ web map; nothing fetches its tiles here)
+        self._select_new_layer("web map", 1, uri="type=xyz&url=http://127.0.0.1:9/%7Bz%7D/%7Bx%7D/%7By%7D.png"
+                                                 "&zmin=0&zmax=19", provider="wms")
+        self.assertEqual([c.isEnabled() for c in combos], [False] * 3)
+        self.assertEqual((note.isHidden(), note.text()), (False, inference_job_module.RENDERED_LAYER_NOTE))
+        self.assertIn("symbology", note.text())
+        self.assertEqual(run_view(self.view).input.mode, "rendered")
+        self.assertNotIn("band_mapping", self.view.inference_settings)
+        self.view.layer_combo.setCurrentIndex(self.view.layer_combo.findData(self.plugin.layer.id()))
+        self.assertEqual(([c.isEnabled() for c in combos], note.isHidden()), ([True] * 3, True))
+
+    def test_with_sam_style_a_band_choice_reads_the_file_or_stops_with_the_reason(self):
+        # A SAM-style model on an 8-bit raster reads the file when the job reads three bands. With every band
+        # at its default on a 4-band raster it runs on the map as drawn and the note says so; the selectors
+        # stay enabled, since a choice makes the job read the file. A chosen band the layer lacks stops the
+        # run with the reason; before, the job ran on the map as drawn and dropped the choice.
+        combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
+        note = self.view.band_mapping_note
+        self.view.sam_style_checkbox.setChecked(True)
+        self._select_new_layer("four bands", 4)
+        self.assertEqual([c.isEnabled() for c in combos], [True] * 3)
+        self.assertEqual((note.isHidden(), note.text()),
+                         (False, inference_job_module.SAM_DEFAULT_BANDS_NOTE.format(count=4)))
+        self.assertEqual(run_view(self.view).input.mode, "rendered")
+        self.assertNotIn("band_mapping", self.view.inference_settings)
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(3))
+        self.assertTrue(note.isHidden())
+        request = run_view(self.view)
+        self.assertEqual((request.input.mode, tuple(request.input.bands)), ("native", (3, 2, 3)))
+
+        self._select_new_layer("one band", 1)
+        self.view.band_r_combo.setCurrentIndex(self.view.band_r_combo.findData(1))
+        requests = []
+        self.view._create_job_runner = fake_runner(requests)
+        with mock.patch.object(inference_widget_module.QMessageBox, "warning") as warning:
+            self.view.infer_button.click()
+            pump()
+        self.assertEqual(requests, [])
+        (_parent, title, text), _ = warning.call_args
+        self.assertEqual(title, "Inference not started")
+        self.assertIn("green band 2 and blue band 3", text)
 
     def test_sam_thresholds_reach_the_request(self):
         self.view.sam_style_checkbox.setChecked(True)

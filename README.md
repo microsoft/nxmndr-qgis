@@ -117,8 +117,12 @@ Either way the installer creates a virtual environment (default:
 chooses another), installs the pinned lock `worker/locks/<os>-<arch>-cp<XY>.txt` (binary
 wheels only, except `antlr4-python3-runtime` 4.9.3, a torchgeo dependency that PyPI publishes
 only as source), then nxmndr from the given source without dependencies, then the worker
-package, and runs the worker's `--check`. It prints `Worker Python: <path>`; that path goes
-into Settings > Runtime > Worker Python. Nothing is installed into QGIS's Python.
+package, and runs the worker's `--check`. Last, it starts the worker's service once and stops
+it (`--warm-up`, with the environment the plugin gives the worker), so the plugin's first start
+is not the first load of the environment's libraries and finds the font cache that matplotlib
+builds in the home directory; this adds about 40 s to the install. It prints
+`Worker Python: <path>`; that path goes into Settings > Runtime > Worker Python. Nothing is
+installed into QGIS's Python.
 
 Locks exist for `macos-arm64-cp312`, `linux-x86_64-cp312` (Ubuntu 24.04's Python) and
 `linux-x86_64-cp313` (Debian 13's); the Linux ones are frozen and tested in the `qgis/qgis`
@@ -147,10 +151,19 @@ After installation a **Models** menu appears in the QGIS menu bar:
     or `torchgeo / unet`, picked from a list that filters as you type; the checkpoint is the
     model's state dict, and its class count and input bands are read from it unless you enter
     them).
-  - The inference view runs a segmentation, object detection or embedding job on a raster
+  - The inference view runs a segmentation job on a raster
     layer (the view centre, the whole view or the full layer) on the local worker or a
     remote server, with band mapping, chip size and stride, optional per-tile embeddings,
-    and SAM point, box and text prompts from the SAM Prompts toolbar.
+    and SAM point, box and text prompts from the SAM Prompts toolbar. Band mapping: with
+    Red, Green and Blue at their defaults a job reads the layer's own bands; once one is
+    chosen it reads the three in that order, and a channel left at its default reads the
+    band its default entry names (red band 3 with the others at their defaults reads bands
+    3, 2 and 3). A layer GDAL cannot read (a web map, for example), and a SAM-style model on
+    a raster that is not 8-bit, run on the map as drawn: the bands come from the layer's
+    symbology, so the band selectors are disabled with a note saying why, and they apply
+    again once the input is read from the file. A SAM-style model on an 8-bit raster reads
+    three bands from the file; with every band at its default on a raster that does not
+    have three bands, it runs on the map as drawn until you choose bands.
 - **Quick Labels**: the Quick Labels panel: labels for the map view from an OpenAI or Azure
   OpenAI image-edit model, optionally with the classes and colors of a categorized vector
   layer, a custom prompt, alignment to the capture and polygons.
@@ -161,7 +174,9 @@ After installation a **Models** menu appears in the QGIS menu bar:
 While a job runs, the canvas shows one outline per tile coloured by its state (pending
 white, in flight yellow, OK green, error red, cancelled dashed grey) and the panel shows
 a legend with the counts. The outlines of a job are always drawn; the Tiling options
-group's toggle shows or hides the preview grid only.
+group's toggle shows or hides the preview grid only. Before a job, the preview grid
+outlines the tiles the next run would submit with the view as it is now (layer, capture
+area, chip size, stride, band choices and SAM-style model).
 
 Every entry point, and the test that proves its path, is listed in `docs/rebuild/UI_SURFACE.md`.
 
@@ -171,6 +186,12 @@ Every entry point, and the test that proves its path, is listed in `docs/rebuild
   (or Quick Labels request), announces a loopback gRPC endpoint and stops when the
   plugin unloads. Its model cache is the local cache directory on Settings > Inference
   Providers. If Worker Python is not set, a local job reports that and nothing starts.
+  The installer's warm-up (step 3) makes its first start as fast as later ones: 3 s on an
+  Apple M4 Max against 42 s without the warm-up, and 20 s against 97 s with the CPU and disk
+  throttled; the plugin waits up to 120 s for it, and the inference view's status line
+  reads `Starting the local worker...` meanwhile. Its log, startup included, is in the
+  nxmndr tab of QGIS's Log Messages panel (View > Panels > Log Messages), each line
+  prefixed `[worker]`.
 - **Remote**: an nxmndr server started elsewhere, for example
   `python -m nxmndr.server.server --grpc-port 50051` in the backend's environment. The
   server listens on 127.0.0.1 (its own machine) unless it is started with `--host`: reach
@@ -212,12 +233,12 @@ its styling is finalized when the job ends. While the job runs the file sits at 
 path with the GDAL metadata item `NXMNDR_PARTIAL=1` and its validity mask in a `.msk`
 sidecar beside it; at the end the sidecar is folded into the GeoTIFF, so the delivered
 output is one file with an internal mask. A QGIS crash mid-run leaves the partial file and
-the sidecar behind; the next job writing the same path removes them. The detections
-GeoPackage and the embeddings appear when the job ends.
+the sidecar behind; the next job writing the same path removes them. The embeddings
+appear when the job ends.
 Each layer is named `<input layer> <model file> <role>`: `prediction` (class labels,
 one colour per class with 0 transparent up to 256 classes; or values), `instances` (the
 instance map of an Ultralytics YOLO model, one colour per instance with 0 transparent),
-`confidence`, or `detections` (a GeoPackage polygon layer). Embeddings are files only
+or `confidence`. Embeddings are files only
 (one `.npy` per tile and `manifest.json`); the status line names their directory. A
 Saved model reopens with the chip size, stride and band mapping it was run with. A
 cancelled or failed job removes its layer and its files; Back while a job runs cancels
@@ -287,10 +308,10 @@ A script that needs the authentication database then sets a known master passwor
 
 | QGIS | Platform | Qt / Python | What ran | Result |
 |---|---|---|---|---|
-| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `2969d93`, lock `macos-arm64-cp312`; plugin `c7a818f`, this release's code before squashing, 2026-10-12), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier at plugin `400fa8e` (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/rebuild/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 449 passed, 148 skipped, 0 failed (148 subtests) at `c7a818f`; earlier 440 / 145 / 0 at `613ed11` (backend `09d33bb`) and 433 / 139 / 0 in each of the three runs at `400fa8e` |
+| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `e160567`, lock `macos-arm64-cp312`; plugin `767dcc2`, 2026-10-13), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier at plugin `400fa8e` (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/rebuild/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 458 passed, 151 skipped, 0 failed (148 subtests) at `767dcc2`; earlier 449 / 148 / 0 at the merged release (backend `2969d93`), 440 / 145 / 0 at `613ed11` (backend `09d33bb`) and 433 / 139 / 0 in each of the three runs at `400fa8e` |
 | 3.40.5 LTR | macOS, x86_64 bundle under Rosetta | Qt 5.15.2, Python 3.9.5 | the Qt5/Qt6 audit resolves every `src/` name against its bindings; every `src/` file compiles under its Python 3.9; `scripts/install_host_deps.py` installs the four host packages for it (cp39). A headless start was tried: this QGIS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin | static checks passed; the plugin never ran |
-| 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (qgis-headless run 38111181778, plugin `570cabc` (this release's code before squashing), 2026-10-11): the full plugin test suite under Xvfb with the matched worker (backend `45b2d55`, the tree of `2969d93`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 441 passed, 146 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
-| 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `45b2d55`, the tree of `2969d93`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/rebuild/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 440 passed, 147 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
+| 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (qgis-headless run 38474885832, plugin `13465c1`, 2026-10-13): the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 454 passed, 155 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
+| 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/rebuild/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 453 passed, 156 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
 | any | Windows | | nothing: no Windows machine (the smoke lane is written, not executed). Open risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
 
 ## Unsupported combinations
@@ -318,6 +339,15 @@ A script that needs the authentication database then sets a known master passwor
   server refuses `ModelSpec` preprocessing. Export the preprocessing into the model. A
   torchvision or torchgeo class gets the chip as one `[1, C, H, W]` float image, without
   scaling or normalization.
+- **Object detection and embedding generation tasks.** The inference view offers
+  Segmentation only: it offered every task for every model, and for an Ultralytics YOLO
+  model the server fails every tile of an embedding task and answers an object detection
+  task with instance masks. A model or Saved entry stored with either task opens and runs
+  as segmentation, and its Saved card and model card say segmentation for every task
+  spelling the plugin has stored and the Hugging Face tags that name detection or feature
+  extraction (such as `zero-shot-object-detection` or `image-feature-extraction`). Hugging
+  Face search results keep the Hub's tag,
+  which describes the model on the Hub.
 - **Embeddings from Ultralytics YOLO models.** The server refuses `return_embeddings`
   for instance models, so Return embeddings is off for them.
 - **YOLO detection thresholds are fixed.** Every local YOLO job sends `conf` 0.1 (the

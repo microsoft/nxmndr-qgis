@@ -23,7 +23,7 @@ from qgis.PyQt.QtWidgets import (
 from .. import style
 from ..contracts import ContractError
 from ..model_registry import ModelRegistry
-from ..model_selection import normalize_selection, unserved_reason
+from ..model_selection import normalize_selection, shown_task_label, unserved_reason
 from ..qgis_logging import get_qgis_logger
 from .search_result import SearchResultWidget
 
@@ -339,7 +339,7 @@ class PreviousModelsWidget(QWidget):
         for key in ("pipeline", "task_type", "task", "source"):
             value = model.get(key)
             if isinstance(value, str) and value.strip():
-                return f"{value.strip()} - {provider_label}"
+                return f"{shown_task_label(value)} - {provider_label}"
         return provider_label or "Previous selection"
 
     def _format_stats(self, entry: Dict[str, object]) -> str:

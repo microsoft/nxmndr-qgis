@@ -42,11 +42,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The backend commit matched to this plugin commit: wheels/PROVENANCE.txt backend_commit, on the fork
-  # as its main branch (the head of microsoft/nxmndr#5). The plugin suite and the backend suite run
-  # against the same commit.
-  BACKEND_REPOSITORY: satejsoman/nxmndr
-  BACKEND_REF: 2969d9318e9bf31e725b9d8271ef731a2357abf5
+  # The backend commit matched to this plugin commit: wheels/PROVENANCE.txt backend_commit, on
+  # microsoft/nxmndr main. The plugin suite and the backend suite run against the same commit.
+  BACKEND_REPOSITORY: microsoft/nxmndr
+  BACKEND_REF: e160567182b2d6517a3377c8edda445aaf59822e
 
 jobs:
   worker-locks:

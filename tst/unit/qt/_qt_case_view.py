@@ -13,6 +13,7 @@ production ones.
 """
 
 import dataclasses
+import functools
 import json
 import os
 import sys
@@ -31,17 +32,21 @@ from qgis.testing import start_app  # noqa: E402
 APP = start_app()
 
 from osgeo import gdal, osr  # noqa: E402
-from qgis.core import Qgis, QgsPointXY, QgsProject, QgsRasterLayer  # noqa: E402
+from qgis.core import Qgis, QgsPointXY, QgsProject, QgsRasterLayer, QgsTask  # noqa: E402
 from qgis.gui import QgisInterface, QgsMapCanvas  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication  # noqa: E402
 from qgis.PyQt.QtGui import QColor  # noqa: E402
 from qgis.PyQt.QtWidgets import QMainWindow, QWidget  # noqa: E402
 
 from _qt_fake_stream import FakeTileStream  # noqa: E402
+from _qt_support import REPO_ROOT  # noqa: E402
 from nxmndr_qgis.contracts import JobEvent  # noqa: E402
-from nxmndr_qgis.inference.orchestrator import JobControl, build_manifest, run_tiled_job  # noqa: E402
+from nxmndr_qgis.inference.orchestrator import JobControl, build_manifest, fail_job, run_tiled_job  # noqa: E402
+from nxmndr_qgis.runtime import LaunchSpec, WorkerSupervisor, build_worker_env, default_contracts_dir  # noqa: E402
+from nxmndr_qgis.runtime.qt import QProcessTransport, QtScheduler  # noqa: E402
 from nxmndr_qgis.widgets.inference_job import JobBuildError  # noqa: E402
-from nxmndr_qgis.widgets.inference_widget import InferenceWidget  # noqa: E402
+from nxmndr_qgis.widgets.inference_widget import WORKER_STARTING_STATUS, InferenceWidget  # noqa: E402
+from nxmndr_qgis.widgets.inference_worker import JobRunner  # noqa: E402
 
 gdal.UseExceptions()
 
@@ -108,6 +113,31 @@ class _OrchestratedRun:
         self.control.cancel()
         if self.thread is not None:
             self.thread.join(10.0)
+
+
+def _stub_worker_spec(start_delay_s):
+    """Launch spec of chunk 2's stub worker (a loopback socket for the gRPC service) that takes
+    ``start_delay_s`` to report ready, with the production scrubbed environment."""
+
+    boot = os.path.join(REPO_ROOT, "tst", "unit", "runtime", "_runtime_worker_boot.py")
+    env = build_worker_env(dict(os.environ, NXMNDR_TEST_STUB_DELAY=str(start_delay_s))).env
+    args = ("-E", "-s", "-B", "-u", boot, "--worker-src", os.path.join(REPO_ROOT, "worker"), "--stub", "--",
+            "--contracts-dir", default_contracts_dir())
+    return LaunchSpec(program=os.environ["C6_STUB_PYTHON"], args=args, env=env, cwd=tempfile.mkdtemp())
+
+
+class _HeldTask(QgsTask):
+    """Stands in for the tiled task once the worker is ready: holds until released, then ends the job."""
+
+    def __init__(self, manifest, emit, control, release):
+        super().__init__("nxmndr held view test task", QgsTask.Flag.CanCancel)
+        self._manifest, self._emit, self._control, self._release = manifest, emit, control, release
+
+    def run(self):
+        self._release.wait(60)
+        self._control.outcome = fail_job(self._manifest, "test task released", error_code="internal",
+                                         emit=self._emit)
+        return False
 
 
 class _RegistrySettings:
@@ -483,6 +513,105 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(run_dir.name, "20260101_000001")
         self.assertEqual(Path(native.output_dir).parents[1].name, "20260101_000002")
 
+    def _add_raster(self, name, bands, dtype=gdal.GDT_Byte, size=96):
+        path = os.path.join(tempfile.mkdtemp(prefix="c6-view-layer-"), f"{name}.tif")
+        ds = gdal.GetDriverByName("GTiff").Create(path, size, size, bands, dtype)
+        ds.SetGeoTransform((0.0, 1.0, 0.0, float(size), 0.0, -1.0))
+        srs = osr.SpatialReference()
+        srs.ImportFromEPSG(3857)
+        ds.SetProjection(srs.ExportToWkt())
+        ds = None
+        layer = QgsRasterLayer(path, name)
+        self.assertTrue(layer.isValid())
+        QgsProject.instance().addMapLayer(layer)
+        self.addCleanup(QgsProject.instance().removeMapLayer, layer.id())
+        return layer
+
+    def _select(self, layer):
+        self.widget._populate_layer_combo()
+        self.widget.layer_combo.setCurrentIndex(self.widget.layer_combo.findData(layer.id()))
+        QCoreApplication.processEvents()
+
+    def _run_once(self):
+        """Run Inference with a runner that ends at once; return the request it submitted."""
+
+        def runner(request):
+            self.requests.append(request)
+            stream = FakeTileStream(build_manifest(request, session_id="s-once"), [("end",)], JobEvent)
+            self.addCleanup(stream.cancel)
+            return stream
+
+        count = len(self.requests)
+        self.widget._create_job_runner = runner
+        self.widget.run_inference()
+        self.assertTrue(wait_until(lambda: not self.widget._running))
+        self.assertEqual(len(self.requests), count + 1, self.widget.status_label.text())
+        return self.requests[-1]
+
+    def _preview(self):
+        """The preview the overlay draws: its tile IDs and its capture bound (the canvas CRS is the layers')."""
+
+        geom = self.overlay._capture_band.asGeometry()  # held: vertices() iterates over it
+        return self.overlay.preview_tile_ids, [(round(p.x(), 6), round(p.y(), 6)) for p in geom.vertices()]
+
+    @staticmethod
+    def _outline(request):
+        """What a preview of ``request``'s grid draws: its manifest's tile IDs and its input grid's outline."""
+
+        from nxmndr_qgis.contracts import pixel_to_map
+
+        inp = request.input
+        corners = ((0, 0), (inp.width, 0), (inp.width, inp.height), (0, inp.height), (0, 0))
+        return ([t.tile_id for t in build_manifest(request, session_id="s-outline").tiles],
+                [tuple(round(v, 6) for v in pixel_to_map(inp.geotransform, c, r)) for c, r in corners])
+
+    def test_the_preview_follows_the_layer_the_bands_and_sam_not_the_last_run(self):
+        # The preview is the grid the next Run reads with the view as it is now. It used to read the band
+        # mapping and the capture the last Run stored: after a layer switch it vanished (a stored band the
+        # new layer lacks) or outlined the last capture, and the SAM-style checkbox left it as it was.
+        self.widget.chip_spin.setValue(32)
+        self.widget.stride_spin.setValue(32)
+        four, three = self._add_raster("four", 4), self._add_raster("three", 3)
+        u16 = self._add_raster("u16", 4, gdal.GDT_UInt16)
+
+        self._select(four)
+        self.widget.band_r_combo.setCurrentIndex(self.widget.band_r_combo.findData(4))
+        self.assertEqual(tuple(self._run_once().input.bands), (4, 2, 3))
+        self._select(three)  # red 4 does not exist here: the selector falls back to its default
+        self.assertIsNone(self.widget.band_r_combo.currentData())
+        self.assertIsNotNone(self.widget.preview_manifest(three, "layer_full"))
+        preview = self._preview()
+        self.assertTrue(preview[0])
+        self.assertEqual(preview, self._outline(self._run_once()))
+
+        with mock.patch.object(self.widget, "_layer_needs_rendered_input", return_value=True):
+            rendered = self._run_once()
+        self._select(four)
+        preview = self._preview()
+        native = self._run_once()
+        self.assertEqual((rendered.input.mode, native.input.mode), ("rendered", "native"))
+        self.assertEqual(preview, self._outline(native))
+        self.assertNotEqual(preview, self._outline(rendered))
+
+        self._select(u16)
+        self.assertEqual(self._preview(), self._outline(self._run_once()))  # read from the file
+        self.widget.sam_style_checkbox.setChecked(True)  # a 16-bit raster: SAM-style runs on the map as drawn
+        QCoreApplication.processEvents()
+        preview = self._preview()
+        sam = self._run_once()
+        self.assertEqual(sam.input.mode, "rendered")
+        self.assertEqual(preview, self._outline(sam))
+
+        # SAM-style on an 8-bit 4-band raster: the map as drawn with every band at its default, the file
+        # once a choice makes three bands to read.
+        self._select(four)
+        self.assertEqual(self._preview(), self._outline(self._run_once()))
+        self.widget.band_r_combo.setCurrentIndex(self.widget.band_r_combo.findData(3))
+        preview = self._preview()
+        chosen = self._run_once()
+        self.assertEqual((chosen.input.mode, tuple(chosen.input.bands)), ("native", (3, 2, 3)))
+        self.assertEqual(preview, self._outline(chosen))
+
     def test_the_job_takes_the_selector_selection_and_the_task_from_the_view(self):
         # wave2-chunk-4 [0]: ModelSelection.from_dict(model_info[SELECTION_KEY]), not the legacy keys.
         from nxmndr_qgis.contracts import ModelSelection
@@ -495,6 +624,46 @@ class ViewWiringTest(unittest.TestCase):
         (request,) = self.requests
         self.assertEqual(request.model.locator, "/models/other.onnx")
         self.assertEqual(request.model.task, "segmentation")  # the view's task combo wins
+
+    def test_the_view_offers_segmentation_only_and_a_saved_hidden_task_opens_as_it(self):
+        # Object detection and embedding generation are hidden: for an Ultralytics YOLO model the
+        # server refuses an embedding task and answers object detection with instance masks.
+        # Entries an earlier version saved with either task open, run and are labelled as segmentation.
+        from nxmndr_qgis.model_selection import SELECTION_KEY, normalize_selection
+
+        combo = self.widget.task_combo
+        self.assertEqual([(combo.itemText(i), combo.itemData(i)) for i in range(combo.count())],
+                         [("Segmentation", "segmentation")])
+        for saved in ("object_detection", "embedding", "embedding_generation", "detection", "Object Detection",
+                      "Embedding Generation"):
+            with self.subTest(saved=saved):
+                info = {"name": "model", "path": "/tmp/model.onnx", "source": "local", "task_type": saved,
+                        "pipeline": saved}
+                info[SELECTION_KEY] = normalize_selection(info).to_dict()
+                self.assertNotEqual(info[SELECTION_KEY]["task"], "segmentation")
+                reopened = InferenceWidget(info, iface=self.iface)
+                self.addCleanup(reopened.cleanup)
+                self.assertEqual(reopened.task_combo.currentData(), "segmentation")
+                self.assertFalse(reopened.return_embeddings_checkbox.isChecked())
+                self.assertEqual(reopened.model_card.meta_label.text(), "Pipeline: segmentation")
+                requests = []
+
+                def runner(request, requests=requests):
+                    requests.append(request)
+                    stream = FakeTileStream(build_manifest(request, session_id="s-saved"), [("end",)], JobEvent)
+                    self.addCleanup(stream.cancel)
+                    return stream
+
+                reopened._create_job_runner = runner
+                reopened.run_inference()
+                (request,) = requests
+                self.assertEqual((request.options["task_type"], request.model.task), ("segmentation", "segmentation"))
+                self.assertNotIn("return_embeddings", request.options)
+        # A Hugging Face model's card names the task the view runs, not a hidden pipeline tag.
+        for tag in ("object-detection", "zero-shot-object-detection", "feature-extraction", "image-feature-extraction"):
+            hf = self.widget._build_card_info({"source": "hf", "name": "org/detector", "repo_id": "org/detector",
+                                               "pipeline": tag})
+            self.assertEqual(hf["pipeline"], "segmentation", tag)
 
     def test_hugging_face_token_reaches_open_session_only_through_model_token(self):
         # wave2-chunk-4 [0], wave2-chunk-3 [4]
@@ -586,6 +755,43 @@ class ViewWiringTest(unittest.TestCase):
         self._run_to_result([])  # a job without embeddings names none
         self.assertEqual(self.widget.status_label.text(), "Inference complete for model.onnx on input.")
 
+    def test_the_status_line_says_the_local_worker_is_starting_until_it_is_ready(self):
+        """A local job whose worker is not running: while the plugin's supervisor starts the stub worker
+        (held 1 s before it reports ready), the status line says the worker is starting and the bar is
+        busy; once the job's task is queued on the ready worker, the job's status and 0-100 progress
+        return. Before, the line read "Running inference ..." at 0 % from the start."""
+
+        release = threading.Event()
+        self.addCleanup(release.set)
+        endpoints = []
+
+        def held_task(request, manifest, *, endpoint, emit, control, max_inflight, model_token):
+            endpoints.append(endpoint)
+            return _HeldTask(manifest, emit, control, release)
+
+        sup = WorkerSupervisor(lambda: _stub_worker_spec(1.0), QProcessTransport, QtScheduler())
+        self.addCleanup(sup.stop)
+        self.widget.worker_supervisor = sup
+        del self.widget._create_job_runner  # the view's own runner factory, not setUp's fake stream
+        bar = self.widget.progress_bar
+        with mock.patch("nxmndr_qgis.widgets.inference_widget.JobRunner",
+                        functools.partial(JobRunner, task_factory=held_task)):
+            self.widget.run_inference()
+        self.assertEqual(sup.state, "starting")
+        self.assertEqual(self.widget.status_label.text(), WORKER_STARTING_STATUS)
+        self.assertEqual((bar.minimum(), bar.maximum()), (0, 0))  # busy, not 0 %
+        wait_until(lambda: False, timeout=0.3)
+        self.assertEqual((sup.state, self.widget.status_label.text()), ("starting", WORKER_STARTING_STATUS))
+
+        self.assertTrue(wait_until(lambda: endpoints, timeout=60), (sup.state, sup.error))
+        self.assertEqual(endpoints, [sup.endpoint])
+        self.assertEqual(self.widget.status_label.text(),
+                         "Running inference using model.onnx on input via Local (this machine)...")
+        self.assertEqual((bar.minimum(), bar.maximum(), bar.value()), (0, 100, 0))
+        release.set()
+        self.assertTrue(wait_until(lambda: not self.widget._running))
+        self.assertIn("test task released", self.widget.status_label.text())
+
     def test_return_embeddings_is_off_for_an_instance_model(self):
         # Decision 49: the server fails every tile of an ultralytics_yolo request with return_embeddings
         # (CONTRACTS.md 2.9). A Saved entry may still carry return_embeddings=True.
@@ -595,7 +801,7 @@ class ViewWiringTest(unittest.TestCase):
         checkbox = yolo.return_embeddings_checkbox
         self.assertEqual((checkbox.isEnabled(), checkbox.isChecked()), (False, False))
         self.assertIn("Ultralytics YOLO", checkbox.toolTip())
-        yolo.task_combo.setCurrentIndex(yolo.task_combo.findData("embedding"))  # would tick it for other models
+        yolo._update_return_embeddings_default("embedding")  # the hidden task's default ticks it for other models
         self.assertFalse(checkbox.isChecked())
         yolo.task_combo.setCurrentIndex(yolo.task_combo.findData("segmentation"))
         requests = []

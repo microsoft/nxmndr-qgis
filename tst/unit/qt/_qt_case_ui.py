@@ -52,6 +52,36 @@ def _make_ui():
     return ui
 
 
+def _stub_worker_source():
+    """A throwaway worker source directory whose run_worker.py starts the stub worker bootstrap."""
+
+    source = tempfile.mkdtemp(prefix="c6-worker-src-")
+    with open(os.path.join(source, "run_worker.py"), "w") as fh:
+        fh.write(
+            "import runpy, sys\n"
+            f"sys.argv = [{BOOT!r}, '--worker-src', {WORKER_SRC!r}, '--stub', '--'] + sys.argv[1:]\n"
+            f"runpy.run_path({BOOT!r}, run_name='__main__')\n"
+        )
+    return source
+
+
+def _message_log_signal():
+    """QGIS's message log signal that carries (message, tag, level), selected without a type index.
+
+    ``messageReceived[str, str, Qgis.MessageLevel]`` needs the binding to map a scoped enum in a
+    signal signature, which this suite has seen work on PyQt5 only. QGIS 4 has
+    ``messageReceivedWithFormat`` (message, tag, level, format), which is not overloaded, and
+    deprecates the three-argument ``messageReceived``. Before QGIS 4, the unindexed
+    ``messageReceived`` is that three-argument overload, the one QGIS declares before
+    ``messageReceived(bool)`` (QGIS 3.44 with PyQt5 binds it so).
+    """
+
+    log = QgsApplication.messageLog()
+    if hasattr(log, "messageReceivedWithFormat"):
+        return log.messageReceivedWithFormat
+    return log.messageReceived
+
+
 def _alive(pid):
     try:
         os.kill(pid, 0)
@@ -152,14 +182,7 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         self.assertIsNone(ui._worker_supervisor)
 
     def test_unload_stops_a_running_worker(self):
-        source = tempfile.mkdtemp(prefix="c6-worker-src-")
-        with open(os.path.join(source, "run_worker.py"), "w") as fh:
-            fh.write(
-                "import runpy, sys\n"
-                f"sys.argv = [{BOOT!r}, '--worker-src', {WORKER_SRC!r}, '--stub', '--'] + sys.argv[1:]\n"
-                f"runpy.run_path({BOOT!r}, run_name='__main__')\n"
-            )
-        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=source)
+        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
         ui = _make_ui()
         ui.initGui()
         sup = ui.worker_supervisor()
@@ -172,6 +195,28 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         self.assertIsNone(ui._worker_supervisor)
         self.assertEqual(sup.state, "idle")
         self.assertFalse(_alive(pid), f"worker {pid} still running after unload")
+
+    def test_the_worker_log_reaches_the_qgis_log_panel(self):
+        """Every stderr line of the worker, its startup included, goes to the nxmndr tab of QGIS's
+        Log Messages panel, so a failed start can be read whole there."""
+
+        received = []
+
+        def sink(message, tag, level, *_format):
+            received.append((tag, message))
+
+        signal = _message_log_signal()
+        signal.connect(sink)
+        self.addCleanup(signal.disconnect, sink)
+        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
+        ui = _make_ui()
+        ui.initGui()
+        sup = ui.worker_supervisor()
+        sup.start()
+        self.assertTrue(sup.wait_ready(60), (sup.state, sup.error, sup.stderr_tail()))
+        ui.unload()
+        worker_lines = [message for tag, message in received if tag == "nxmndr" and "[worker] " in message]
+        self.assertTrue(any("nxmndr worker starting" in line for line in worker_lines), received[-20:])
 
 
 def _fake_login_dialog(key, result):
