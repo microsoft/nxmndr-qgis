@@ -12,7 +12,7 @@ Lists come from ``contracts.host`` (CONTRACTS.md 1.4):
   loads it before any plugin code; the other binding is forbidden (see the driver);
 - after a tiled run: nothing from ``FORBIDDEN_AFTER_TILED_RUN`` (adds rasterio, PIL, cv2).
   This is an import assertion, not "rasterio not installed": rasterio ships inside the
-  QGIS bundle (plan r2 raster IO correction);
+  QGIS bundle;
 - numpy, if loaded, is the host's own numpy, and the plugin inserts no sys.path entry
   ahead of the host's (host deps are appended). In QGIS 3.44.9 ``import qgis.PyQt.QtCore``
   already loads the host numpy, so a plugin cannot swap numpy itself; a prepended path is
@@ -94,7 +94,7 @@ def _synthetic_dirty(plugins_dir):
     site = os.path.join(pkg, "_fake_site")
     for name in ("torch", "huggingface_hub", "PIL"):
         _stub(site, name)
-    # Used only where the host ships no rasterio (the qgis/qgis Linux images; ci-linux-smoke [6]).
+    # Used only where the host ships no rasterio (the qgis/qgis Linux images).
     _stub(os.path.join(pkg, "_rasterio_standin"), "rasterio")
     _write(
         os.path.join(pkg, "__init__.py"),
@@ -231,7 +231,7 @@ def test_plugin_load_path_is_firewalled(qgis_run, tmp_path):
 
 @pytest.mark.worker
 def test_plugin_tiled_run_leaves_no_forbidden_modules(qgis_run, tmp_path, worker_server, host_deps_dir, identity_models):
-    """The real plugin: import, classFactory, initGui, one complete tiled job, unload (plan r2).
+    """The real plugin: import, classFactory, initGui, one complete tiled job, unload.
 
     The tiled run goes through the real package (JobRunner, the QGIS task, the GDAL adapter, one
     gRPC session against the matched worker server, the writers, the layer attach); afterwards

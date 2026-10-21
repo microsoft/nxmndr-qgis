@@ -1,22 +1,22 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Scenario module for chunk 7's headless driver: Quick Labels end to end inside QGIS.app (plan chunk 5).
+"""Scenario module for the headless driver: Quick Labels end to end inside QGIS.app.
 
 Loaded through the driver's ``scenario_modules`` hook (``run_qgis(..., scenario_modules=[this
 file])``), so isolation, the network guard, dialog stubs, result.json and ``os._exit`` are the
-driver's (this file was a copy of the driver until chunk 7 final; wave2-chunk-5 [7]).
+driver's.
 
 One scenario, ``quick_labels``, runs the production chain once (with the panel's options
 ``align``, ``vectorize``, ``custom_prompt`` and ``classes``, a categorized vector layer as
 "Classes from"):
 
   offscreen canvas showing a georeferenced synthetic raster
-  -> QuickLabelsWidget.generate_quick_labels (chunk 5 orchestration)
-  -> chunk 3's real capture, crop, loader and GeoTIFF writer (QImage and GDAL: no Pillow and
+  -> QuickLabelsWidget.generate_quick_labels (the Quick Labels orchestration)
+  -> the real capture, crop, loader and GeoTIFF writer (QImage and GDAL: no Pillow and
      no rasterio in QGIS; ``cv2`` is an assertion stub: QGIS must not call OpenCV)
   -> the production WorkerSupervisor over QProcess -> a real worker process (matched worker
-     environment, stub gRPC service, chunk 5's discovered cloud handler)
+     environment, stub gRPC service, the worker's discovered cloud handler)
   -> a loopback HTTP stub playing OpenAI or Azure OpenAI
   -> the returned PNG written as a georeferenced layer.
 
@@ -155,7 +155,7 @@ def scenario_quick_labels(h, params):
     project.setFileName(os.path.join(project_dir, "labels.qgz"))
     assert project.write(), "project could not be saved"
 
-    canvas = QgsMapCanvas()  # chunk 7's offscreen canvas rules: grab() equals the map output size
+    canvas = QgsMapCanvas()  # the driver's offscreen canvas rules: grab() equals the map output size
     canvas.setFrameStyle(QFrame.Shape.NoFrame if hasattr(QFrame, "Shape") else QFrame.NoFrame)
     canvas.setStyleSheet("QAbstractScrollArea { border: 0px; padding: 0px; margin: 0px; }")
     canvas.setPreviewJobsEnabled(False)

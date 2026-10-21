@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Owned endpoints, processes and artifacts for the case-study tests (plan chunk 7).
+"""Owned endpoints, processes and artifacts for the case-study tests.
 
 Everything runs offline on loopback: a real nxmndr gRPC server with the backend's SAM 3 double
 (``_harness_worker_server.py``, matched worker environment), the plugin-supervised local worker
@@ -73,7 +73,7 @@ def case_study_env(request, tmp_path_factory, qgis_bin, matched_worker, host_dep
 # Catalog models (test_case_study_catalog.py). Researcher dials, fixed for determinism: the seeds
 # give random weights whose resnet18 answers 3 classes over the 4 chips (the test requires > 1) and
 # whose unet answers all 3 classes; 64-pixel chips on 128 x 128 rasters (4 tiles each). vit_b_16
-# takes 224 x 224 chips only (decision 50): a 448 x 448 raster of tinted chips (4 tiles), its
+# takes 224 x 224 chips only: a 448 x 448 raster of tinted chips (4 tiles), its
 # zero-initialized head redrawn from N(0, 1), and seed 2, whose weights answer 3 classes over the
 # 4 chips (seeds 0 to 7 were tried; 0 and 6 answer one class).
 CATALOG_CHIP = 64

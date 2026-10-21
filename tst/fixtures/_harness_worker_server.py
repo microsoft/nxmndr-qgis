@@ -15,7 +15,7 @@ stdin, one per line: ``stats`` (write the stats file, answer ``ok``), ``stop``. 
 
 Test bootstrap (doubles, RPC counters, gates, injected tile errors) is explicit and lives in
 ``_harness_worker_hooks.py``. The environment gives ``NXMNDR_CACHE_DIR`` (a test temporary
-directory), so the server never writes the user's registry (wave2-backend-followup [5]).
+directory), so the server never writes the user's registry.
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""PYQGIS_STARTUP test driver for the headless QGIS harness (plan chunk 7).
+"""PYQGIS_STARTUP test driver for the headless QGIS harness.
 
 Runs inside the QGIS application process, before plugins load and without an event loop,
 so everything is synchronous and the script always ends with ``os._exit``. Launch it with
@@ -15,8 +15,8 @@ so QGIS finishes starting, and runs the scenarios from its event loop: once QGIS
 ``qgis.utils.iface`` (polled), a slot on ``iface.initializationCompleted`` (QgisApp's signal)
 queues them with a 0 ms single-shot timer, or a later poll that finds the event loop running
 with the main window shown queues them, whichever comes first. QGIS 4.2.3 crashes when a
-layer is added to ``QgsProject.instance()`` before its welcome screen exists (HARNESS.md section 6;
-rebuild-wave5-code-review.md W6). ``result.json`` records the mode under ``driver_mode``.
+layer is added to ``QgsProject.instance()`` before its welcome screen exists (HARNESS.md section 6).
+``result.json`` records the mode under ``driver_mode``.
 
 Provenance: the QGIS mechanics are ported from the offscreen case-study driver
 ``nxmndr-qgis/dev/pyqgis_case_study.py`` (gitignored ``dev/``, 599 lines, read 2026-09-27):
@@ -33,7 +33,7 @@ test keeps on failure), ``profile_dir``, ``harness_lib`` (directory appended to 
 holds ``contracts`` and ``_harness_hygiene``), optional ``env`` (explicit variables applied
 after the scrub), ``scenario_modules`` (files loaded before the scenarios run; each module's
 ``SCENARIOS`` dict of ``name -> fn(h, params)`` is added to this driver's table: the extension
-hook for feature chunks), ``scenarios`` (list of ``{"name": ...}``), optional ``driver_mode``
+hook for feature tests), ``scenarios`` (list of ``{"name": ...}``), optional ``driver_mode``
 and ``timeout_s`` (the runner's bound; a deferred start waits at most half of it). Result file
 ``RUN_DIR/result.json`` is rewritten after every scenario, so a timeout still leaves partial
 results. The driver records facts; pytest makes the assertions.
@@ -158,8 +158,8 @@ class Harness:
         QgsAuthManager reads ``authentication/use_password_helper`` through QgsSettings. After
         the redirect above, a missing line means the default (helper on), and the first
         ``setMasterPassword`` or auth-config read would go to the login keychain and block
-        offscreen (plan revision 7). Observed 2026-09-27: without this, passwordHelperEnabled()
-        was True inside an isolated profile whose own QGIS3.ini disabled it.
+        offscreen. Observed 2026-09-27: without this, passwordHelperEnabled() was True
+        inside an isolated profile whose own QGIS3.ini disabled it.
         """
 
         from qgis.core import QgsSettings
@@ -373,7 +373,7 @@ class Harness:
 # --------------------------------------------------------------------------- scenarios
 
 def scenario_environment(h, params):
-    """Versions, lane facts (plan: UNVERIFIED per lane) and isolation evidence."""
+    """Versions, lane facts (recorded on each lane, not assumed) and isolation evidence."""
 
     import importlib.metadata
     import importlib.util
@@ -495,7 +495,7 @@ def scenario_canvas(h, params):
     asserted to be exact: QGIS 3.44.9 at a nominal 1:1 scale was observed (2026-09-27) to
     draw a 255x255 source window onto 256x256 output pixels (source row 0 and the last
     source column never drawn, every pixel within one pixel of its source). Native-grid
-    fidelity is the GDAL window read path, not rendering (plan: native versus rendered).
+    fidelity is the GDAL window read path, not rendering (CONTRACTS.md section 6).
     """
 
     import numpy as np
@@ -658,7 +658,7 @@ def scenario_import_firewall(h, params):
     plugin_dir = params["plugin_dir"]
     phases = list(params.get("phases") or ["import", "classFactory", "initGui", "unload"])
     tiled_entry = params.get("tiled_entry")
-    # The contract's own runtime lists (wave2-prep [0]; CONTRACTS.md 1.4, decision 28).
+    # The contract's own runtime lists (CONTRACTS.md 1.4).
     host_binding = host.qt_binding_for(PYQT_VERSION_STR)
     load_forbidden = tuple(host.runtime_load_forbidden(host_binding))
     tiled_forbidden = tuple(host.runtime_tiled_forbidden(host_binding))
@@ -736,7 +736,7 @@ def scenario_import_firewall(h, params):
         # from the tiled run on, the after-tiled-run list applies, also to the later unload phase.
         tiled_done = tiled_done or phase == "tiled_run"
         rec["forbidden"] = host.forbidden_loaded(sys.modules, tiled_forbidden if tiled_done else load_forbidden)
-        rec["rasterio_loaded"] = "rasterio" in sys.modules  # plan r2: an import assertion, rasterio ships in the bundle
+        rec["rasterio_loaded"] = "rasterio" in sys.modules  # for an import assertion; rasterio ships in the bundle
         rec["numpy"] = numpy_state()
         rec["sys_path_prepended"] = prepended()
         out["phases"][phase] = rec
@@ -750,7 +750,7 @@ HARNESS_MASTER_PASSWORD = "nxmndr-harness-master-password-0"
 
 
 def scenario_auth_master_password(h, params):
-    """Set the known test master password (plan revision 7) and record the auth system's state.
+    """Set the known test master password and record the auth system's state.
 
     Needs an isolated profile whose QGIS3.ini disables the password helper: with the helper
     on, ``setMasterPassword`` would first try the login keychain and block offscreen.
@@ -807,7 +807,7 @@ def load_module_file(path, name):
 
 
 def scenario_call(h, params):
-    """Import a module and call one function (wave2-chunk-3 [7]); returns what it returns (JSON-able).
+    """Import a module and call one function; returns what it returns (JSON-able).
 
     ``module``: dotted name, resolved after ``plugin_dir`` (optional) is put first on sys.path, the
     way QGIS puts its plugin directories first; or ``module_path``: a file. ``function`` is called
@@ -829,11 +829,11 @@ def scenario_call(h, params):
 
 
 def scenario_wire_client(h, params):
-    """The nxmndr-wire client inside QGIS against a loopback worker service (wave2-backend-followup [4]).
+    """The nxmndr-wire client inside QGIS against a loopback worker service.
 
-    Ported from the backend follow-up's and the adapters' scratch probes (wire_probe.py,
-    host_probe.py). ``NXMNDR_HOST_DEPS_DIR`` comes from the job environment (the runner's
-    ``env -i`` allowlist drops it); ``host_deps_py`` is the plugin's ``src/host_deps.py``.
+    Ported from two scratch probes (wire_probe.py, host_probe.py). ``NXMNDR_HOST_DEPS_DIR``
+    comes from the job environment (the runner's ``env -i`` allowlist drops it);
+    ``host_deps_py`` is the plugin's ``src/host_deps.py``.
     Host NumPy 1.x talks to the worker's NumPy 2.x over real gRPC: ListModels, Capabilities,
     and, when the worker runs the backend doubles, a YOLO and a SAM session over StreamPredict.
     """
@@ -919,7 +919,7 @@ SCENARIOS = {
 
 
 def load_scenario_modules(paths):
-    """Add each module's SCENARIOS to the table (the extension hook; wave2-chunk-6 [1], wave2-chunk-3 [7])."""
+    """Add each module's SCENARIOS to the table (the extension hook)."""
 
     loaded = []
     for index, path in enumerate(paths or []):

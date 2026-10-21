@@ -25,7 +25,7 @@ def _real(path):
 def test_qgis_boots_offscreen_isolated(qgis_run, record_testsuite_property, run_manifest):
     run = qgis_run([{"name": "environment"}], name="environment")
     env = run.scenario("environment")
-    # Lane facts the plan lists as unverified per lane; recorded as JUnit test-suite properties and
+    # Lane facts not verified in advance for every lane; recorded as JUnit test-suite properties and
     # in the run manifest (with the backend commit and worker versions from the session).
     for key in ("qgis_version", "qt_version", "pyqt_version", "python_version", "gdal_runtime", "machine"):
         record_testsuite_property(key, env[key])
@@ -43,14 +43,14 @@ def test_qgis_boots_offscreen_isolated(qgis_run, record_testsuite_property, run_
     assert env["project_file"] == "" and env["project_layer_count"] == 0
     assert env["scrubbed_names_present"] == 0
     assert env["dont_write_bytecode"] is True
-    # The redirected settings keep the keychain lines (plan revision 7), whatever the profile.
+    # The redirected settings keep the keychain lines, whatever the profile.
     assert env["password_helper_enabled"] is False
     assert run.returncode == 0, run.describe()
 
 
 @pytest.mark.parametrize("mode", ["sync", "deferred"])
 def test_driver_start_modes_run_scenarios_and_record_the_mode(qgis_run, mode):
-    """Both driver start modes run scenarios in real QGIS (rebuild-wave5-code-review.md W6).
+    """Both driver start modes run scenarios in real QGIS.
 
     deferred: the scenarios run from QGIS's event loop after its startup (QGIS 4 crashes when a
     layer is added earlier), with --noplugins, and the start is recorded in result.json.
@@ -87,7 +87,7 @@ def test_offscreen_canvas_mechanics(qgis_run, record_testsuite_property):
     canvas = run.scenario("canvas")
     assert canvas["device_pixel_ratio"] == 1.0, "offscreen Qt scaling is on (QT_ENABLE_HIGHDPI_SCALING=0 missing?)"
     assert canvas["output_size"] == [size, size]
-    assert canvas["grab_size"] == [size, size], "grab() includes a frame or is scaled; capture extents would be wrong (plan item 20)"
+    assert canvas["grab_size"] == [size, size], "grab() includes a frame or is scaled; capture extents would be wrong"
     assert canvas["canvas_extent"] == pytest.approx(canvas["layer_extent"], abs=1e-6)
     assert canvas["render_job_errors"] == []
     for path in ("render_job", "grab"):
@@ -153,7 +153,7 @@ SCENARIOS = {"echo": scenario_echo}
 
 
 def test_scenario_modules_extend_the_driver(qgis_run, tmp_path):
-    """The extension hook (wave2-chunk-6 [1], wave2-chunk-5 [7], wave2-chunk-3 [7])."""
+    """The driver's ``scenario_modules`` extension hook."""
 
     module = tmp_path / "_extra_scenarios.py"
     module.write_text(SCENARIO_MODULE)

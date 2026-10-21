@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Tile status palette and the per-job tile state shown by the overlay and legend (chunk 6).
+"""Tile status palette and the per-job tile state shown by the overlay and legend.
 
 Standard library and ``contracts`` only, so it is testable without Qt. The palette is
 defined here once; ``widgets/tiling.py`` draws both the map outlines and the legend
-swatches from it (plan chunk 6, tile coloring requirement). It is separate from the
+swatches from it. It is separate from the
 SAM instance/class raster palettes.
 
 A ``TileStateBoard`` is the consumer side of one job (CONTRACTS.md 2.7): the ordered
@@ -24,7 +24,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
 from ..contracts import TILE_STATES, JobEvent, JobEventGuard, TileManifest
 
-# Outline alpha kept from the pre-rebuild overlay (plan: "Retain the current alpha of 220").
+# Outline alpha kept from the plugin's earlier overlay.
 TILE_OUTLINE_ALPHA = 220
 
 Point = Tuple[float, float]
@@ -44,7 +44,7 @@ class TileStyle:
         return (int(value[0:2], 16), int(value[2:4], 16), int(value[4:6], 16), TILE_OUTLINE_ALPHA)
 
 
-# The five states in contract order (plan chunk 6 palette table).
+# The five states in contract order (``contracts.TILE_STATES``).
 TILE_PALETTE: Mapping[str, TileStyle] = MappingProxyType(
     {
         "pending": TileStyle("pending", "Pending", "#FFFFFF", False, "Planned, not submitted"),

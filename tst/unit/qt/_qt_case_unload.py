@@ -3,10 +3,10 @@
 
 """Plugin unload through QGIS's loader leaves none of the plugin's modules in ``sys.modules``.
 
-wave4-chunk-8.md interface request [5]: ``qgis.utils.unloadPlugin`` forgets only the
-modules its import hook recorded, so modules loaded through ``importlib`` (the lazy
-``widgets`` exports, ``core`` and ``inference`` submodules) and parent packages stayed,
-and a reinstall without a QGIS restart would reuse their old code. ``NxmndrPlugin.unload``
+``qgis.utils.unloadPlugin`` forgets only the modules its import hook recorded, so modules
+loaded through ``importlib`` (the lazy ``widgets`` exports, ``core`` and ``inference``
+submodules) and parent packages stayed, and a reinstall without a QGIS restart would reuse
+their old code. ``NxmndrPlugin.unload``
 now purges them. Runs in QGIS's own Python through test_qt_cases.py, with qgis.utils'
 real ``updateAvailablePlugins``/``loadPlugin``/``startPlugin``/``unloadPlugin`` on a staged
 copy of ``src/`` plus ``metadata.txt`` (the layout of the plugin zip).

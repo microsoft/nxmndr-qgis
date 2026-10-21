@@ -9,8 +9,8 @@ resampling and no renderer stretch; scale/offset only when the descriptor asks f
 it. The same adapter reads ``rendered`` inputs, because a rendered input is a
 GeoTIFF that QGIS rendered onto the declared grid on the main thread before the
 job started (``widgets/canvas.py``). ``RasterioRasterAdapter`` is the optional
-reader behind the same protocol, kept for fidelity comparisons (plan: raster IO
-decision); nothing in the plugin requires it.
+reader behind the same protocol, kept for fidelity comparisons; nothing in the plugin
+requires it.
 
 Conventions (contracts.tiles): chips are ``[chip_height, chip_width, bands]`` of
 ``descriptor.dtype``; pixels outside ``tile.read_window`` are padding filled with

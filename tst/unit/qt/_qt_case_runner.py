@@ -3,13 +3,13 @@
 
 """JobRunner as the runner of InferenceController.start_job, and its local-worker wait.
 
-wave2-chunk-3 [2]: a local job whose worker is not ready starts it and waits for
-readiness without blocking the main thread; the endpoint is read only in state
-``ready`` and resolved again for every job. Runs in QGIS's own Python
-(test_qt_cases.py). ``FakeSupervisor`` has the surface of chunk 2's ``WorkerSupervisor``
-that JobRunner uses (``state``, ``start()``, ``endpoint``, ``error``); the task factory
-records the endpoint and ends the job at once instead of streaming (the real stream is
-chunk 3's QGIS.app probe).
+A local job whose worker is not ready starts it and waits for readiness without blocking
+the main thread; the endpoint is read only in state ``ready`` and resolved again for every
+job. Runs in QGIS's own Python (test_qt_cases.py). ``FakeSupervisor`` has the surface of
+``WorkerSupervisor`` that JobRunner uses (``state``, ``start()``, ``endpoint``,
+``error``); the task factory records the endpoint and ends the job at once instead of
+streaming (the real stream is the QGIS.app probe,
+tst/integration/pipeline/test_pipeline_qgis_app.py).
 """
 
 import time

@@ -86,7 +86,7 @@ class WorkflowManagerWidget(QWidget):
 
     def cleanup(self):
         """Clean up resources when widget is closed."""
-        # Stops the selector's Hugging Face search and Azure fetch threads (chunk 4 request [2]).
+        # Stops the selector's Hugging Face search and Azure fetch threads.
         self.model_selector.cleanup()
         if self.inference_widget:
             self.inference_widget.cleanup()

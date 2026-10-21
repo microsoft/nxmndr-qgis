@@ -16,7 +16,7 @@ forbidden entry.
 
 Standard library only. Usage: python docs/rebuild/check_host_imports.py [repo_root]
 This is a static check; the runtime firewall test (import the plugin inside QGIS
-and inspect sys.modules) belongs to chunk 7.
+and inspect sys.modules) is tst/integration/test_harness_import_firewall.py.
 """
 
 from __future__ import annotations

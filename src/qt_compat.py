@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Qt5/Qt6 helpers for the plugin's widgets (chunk 6).
+"""Qt5/Qt6 helpers for the plugin's widgets.
 
 Only what cannot be written once for both generations through ``qgis.PyQt``. Scoped
 enums (``Qt.AlignmentFlag.AlignTop``), ``exec()`` and ``from qgis.PyQt.QtGui import

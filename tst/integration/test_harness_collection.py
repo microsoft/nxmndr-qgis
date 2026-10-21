@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The remote_test_utils.test_server collection trap (plan r2 item 23).
+"""The remote_test_utils.test_server collection trap.
 
 Each test runs an inner pytest session (pytester) against a stand-in for the backend's
 ``tst/integration/remote_test_utils.py``, whose ``test_server`` here raises if it ever runs.
@@ -62,7 +62,7 @@ def test_module_import_with_alias_is_not_collected(pytester):
 
 
 def test_the_backend_helper_is_start_test_server_and_nothing_is_test_named(request):
-    """backend follow-up [3]: the retarget the guard's message names exists in the matched backend."""
+    """The retarget the guard's message names exists in the matched backend."""
 
     import ast
     import os

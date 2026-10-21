@@ -3,9 +3,8 @@
 
 """host_deps must supplement QGIS's Python, never override it.
 
-Adopted from branch rebuild/host-deps (9e79eff, tst/unit/test_host_deps.py) and
-converted from pytest to unittest so it also runs under QGIS's own Python, which
-ships no pytest. Same cases.
+Written with unittest, not pytest, so it also runs under QGIS's own Python, which
+ships no pytest.
 """
 
 import os

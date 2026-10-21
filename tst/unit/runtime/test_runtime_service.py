@@ -1,12 +1,13 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The worker's gRPC service on the backend's create_server/stop_server (backend follow-up request [0]).
+"""The worker's gRPC service on the backend's create_server/stop_server.
 
 In-process, standard library plus unittest.mock: ``nxmndr.server.server`` and the
 generated stubs are stand-ins, so this checks what the worker calls and in which order,
-not the backend (the real server starts in test_runtime_real_service.py and in chunk 3's
-QGIS.app probe, whose local worker runs the matched backend).
+not the backend (the real server starts in test_runtime_real_service.py and in
+tst/integration/pipeline/test_pipeline_qgis_app.py, whose local worker runs the matched
+backend).
 """
 
 import sys
@@ -28,7 +29,7 @@ def _backend(create_server, stop_server):
     """Stand-in ``nxmndr`` package with ``server.server`` and ``inference`` stubs, and a stand-in ``grpc``.
 
     ``grpc`` is stubbed like ``nxmndr``: this test checks the worker's calls, and a test interpreter
-    without grpcio (a plain pytest venv, QGIS's own Python) must run it (ci-linux-smoke interface [5]).
+    without grpcio (a plain pytest venv, QGIS's own Python) must run it.
     """
 
     pb2 = types.ModuleType("nxmndr.inference.inference_pb2")

@@ -3,10 +3,10 @@
 
 """The shared tiled pipeline (inference/orchestrator.py) over a scripted transport.
 
-Placement (plan item 11), incremental tile states (plan items 12 and 24), bounded
-outstanding tiles (item 10), cancellation, failure policy and prompt routing, with
-in-memory raster adapters and writers. The GDAL adapter and writers are covered
-in test_pipeline_gdal.py; the real gRPC transport in tst/integration/pipeline.
+Placement, incremental tile states, bounded outstanding tiles, cancellation, failure
+policy and prompt routing, with in-memory raster adapters and writers. The GDAL adapter
+and writers are covered in test_pipeline_gdal.py; the real gRPC transport in
+tst/integration/pipeline.
 """
 
 import json
@@ -58,7 +58,7 @@ class PlacementTest(unittest.TestCase):
     def test_identity_predictor_places_every_pixel_on_its_own_input_pixel(self):
         self.assert_identity(64, 48, 16)            # window == chip
         self.assert_identity(70, 45, 16)            # partial border tiles
-        self.assert_identity(100, 90, 224, 32)      # the plan's 224/32 halo case
+        self.assert_identity(100, 90, 224, 32)      # 224 chip, 32 window: a wide halo
         self.assert_identity(37, 29, 9, 4)          # odd halo split
 
     def test_padding_and_nodata_are_invalid_in_the_output(self):
@@ -87,7 +87,7 @@ class StateAndBoundsTest(unittest.TestCase):
         self.assertEqual(outcome.close_status, "closed")
 
     def test_an_ok_is_published_while_another_tile_is_still_pending(self):
-        # plan item 24: states are incremental, not deferred to the end of the job
+        # states are incremental, not deferred to the end of the job
         outcome, log, _, _, manifest, _ = run(64, 64, 16, max_inflight=1)
         states = {t.tile_id: "pending" for t in manifest.tiles}
         seen = False
@@ -186,7 +186,7 @@ class StateAndBoundsTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class TransactionalWriteTest(unittest.TestCase):
-    """A tile is ok only when every output took it (rebuild-wave5 review W1; CONTRACTS.md decision 40).
+    """A tile is ok only when every output took it (CONTRACTS.md 2.7, output consistency).
 
     Two 2x2 tiles (r0_c0 cols 0-1, r0_c1 cols 2-3) whose responses carry a mask and its
     confidence; one writer fails after the tile reached the writers before it. The injected
@@ -213,8 +213,9 @@ class TransactionalWriteTest(unittest.TestCase):
         self.assertTrue(writer.valid[:, kept].all())       # the tile that succeeded
 
     def test_second_writer_failing_on_the_first_tile_invalidates_it_in_every_output(self):
-        # The review's reproduction: the confidence writer fails on the first tile after the
-        # prediction writer took it. Before the fix the prediction kept that tile valid.
+        # The failure this guards against: the confidence writer fails on the first tile after the
+        # prediction writer took it, and without the transactional write the prediction kept that
+        # tile valid.
         outcome, log, mem, board = self.run_two_tiles(fail_write={"confidence": ["r0_c0"]})
         self.assertEqual(outcome.kind, "result")
         self.assertEqual(outcome.message, "1 of 2 tiles succeeded; 1 failed; 0 skipped")
@@ -270,7 +271,7 @@ class TransactionalWriteTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class OutputProgressTest(unittest.TestCase):
-    """After each written tile, one output_progress event per raster output (CONTRACTS.md 2.7, decision 51)."""
+    """After each written tile, one output_progress event per raster output (CONTRACTS.md 2.7)."""
 
     def progress_after_each_ok(self, log, manifest):
         """``[(tile_id, [(role, info), ...])]`` in event order; fails on an output_progress not after an ok."""
@@ -460,7 +461,7 @@ class ResultFamiliesTest(unittest.TestCase):
         self.assertEqual(ids, list(range(1, 9)))           # 4 tiles x 2 instances, all distinct
         self.assertEqual(writer.data.dtype, np.uint32)
         self.assertEqual(outcome.outputs[0].role, "instances")
-        # The instance palette's input (decision 49): the map records how many IDs the job assigned.
+        # The instance palette's input: the map records how many IDs the job assigned.
         self.assertEqual(writer.metadata[INSTANCE_COUNT_KEY], "8")
 
     def test_instance_hues_are_seeded_by_the_job_and_stable_per_id(self):

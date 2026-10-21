@@ -33,7 +33,7 @@ SECRET_KEY_MARKERS = (
 
 
 class ContractError(ValueError):
-    """A payload does not satisfy a frozen contract."""
+    """A payload does not satisfy a versioned contract."""
 
 
 def header(name: str, version: int) -> Dict[str, Any]:

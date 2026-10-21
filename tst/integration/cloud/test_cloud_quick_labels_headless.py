@@ -1,25 +1,25 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Quick Labels end to end inside headless QGIS.app (plan chunk 5 Done list).
+"""Quick Labels end to end inside headless QGIS.app.
 
 A fake image answer from a loopback OpenAI or Azure OpenAI stub must become a QGIS
 raster layer placed on the capture extent: the center crop of the canvas extent, in the
 canvas CRS, with the answer's pixels (unaligned) or with the answer registered back onto
 the capture (aligned, by the worker's ECC step).
 
-Runs chunk 5's orchestration, chunk 3's real capture and GeoTIFF writer, the production
-worker supervisor over QProcess, a real worker process and chunk 5's cloud handler. The
-QGIS process is chunk 7's runner and driver with ``_cloud_qgis_scenarios.py`` added through
-the driver's ``scenario_modules`` hook.
+Runs the Quick Labels orchestration, the real capture and GeoTIFF writer, the production
+worker supervisor over QProcess, a real worker process and the worker's cloud handler. The
+QGIS process is the harness runner and driver (``headless/pyqgis_driver.py``) with
+``_cloud_qgis_scenarios.py`` added through the driver's ``scenario_modules`` hook.
 
 Prerequisites, all local (the test never downloads anything):
-- QGIS.app (chunk 7's ``qgis_bin`` fixture; a fresh isolated profile per run);
-- the matched worker environment (chunk 7 final): it is the worker Python (openai,
+- QGIS.app (the ``qgis_bin`` fixture; a fresh isolated profile per run);
+- the matched worker environment: it is the worker Python (openai,
   requests, Pillow and OpenCV from the worker lock).
 The QGIS process gets no Pillow and no rasterio: Quick Labels' host code reads and writes
-images with QImage and GDAL (0d3fc57), and the tests assert that neither loads. ``cv2``
-inside QGIS is an assertion stub: chunk 5 must not call OpenCV on the host.
+images with QImage and GDAL, and the tests assert that neither loads. ``cv2``
+inside QGIS is an assertion stub: Quick Labels must not call OpenCV on the host.
 """
 
 import ast
@@ -37,7 +37,7 @@ TST = os.path.dirname(os.path.dirname(HERE))
 REPO = os.path.dirname(TST)
 CLOUD_TESTS = os.path.join(TST, "unit", "cloud")
 CANVAS = 1100  # the canvas is larger than the 1024 crop, so the crop extent is a real inset
-CV2_STUB = '''"""Assertion stub: Quick Labels must not use OpenCV inside QGIS (chunk 5)."""
+CV2_STUB = '''"""Assertion stub: Quick Labels must not use OpenCV inside QGIS."""
 USED = []
 
 
@@ -72,7 +72,7 @@ def host_lib(request, tmp_path, matched_worker):
 
 @pytest.fixture
 def cloud_qgis_run(qgis_run):
-    """chunk 7's ``qgis_run`` with this module's scenario added through the driver's hook."""
+    """The harness ``qgis_run`` with this module's scenario added through the driver's hook."""
 
     def run(scenarios, **kwargs):
         return qgis_run(scenarios, scenario_modules=[os.path.join(HERE, "_cloud_qgis_scenarios.py")], **kwargs)
@@ -232,8 +232,8 @@ def _backend_route(name):
     raise AssertionError(f"{name} not found in {path}")
 
 
-# The rest of the route matrix (plan chunk 7: OpenAI/Azure x base64/image-URL answers, direct and
-# proxy routes). test_openai_... and test_azure_... above cover direct OpenAI/base64 and direct
+# The rest of the route matrix (OpenAI/Azure x base64/image-URL answers, direct and proxy
+# routes). test_openai_... and test_azure_... above cover direct OpenAI/base64 and direct
 # Azure/URL (aligned).
 ROUTES = [
     ("openai", "direct", True),

@@ -3,11 +3,11 @@
 
 """Normalize model-source selections into ``contracts.ModelSelection`` v1.
 
-``normalize_selection`` is the one normalization function (plan chunk 4). The
-selector tabs, the saved-models registry and the inference view's usage recorder all
-go through it. It maps the legacy payload shapes (``source`` ``hf``/``local``/``url``/
-``azure_foundry``, remote-registry entries) onto the frozen vocabulary; the worker
-resolves constructors and ML specs from the resulting pure data.
+``normalize_selection`` is the one normalization function. The selector tabs, the
+saved-models registry and the inference view's usage recorder all go through it. It
+maps the legacy payload shapes (``source`` ``hf``/``local``/``url``/``azure_foundry``,
+remote-registry entries) onto the frozen vocabulary; the worker resolves constructors
+and ML specs from the resulting pure data.
 
 Load-path rule (CONTRACTS.md 1.4): this module imports only the standard library and
 ``contracts`` at module scope. It never imports torchvision, ultralytics or
@@ -47,7 +47,7 @@ LOCAL_MODEL_CLASSES = (ULTRALYTICS_YOLO,)
 # ``InferenceService.Capabilities``.
 INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 
-# The PyTorch model catalog (backend ``nxmndr.models.catalog``; CONTRACTS.md decision 48).
+# The PyTorch model catalog (backend ``nxmndr.models.catalog``; CONTRACTS.md 2.8).
 # A PyTorch ``model_class`` of the form ``torchvision:<name>`` or ``torchgeo:<name>`` is
 # built by that family's ``get_model(name)`` in the server's PyTorch worker. A server lists
 # the names it serves under this capability key (comma-separated, ordered by family, then
@@ -55,8 +55,8 @@ INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 PYTORCH_MODEL_CLASSES_CAPABILITY = "pytorch_model_classes"
 # The served catalog names whose model takes one square chip size only, as
 # ``<name>=<pixels>``, comma-separated, in the order of ``pytorch_model_classes``; a chip of
-# another size fails its tile (backend ``catalog.list_input_sizes``; CONTRACTS.md 2.8,
-# decision 50). The inference view sets and locks its chip size from it.
+# another size fails its tile (backend ``catalog.list_input_sizes``; CONTRACTS.md 2.8). The
+# inference view sets and locks its chip size from it.
 PYTORCH_MODEL_INPUT_SIZES_CAPABILITY = "pytorch_model_input_sizes"
 CATALOG_FAMILIES = ("torchvision", "torchgeo")
 CATALOG_SEPARATOR = ":"
@@ -135,9 +135,8 @@ _CARD_TASK_ALIASES = {
 }
 
 # ``source_metadata`` allowlist per source kind (string values only). Hugging Face
-# keeps the weight file and cache options (plan chunk 4: preserve HF revision/cache
-# options; the revision has its own field). Azure AI Foundry keeps the deployment
-# identity and never the access token.
+# keeps the weight file and cache options (the revision has its own field). Azure AI
+# Foundry keeps the deployment identity and never the access token.
 _SOURCE_METADATA_KEYS = {
     "local": CONSTRUCTOR_ARGUMENTS,
     "huggingface": ("weight_filename", "local_files_only", "cache_dir"),
@@ -156,7 +155,7 @@ _COMMON_METADATA_KEYS = ("registry_entry_id", "artifact_sha256")
 
 # Legacy fields of the ``model_selected(dict)`` payload and of saved registry
 # entries. Allowlisted: anything else (callables, spec objects, provider options,
-# preview images, tokens and other credentials) is dropped (plan bug 8).
+# preview images, tokens and other credentials) is dropped.
 PAYLOAD_FIELDS = (
     # model identity, as the tabs emit it
     "source",
@@ -198,7 +197,7 @@ PAYLOAD_FIELDS = (
     "artifact_sha256",
     "metadata",
     # run preferences the inference view stores before it records usage; the tiling
-    # values are plain integers and band indices (CONTRACTS.md decision 49)
+    # values are plain integers and band indices, never credentials
     "return_embeddings",
     "tiling",
     "chip_size",
@@ -635,8 +634,7 @@ def prepare_model_info(
     points an existing local model file at the local provider, attaches the canonical
     selection under ``SELECTION_KEY`` and adds provider options. For a Hugging Face
     selection it sets ``model_spec`` to an ``HfArtifactSpec``, the key
-    ``inference/backends.py`` reads (plan bug 6: the constructed spec used to reach
-    only ``model_spec_dict``). Chunk 3 replaces this with the pure-data contract.
+    ``inference/backends.py`` reads.
     """
 
     from .provider_registry import build_provider_options

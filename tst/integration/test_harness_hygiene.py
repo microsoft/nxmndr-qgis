@@ -18,7 +18,7 @@ import _harness_hygiene as hygiene
 
 def test_scrub_removes_every_nxmndr_variable_and_endpoints_and_credentials():
     env = {
-        # every NXMNDR_* variable, not only credentials (plan r2 item 23)
+        # every NXMNDR_* variable, not only credentials
         "NXMNDR_STREAM_MAX_INFLIGHT": "3",
         "NXMNDR_SESSION_TTL_SECONDS": "1",
         "NXMNDR_A_VARIABLE_ADDED_LATER": "1",
@@ -53,7 +53,7 @@ def test_scrub_removes_every_nxmndr_variable_and_endpoints_and_credentials():
 
 
 def test_scrub_keeps_the_suites_own_test_configuration():
-    # wave2-chunk-3 [7]: NXMNDR_TEST_WORKER_PYTHON must reach the real-service runtime tests.
+    # NXMNDR_TEST_WORKER_PYTHON must reach the real-service runtime tests.
     env = {"NXMNDR_TEST_WORKER_PYTHON": "/venv/bin/python", "NXMNDR_TEST_STUB_DELAY": "1",
            "NXMNDR_STREAM_MAX_INFLIGHT": "3", "NXMNDR_TESTING": "1"}
     removed = hygiene.scrub_mapping(env)

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The worker's cloud handlers against a loopback HTTP stub (plan chunk 5 Done list).
+"""The worker's cloud handlers against a loopback HTTP stub.
 
 Runs in the worker's environment (the dev venv: openai, requests, Pillow, NumPy,
 OpenCV); skipped where those are missing (QGIS's Python). The upstream cloud boundary
@@ -32,9 +32,9 @@ HAVE_WORKER_STACK = all(importlib.util.find_spec(m) is not None for m in NEEDED)
 def _has_proxy_routes():
     """This interpreter's nxmndr ships ``server/proxy_routes.py`` (checked without importing it).
 
-    The proxy path imports the routes from ``nxmndr.server.proxy_routes`` (wave3-adapters.md
-    [3]). A worker environment built from the matched backend always has it; the dev venv's
-    editable nxmndr can be the pre-rebuild checkout (HARNESS.md section 4). The matched-worker
+    The proxy path imports the routes from ``nxmndr.server.proxy_routes``. A worker
+    environment built from the matched backend always has it; the dev venv's editable
+    nxmndr can be an older checkout without it (HARNESS.md section 4). The matched-worker
     tests (test_cloud_worker_process.py, tst/integration/cloud) cover proxy mode either way.
     """
 
@@ -122,7 +122,7 @@ class CloudHandlerTest(unittest.TestCase):
         registry = HandlerRegistry()
         handler.register(registry)
         self.assertIs(registry.get("cloud_image_edit"), handler.image_edit)
-        # Keyed apart from a future ML model catalog (wave2-chunk-5 [3]).
+        # Keyed apart from a future ML model catalog.
         self.assertIs(registry.get("model_catalog:cloud"), handler.model_catalog)
         self.assertIsNone(registry.get("model_catalog"))
 
@@ -403,8 +403,9 @@ class CloudHandlerTest(unittest.TestCase):
 
 
 def _baseline_align_images_ecc(reference_image, target_image):
-    """``align_images_ecc`` from src/widgets/quick_labels_raster.py at 28ff72e (baseline
-    8ef099e quick_labels_widget.py), logging removed, for the parity check above."""
+    """Copy of the former QGIS-side ``align_images_ecc`` (an earlier
+    src/widgets/quick_labels_raster.py, PIL images in and out), logging removed, for the
+    parity check above."""
 
     import cv2
 

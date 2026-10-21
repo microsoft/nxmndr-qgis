@@ -33,7 +33,7 @@ def setUpModule():
         return
     SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-c5-dialog-")
     support.isolate_qsettings(SETTINGS_DIR)
-    support.bare_subpackage("widgets")  # skip chunk 6's widgets/__init__.py (imports every widget)
+    support.bare_subpackage("widgets")  # skip widgets/__init__.py (imports every widget)
     from qgis.PyQt.QtWidgets import QApplication
 
     APP = QApplication.instance() or QApplication([])
@@ -291,7 +291,7 @@ class SettingsDialogTest(_DialogCase):
     # ------------------------------------------------------------ remote inference providers
 
     def test_a_bare_host_port_provider_is_saved_without_a_scheme(self):
-        # CONTRACTS decision 44: host:port is plaintext gRPC; the dialog adds no https://.
+        # host:port is plaintext gRPC; the dialog adds no https://.
         dlg = self.dialog()
         dlg.proxy_host_edit.setText("https://proxy.example.org")
         row = dlg.remote_provider_rows[0]
@@ -303,7 +303,7 @@ class SettingsDialogTest(_DialogCase):
         self.assertEqual(self.dialog().remote_provider_rows[0]["url_edit"].text(), "host:1234")
 
     def test_provider_rows_have_no_server_cache_directory(self):
-        # Decision 49 (decision 45 applied): the field and its Browse had no effect, so they are removed;
+        # The field and its Browse had no effect, so they are removed;
         # a value an earlier build stored is not shown and the save drops it.
         from qgis.core import QgsSettings
         from qgis.PyQt.QtWidgets import QLineEdit

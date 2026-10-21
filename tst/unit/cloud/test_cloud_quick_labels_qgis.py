@@ -3,12 +3,11 @@
 
 """Quick Labels view and cloud mixin: the worker call, the model combo, the import surface.
 
-Needs QGIS's Python with an offscreen Qt platform; skipped in the dev venv. chunk 3's
-raster modules are replaced by recording stand-ins (_cloud_raster_standins.py) because
-they import OpenCV and Pillow, which pristine QGIS lacks; the worker is a fake
-supervisor that answers like the real handler (the real handler and worker process are
-covered by test_cloud_handler.py and test_cloud_worker_process.py, the georeferenced
-output by tst/integration/cloud/).
+Needs QGIS's Python with an offscreen Qt platform; skipped in the dev venv. The Quick
+Labels raster modules are replaced by recording stand-ins (_cloud_raster_standins.py); the
+worker is a fake supervisor that answers like the real handler (the real handler and worker
+process are covered by test_cloud_handler.py and test_cloud_worker_process.py, the
+georeferenced output by tst/integration/cloud/).
 """
 
 import json
@@ -41,7 +40,7 @@ def setUpModule():
     support.ensure_proj_data()
     support.isolate_qsettings(SETTINGS_DIR)
     support.bare_subpackage("widgets")
-    support.bare_subpackage("core")  # core/__init__.py imports nxmndr (owner 3)
+    support.bare_subpackage("core")  # core/__init__.py imports nxmndr
     import _cloud_raster_standins
 
     _cloud_raster_standins.install(support.PKG)
@@ -356,7 +355,7 @@ class QuickLabelsCloudTest(unittest.TestCase):
         self.assertIs(restore["map_canvas"], self.canvas)
 
     def test_a_failure_after_the_answer_is_saved_is_reported_and_resets_the_ui(self):
-        # wave5-ci.md interface [0]: the writer's ImportError on a QGIS without rasterio was only logged
+        # The writer's ImportError on a QGIS without rasterio used to be only logged
         # (no layer, no dialog, the button stayed "Cancel label generation").
         self.widget.alignment_checkbox.setChecked(False)
         with mock.patch.object(self.widget, "_write_unaligned_result_layer",
@@ -444,7 +443,7 @@ class QuickLabelsCloudTest(unittest.TestCase):
 
 @unittest.skipUnless(HAVE_QGIS, "qgis not importable; run with QGIS's Python")
 class ImportSurfaceTest(unittest.TestCase):
-    """Chunk 5's modules load no PIL, cv2, nxmndr or openai (plan bug 19; chunk 5 Done)."""
+    """The cloud modules load no PIL, cv2, nxmndr or openai."""
 
     def test_modules_import_without_forbidden_packages(self):
         script = f"""

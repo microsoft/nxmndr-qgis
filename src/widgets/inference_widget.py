@@ -70,13 +70,13 @@ TASK_CHOICES = [
 
 EMBEDDING_TASK_VALUES = {"embedding"}
 # Why "Return embeddings" is off for an instance model: the server fails every tile of an
-# ultralytics_yolo request that asks for embeddings (CONTRACTS.md 2.9 and decision 49).
+# ultralytics_yolo request that asks for embeddings (CONTRACTS.md 2.9).
 INSTANCE_MODEL_EMBEDDINGS_TOOLTIP = (
     "Ultralytics YOLO models return instance masks without embeddings; "
     "the server fails every tile of a request that asks for them."
 )
 # Why the chip size is locked for a catalog class that takes one chip size only: the server
-# fails every tile of another size (CONTRACTS.md 2.6, decision 50).
+# fails every tile of another size (CONTRACTS.md 2.6).
 FIXED_CHIP_SIZE_NOTE = "{model} takes only {size} x {size} chips."
 # The status line while a local job waits for its worker to start. No tile is sent before the worker
 # is ready, so the job has no progress to show, and a cold start took 42 s on an Apple M4 Max (97 s
@@ -247,7 +247,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
     registry_updated = pyqtSignal()
 
     # Researcher dial: reload and repaint the result layers of a running job at most every
-    # 200 ms (CONTRACTS.md decision 51). A human notices tiles arriving on the scale of
+    # 200 ms. A human notices tiles arriving on the scale of
     # hundreds of milliseconds, and a repaint of a large raster costs tens of milliseconds;
     # one flush applies the latest state of every output marked since the previous one.
     PROVISIONAL_REFRESH_MS = 200
@@ -296,7 +296,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             embeddings_source = self.inference_settings.get("return_embeddings")
         if embeddings_source is None and normalized_task in EMBEDDING_TASK_VALUES:
             embeddings_source = True
-        # An instance model (Ultralytics YOLO) never gets return_embeddings (decision 49).
+        # An instance model (Ultralytics YOLO) never gets return_embeddings: the server fails every such tile.
         self._instance_model = self._is_instance_model(model_info)
         self._initial_return_embeddings = self._coerce_bool(embeddings_source) and not self._instance_model
         self._return_embeddings_user_set = (
@@ -321,7 +321,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
             or model_info.get("chip_size")
             or self.inference_settings.get("chip_size")
         )
-        # A catalog class that takes one chip size only gets that size, locked (decision 50).
+        # A catalog class that takes one chip size only gets that size, locked.
         self._model_class = self._selected_model_class(model_info)
         self._required_chip_size = self._read_required_chip_size(self._model_class)
         if self._required_chip_size:
@@ -361,7 +361,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self._job_layer_prefix = ""
         # The current job's outputs (contracts.OutputRef), once the controller attaches them.
         self._job_outputs = ()
-        # Result layers shown while their job runs (decision 51): job ID -> output path ->
+        # Result layers shown while their job runs: job ID -> output path ->
         # {"layer_id", "role", "info" (latest output_progress message), "styled" (its renderer's)}.
         # The layers belong to the project; this registry outlives the overlay (hide/show).
         self._provisional = {}
@@ -616,7 +616,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         if layer is None or layer.type() != Qgis.LayerType.Raster:
             overlay.clear()
             return
-        # The tiles a run would submit now: the same manifest the job builds (chunk 3).
+        # The tiles a run would submit now: the same manifest the job builds.
         manifest = self.preview_manifest(layer, self._current_capture_mode(), max_tiles=overlay.MAX_CHIPS)
         overlay.show_preview(manifest)
         overlay.set_tiles_visible(not self._tiling_group_collapsed())
@@ -652,7 +652,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
 
     def _apply_chip_size_lock(self) -> None:
         """Set the chip size to the selected class's required size and lock it with a note,
-        or leave it free for a class without one (decision 50)."""
+        or leave it free for a class without one."""
 
         spin, note = self.chip_spin, self.chip_size_note
         if spin is None or note is None:
@@ -1192,7 +1192,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         ) = prepared
 
         # Build the job before the UI switches to "running": a request that cannot be
-        # built leaves the view ready for another try (chunk 3 request [1]).
+        # built leaves the view ready for another try.
         try:
             request = self._build_inference_request(
                 capture_mode=capture_mode,
@@ -1237,11 +1237,11 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         self.controller.start_job(runner.manifest, runner)
 
     def _create_job_runner(self, request):
-        """The tiled job's runner (chunk 3). Local jobs start the worker when it is not ready."""
+        """The tiled job's runner. Local jobs start the worker when it is not ready."""
 
         model_token = None
         if request.model.source_kind == "huggingface":
-            # Resolved just before the session opens, never stored in the request (chunk 4 request [0]).
+            # Resolved just before the session opens, never stored in the request.
             model_token = lambda: extract_hf_token(self.settings, self.inference_settings) or ""  # noqa: E731
         runner = JobRunner(request, worker_supervisor=self.worker_supervisor, model_token=model_token)
         runner.worker_starting.connect(self._on_worker_starting)
@@ -1280,7 +1280,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
         return layers
 
     def _on_output_progress(self, job_id, path, role, info_json, metadata):
-        """A written tile reached ``path``: show the layer on the first event, then refresh (decision 51)."""
+        """A written tile reached ``path``: show the layer on the first event, then refresh."""
 
         try:
             info = json.loads(info_json)
@@ -1343,7 +1343,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
     def on_inference_finished(self, result):  # result unused here
         layer_name = self._current_layer_name or "selected layer"
         text = f"Inference complete for {self.model_id} on {layer_name}."
-        # Embeddings have no layer: the status line names their directory (decision 49).
+        # Embeddings have no layer: the status line names their directory.
         embeddings = [ref.path for ref in self._job_outputs if ref.role == "embedding"]
         if embeddings:
             text += f" Embeddings written to {embeddings[0]}"
@@ -1359,7 +1359,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
 
     def _on_job_finished(self, job_id, kind, message):
         if kind in ("cancelled", "error"):
-            self._detach_provisional(job_id)  # the job's files are deleted (decision 51)
+            self._detach_provisional(job_id)  # the job's files are deleted
         # result and error arrive through finished/error; a cancelled job has only this.
         if kind != "cancelled":
             return
@@ -1615,7 +1615,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
     def on_back_clicked(self):
         if self._running:
             # Back closes this view, and closing it cancels the job (cleanup): the view cannot show
-            # the outcome, so QGIS's message bar says it before the job is cancelled (decision 49).
+            # the outcome, so QGIS's message bar says it before the job is cancelled.
             layer_name = self._current_layer_name or "selected layer"
             self._push_message(f"Inference cancelled on {layer_name}: the inference view was closed.")
         self._set_status_message("")

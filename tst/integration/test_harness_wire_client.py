@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The nxmndr-wire client inside QGIS.app against the matched worker service (wave2-backend-followup [4]).
+"""The nxmndr-wire client inside QGIS.app against the matched worker service.
 
 QGIS's Python (NumPy 1.x) loads grpcio, protobuf and the wire client from the appended host-deps
 directory and talks to a real nxmndr gRPC server in the matched worker environment (NumPy 2.x)
-that runs the backend's YOLO and SAM doubles (wave3-adapters [5]). Proves the client-only
+that runs the backend's YOLO and SAM doubles. Proves the client-only
 install in the host, the tensor exchange across NumPy majors, and that no ML runtime or
 incompatible native module enters the QGIS process.
 """
@@ -37,10 +37,10 @@ def test_wire_client_inside_qgis_against_the_matched_worker(qgis_run, worker_ser
     stats = server.stats()
 
     assert wire["activated"] and wire["appended_last"], wire["status"]
-    # The host's own NumPy, unchanged: 1.x on macOS and ltr-noble, 2.2.4 on Debian 13's QGIS 4 (plan r8:
-    # record the actual host NumPy), where the exchange is 2.x to 2.x.
+    # The host's own NumPy, unchanged and recorded as found: 1.x on macOS and ltr-noble, 2.2.4 on
+    # Debian 13's QGIS 4, where the exchange is 2.x to 2.x.
     assert wire["numpy_after"] == wire["numpy"]
-    if sys.platform == "darwin":  # the NumPy-1 ABI host that motivates the rebuild: a 1.x to 2.x exchange
+    if sys.platform == "darwin":  # the NumPy-1 ABI host that motivates the separate worker: a 1.x to 2.x exchange
         assert wire["numpy"].startswith("1."), wire["numpy"]
     run_manifest["lane"]["wire_client_host_numpy"] = wire["numpy"]
     assert wire["versions"] == {"grpc": "1.78.0", "protobuf": "6.33.6"}

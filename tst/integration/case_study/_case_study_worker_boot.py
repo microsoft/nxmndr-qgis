@@ -7,7 +7,7 @@ The case-study tests copy this file as ``run_worker.py`` into a launcher directo
 ``harness_config.json`` beside it and set Settings > Runtime > Worker source directory to that
 directory, so the plugin's own supervisor starts
 ``<matched worker python> -E -s -B -u <launcher>/run_worker.py --contracts-dir ...`` over QProcess
-(chunk 2's documented developer option, ``runtime.launch.worker_entry_args``). Before the
+(the runtime's documented developer option, ``runtime.launch.worker_entry_args``). Before the
 production ``nxmndr_worker.main`` runs, ``_harness_worker_hooks.install`` puts the backend's
 model doubles below the production load path and adds RPC counters, gates and injected tile
 errors. The installed ``nxmndr_worker`` package and nxmndr are the matched environment's own.

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Fixtures for headless QGIS and worker-side tests (chunk 7).
+"""Fixtures for headless QGIS and worker-side tests.
 
 Every QGIS check starts its own QGIS process (``qgis_run``). Worker-side fixtures run the
 worker interpreter as a subprocess with a scrubbed, offline environment; nothing that

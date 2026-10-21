@@ -3,10 +3,9 @@
 
 """Tabbed model-source selector: Saved, Hugging Face and Local tabs.
 
-One implementation merged from the upstream widget and the local baseline (plan
-chunk 4). Every tab's selection goes once through
-``model_selection.normalize_selection`` and leaves as exactly one
-``model_selected(dict)`` emission: the allowlisted legacy fields that existing
+One implementation merged from the upstream widget and the local baseline. Every
+tab's selection goes once through ``model_selection.normalize_selection`` and leaves
+as exactly one ``model_selected(dict)`` emission: the allowlisted legacy fields that existing
 consumers read, plus ``payload["model_selection"]``, a ``contracts.ModelSelection``
 v1 dict. The payload is plain JSON and carries no credential.
 
@@ -17,9 +16,9 @@ Provenance:
 | Keyword-only options after ``parent`` | upstream ``83a4d914`` (``src/widgets/model_source_selector.py`` at that commit) |
 | ``model_selected(dict)``, ``refresh_registry()``, ``refresh_from_settings()`` | upstream and local |
 | Saved tab when a registry exists | upstream; the local default registry makes it unconditional |
-| Default registry from settings; settings passed to the Hugging Face tab; local and Hugging Face selections saved to the registry; tab activation and deactivation hooks; cleanup on close; tab order and labels | local baseline ``8ef099e`` |
-| One normalization; hooks only for the tabs that change | chunk 4 |
-| No Azure AI Foundry tab: the server cannot run its selections (no model format); the Local tab's model classes follow the ready worker's Capabilities | branch ``rebuild/ui-readiness`` (``docs/rebuild/UI_SURFACE.md``) |
+| Default registry from settings; settings passed to the Hugging Face tab; local and Hugging Face selections saved to the registry; tab activation and deactivation hooks; cleanup on close; tab order and labels | local baseline |
+| One normalization; hooks only for the tabs that change | this merge |
+| No Azure AI Foundry tab: the server cannot run its selections (no model format); the Local tab's model classes follow the ready worker's Capabilities | ``docs/rebuild/UI_SURFACE.md`` |
 """
 
 from __future__ import annotations

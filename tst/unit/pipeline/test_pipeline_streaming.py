@@ -8,7 +8,8 @@ session ID, model spec, wire manifest, requested chunk size, session options),
 one StreamPredict with tiles, ids and options aligned, the stream cancelled before
 CancelSession, CloseSession at the end, and never a unary Predict. The real
 client and server are exercised in tst/integration/pipeline. ``CancelOrderTest``
-runs a whole job over this wrapper and forces the cancel race of decision 47.
+runs a whole job over this wrapper and forces the race between a cancel on another
+thread and the job's own CloseSession.
 """
 
 import threading
@@ -271,10 +272,11 @@ def racing_wire(server):
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class CancelOrderTest(unittest.TestCase):
-    """Decision 47: after a user cancel only the job's thread talks to the session, CancelSession
-    before CloseSession, so the session always ends ``cancelled``. Before it, the canceller's thread
-    sent CancelSession while the job's thread sent CloseSession, and when the server served
-    CloseSession first the session ended ``closed`` (case study case (c), 3 in 400 loops)."""
+    """After a user cancel only the job's thread talks to the session, CancelSession
+    before CloseSession, so the session always ends ``cancelled``. Before this ordering, the
+    canceller's thread sent CancelSession while the job's thread sent CloseSession, and when the
+    server served CloseSession first the session ended ``closed`` (case study case (c), 3 in 400
+    loops)."""
 
     def test_a_cancel_from_another_thread_still_ends_the_session_cancelled(self):
         import numpy as np

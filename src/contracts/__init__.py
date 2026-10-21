@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Frozen v1 contracts for the nxmndr QGIS rebuild (standard library only).
+"""Versioned v1 contracts of the nxmndr QGIS plugin (standard library only).
 
 Spec: docs/rebuild/CONTRACTS.md. This package must import under a pristine QGIS
 Python with nothing beyond the standard library: no numpy, qgis, PyQt or nxmndr.
-Changes go through the integrator (chunk 0) and need updated fixtures.
+A contract changes only with a VERSION bump, updated fixtures and an updated spec.
 """
 
 from .common import CONTRACTS_VERSION, ContractError

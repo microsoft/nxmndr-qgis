@@ -1,21 +1,21 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Rendered tile outlines in a real headless QGIS (plan chunk 6 coloring acceptance, render part).
+"""Rendered tile outlines in a real headless QGIS (tile coloring acceptance, render part).
 
-Runs chunk 7's harness (runner script, driver, isolation) with chunk 6's scenario module
+Runs the QGIS harness (runner script, driver, isolation) with the scenario module
 ``_qt_render_scenarios.py`` added through the driver's ``scenario_modules`` hook: a scripted
 stream drives the controller, presenter and
 overlay on a 192x192 offscreen canvas, and each checkpoint's canvas grab is saved as a
 PNG in the run directory. Asserts, per tile and outer edge, that an outline pixel of the
 expected palette color (alpha 220 composited on the capture bound, which lies under the
-outer edges, over the black canvas; CONTRACTS.md decision 49) lies within half a pixel of
+outer edges, over the black canvas) lies within half a pixel of
 the expected edge, that its nearest palette state is the expected one, that only
 cancelled outlines are dashed, that interiors stay unfilled and that hidden tiles draw
 nothing (only the bound stays). On failure the message names the PNG snapshots.
 
-Lane coverage: this runs on the macOS arm64 QGIS 3.44.9 lane here. The Qt6 lane is
-chunk 7's to run (no QGIS 4 on this machine).
+Lane coverage: this runs on the macOS arm64 QGIS 3.44.9 lane here. The Qt6 lane is the
+QGIS 4.2.3 CI image, whose ``full`` stage runs the whole suite (ci/lane_linux_docker.sh).
 """
 
 import os
@@ -108,5 +108,5 @@ def test_hidden_tiles_draw_nothing(render_run):
     for tile_id, rec in hidden["tiles"].items():
         for edge, probe in rec["edges"].items():
             assert probe["coverage"] == 0.0, (tile_id, edge, probe, hidden["snapshot"])
-            # what stays on the outer edge is the capture bound alone (decision 49)
+            # what stays on the outer edge is the capture bound alone
             assert list(probe["line_rgb"]) == list(data["edge_background"]), (tile_id, edge, probe, hidden["snapshot"])

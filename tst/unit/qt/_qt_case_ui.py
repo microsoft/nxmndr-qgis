@@ -3,8 +3,8 @@
 
 """ui.py: the worker supervisor is created lazily on first local use and stopped at unload.
 
-Chunk 2's wave-1 request [1]. Runs in QGIS's own Python through test_qt_cases.py. The
-running-worker case uses chunk 2's stub worker bootstrap (tst/unit/runtime/
+Runs in QGIS's own Python through test_qt_cases.py. The running-worker case uses the
+runtime tests' stub worker bootstrap (tst/unit/runtime/
 _runtime_worker_boot.py --stub: a loopback socket in place of the gRPC service) through a
 throwaway worker source directory, so the production launch spec built from Runtime
 settings is what starts it.
@@ -128,7 +128,7 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         ui.unload()
 
     def test_launch_spec_uses_the_plugin_runtime_settings(self):
-        # wave2-chunk-5 [0]: the model cache directory is the Inference tab's local cache directory.
+        # The model cache directory is the Inference tab's local cache directory.
         cache = tempfile.mkdtemp(prefix="c6-cache-")
         _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"])
         ui = _make_ui()
@@ -141,7 +141,6 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         ui.unload()
 
     def test_settings_dialog_gets_the_worker_and_the_azure_token(self):
-        # wave2-chunk-5 [0]
         ui = _make_ui()
         with mock.patch("nxmndr_qgis.ui.PluginSettingsDialog") as dialog_cls:
             dialog_cls.return_value.exec.return_value = 0
@@ -155,7 +154,6 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         ui.unload()
 
     def test_quick_labels_gets_the_worker_supervisor(self):
-        # wave2-chunk-5 [0], wave2-chunk-6 [6]
         from qgis.PyQt.QtWidgets import QWidget
 
         from nxmndr_qgis.widgets import quick_labels_widget

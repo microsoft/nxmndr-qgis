@@ -5,9 +5,10 @@
 
 Runs in QGIS's own Python (test_qt_cases.py), with nothing stubbed: the view imports on
 pristine QGIS. ``InferenceWidget.run_inference`` builds the real ``contracts.JobRequest``
-(chunk 3's builder) and hands ``InferenceController.start_job`` a runner; here the runner
-is ``_qt_fake_stream.FakeTileStream`` over the manifest of that request (the real
-``JobRunner`` over a real server is chunk 3's QGIS.app probe). The preview grid, the
+(``InferenceJobMixin.build_job_request``) and hands ``InferenceController.start_job`` a
+runner; here the runner is ``_qt_fake_stream.FakeTileStream`` over the manifest of that
+request (the real ``JobRunner`` over a real server is the QGIS.app probe,
+tst/integration/pipeline/test_pipeline_qgis_app.py). The preview grid, the
 submitted manifest, the controller, the presenter, the overlay and the legend are the
 production ones.
 """
@@ -67,7 +68,7 @@ SCRIPT = [
 class _OrchestratedRun:
     """Runner for ``InferenceController.start_job``: the real orchestrator, OutputSet and GeoTIFF writers
     over the pipeline tests' scripted transport, one tile at a time, held before the tiles named in ``holds``
-    until the test opens that hold (decision 51: the result layer must show while the job runs)."""
+    until the test opens that hold (the result layer must show while the job runs)."""
 
     def __init__(self, request, holds):
         sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pipeline"))
@@ -116,7 +117,7 @@ class _OrchestratedRun:
 
 
 def _stub_worker_spec(start_delay_s):
-    """Launch spec of chunk 2's stub worker (a loopback socket for the gRPC service) that takes
+    """Launch spec of the runtime tests' stub worker (a loopback socket for the gRPC service) that takes
     ``start_delay_s`` to report ready, with the production scrubbed environment."""
 
     boot = os.path.join(REPO_ROOT, "tst", "unit", "runtime", "_runtime_worker_boot.py")
@@ -332,7 +333,7 @@ class ViewWiringTest(unittest.TestCase):
         return out
 
     def test_the_result_layer_shows_the_first_tile_while_the_job_runs_and_is_kept_to_the_end(self):
-        # Decision 51: the layer appears with the first written tile, fills in, and the finished job
+        # The layer appears with the first written tile, fills in, and the finished job
         # styles that same layer (no second layer), named and styled as a finished job's layer was.
         from nxmndr_qgis.inference.io import style_label_layer
 
@@ -380,8 +381,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(layer.name(), name)
         self.assertEqual(layer.source(), path)
         self.assertIsNone(self._window(path, 0, 0)[2])   # finalized: no longer partial
-        # finalize replaced the file (decision 51): the layer reads the new one and nothing keeps
-        # the replaced image or its removed sidecar open
+        # finalize replaced the file with a copy whose mask is internal: the layer reads the new
+        # one and nothing keeps the replaced image or its removed sidecar open
         final = os.stat(path)
         self.assertFalse(os.path.exists(path + ".msk"))
         self.assertNotEqual(final.st_ino, running[0].st_ino)
@@ -441,7 +442,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertTrue(self.widget.infer_button.isEnabled())
 
     def test_a_request_that_cannot_be_built_leaves_the_view_ready(self):
-        # wave2-chunk-3 [1]: the UI used to switch to "running" before the request was built.
+        # The UI used to switch to "running" before the request was built.
         error = JobBuildError("remote provider remote-0 has no endpoint")
         with mock.patch.object(self.widget, "build_job_request", side_effect=error), \
                 mock.patch("nxmndr_qgis.widgets.inference_widget.QMessageBox.warning") as warning:
@@ -453,7 +454,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIn("has no endpoint", self.widget.status_label.text())
 
     def test_task_change_updates_the_return_embeddings_default(self):
-        # wave2-prep [4]: this path called an undefined _apply_return_embeddings_default.
+        # This path used to call an undefined _apply_return_embeddings_default.
         checkbox = self.widget.return_embeddings_checkbox
         self.assertIsNotNone(checkbox)
         self.widget._return_embeddings_user_set = False
@@ -467,7 +468,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIs(self.widget.inference_settings["return_embeddings"], False)
 
     def test_the_capture_does_not_force_hidden_tiles_visible(self):
-        # wave2-chunk-6 [4]: the capture renders the map settings without canvas items.
+        # The capture renders the map settings without canvas items.
         self.widget.tiling_group.setCollapsed(True)
         QCoreApplication.processEvents()
         self.assertFalse(self.overlay.tiles_visible)
@@ -613,7 +614,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(preview, self._outline(chosen))
 
     def test_the_job_takes_the_selector_selection_and_the_task_from_the_view(self):
-        # wave2-chunk-4 [0]: ModelSelection.from_dict(model_info[SELECTION_KEY]), not the legacy keys.
+        # The job reads ModelSelection.from_dict(model_info[SELECTION_KEY]), not the legacy keys.
         from nxmndr_qgis.contracts import ModelSelection
         from nxmndr_qgis.model_selection import SELECTION_KEY
 
@@ -666,7 +667,6 @@ class ViewWiringTest(unittest.TestCase):
             self.assertEqual(hf["pipeline"], "segmentation", tag)
 
     def test_hugging_face_token_reaches_open_session_only_through_model_token(self):
-        # wave2-chunk-4 [0], wave2-chunk-3 [4]
         from nxmndr_qgis.contracts import ModelSelection
         from nxmndr_qgis.model_selection import SELECTION_KEY
 
@@ -685,8 +685,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIsNone(InferenceWidget._create_job_runner(self.widget, onnx)._model_token)
 
     def test_a_saved_entry_reopens_with_the_tiling_it_was_run_with(self):
-        # Decision 49 (audit row "Chip size, stride and band mapping stored with the saved entry"):
-        # the run records the entry, the Saved tab's payload reopens the view with the same tiling.
+        # The run records the entry with its chip size, stride and band mapping, and the Saved
+        # tab's payload reopens the view with the same tiling.
         from nxmndr_qgis.model_registry import ModelRegistry
         from nxmndr_qgis.model_selection import prepare_model_info
         from nxmndr_qgis.provider_registry import ProviderRegistry
@@ -724,7 +724,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertTrue(wait_until(lambda: not self.widget._running))
 
     def test_result_layers_are_named_after_the_input_layer_the_model_and_the_role(self):
-        # Decision 49 (audit rows "Result raster layer name", "Object detection result layer").
+        # Raster outputs and a detection job's GeoPackage are named
+        # <input layer> <model basename> <role>.
         from nxmndr_qgis.contracts import OutputRef
         from nxmndr_qgis.core.tiling import OgrPolygonWriter
 
@@ -745,7 +746,7 @@ class ViewWiringTest(unittest.TestCase):
                          ["input model.onnx detections", "input model.onnx prediction"])
 
     def test_the_status_line_names_the_embeddings_directory(self):
-        # Decision 49 (audit row "Embedding output files"): embeddings have no layer.
+        # Embeddings have no layer: the status line names their directory.
         from nxmndr_qgis.contracts import OutputRef
 
         directory = os.path.join(tempfile.mkdtemp(prefix="c6-emb-"), "model_job0001_embeddings")
@@ -793,7 +794,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIn("test task released", self.widget.status_label.text())
 
     def test_return_embeddings_is_off_for_an_instance_model(self):
-        # Decision 49: the server fails every tile of an ultralytics_yolo request with return_embeddings
+        # The server fails every tile of an ultralytics_yolo request with return_embeddings
         # (CONTRACTS.md 2.9). A Saved entry may still carry return_embeddings=True.
         yolo = InferenceWidget({"name": "delineate", "path": "/tmp/delineate.pt", "source": "local",
                                 "model_class": "ultralytics_yolo", "return_embeddings": True}, iface=self.iface)
@@ -821,8 +822,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertTrue(self.widget.return_embeddings_checkbox.isEnabled())
 
     def test_back_while_a_job_runs_says_so_before_the_job_is_cancelled(self):
-        # Decision 49 (audit row "Back (or closing the view) while a job runs"): closing the view cancels
-        # the job and the view cannot show the outcome, so QGIS's message bar says it first.
+        # Closing the view cancels the job and the view cannot show the outcome, so QGIS's
+        # message bar says it first.
         order = []
         push = self.iface.messageBar.return_value.pushMessage
         push.side_effect = lambda title, text, **kwargs: order.append(("message", text))
@@ -852,7 +853,7 @@ class ViewWiringTest(unittest.TestCase):
 
 class WorkflowCleanupTest(unittest.TestCase):
     def test_cleanup_stops_the_selector_threads(self):
-        # wave2-chunk-4 [2]: the dock can be torn down without a closeEvent.
+        # The dock can be torn down without a closeEvent.
         from nxmndr_qgis.widgets import workflow_manager
 
         selector = QWidget()

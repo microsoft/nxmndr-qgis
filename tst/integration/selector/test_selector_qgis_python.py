@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Run the selector tests under QGIS's own Python (chunk 4).
+"""Run the selector tests under QGIS's own Python.
 
 pytest runs in the dev venv, which has no ``qgis.PyQt``, so the widget and import
 tests in ``tst/unit/selector`` skip there. This test runs that directory with QGIS's
@@ -27,7 +27,7 @@ from _harness_plugin import missing_prerequisite
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 MACOS_QGIS_PYTHON = "/Applications/QGIS.app/Contents/MacOS/python"
 # No test may skip under QGIS's Python (the torchvision list and its torchvision-only check
-# were removed on branch rebuild/ui-readiness).
+# were removed).
 EXPECTED_SKIPS = set()
 
 

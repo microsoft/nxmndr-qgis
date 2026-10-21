@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Static Qt5/Qt6 audit of plugin source files (chunk 6; recipe in docs/rebuild/QT_MIGRATION.md).
+"""Static Qt5/Qt6 audit of plugin source files (recipe in docs/rebuild/QT_MIGRATION.md).
 
 Run it with QGIS's own Python, because it resolves names against the installed Qt and
 QGIS bindings::
@@ -24,13 +24,13 @@ It reports, per file and line:
 Mouse-event positions (``event.pos()``) and QAction's module cannot be decided
 statically in every case; the recipe covers them. Exit status 1 when anything is found.
 
-The labels do not depend on the binding (ci-linux-smoke.md interface request [3]): the
-same source gives the same findings under PyQt5 (QGIS 3) and PyQt6 (QGIS 4). For the
-examples in ``_qt_case_audit.AuditToolTest``: ``Qt.AlignTop`` and ``QDialog.Accepted`` are
-``unscoped-enum`` (PyQt5 resolves them; in PyQt6 only ``Qt.AlignmentFlag.AlignTop`` and
-``QDialog.DialogCode.Accepted`` exist); ``QgsWkbTypes.LineGeometry`` is ``unscoped-enum``
-(an alias of ``Qgis.GeometryType.Line`` in both); ``Qt.NoSuchThing`` and
-``Qt.AlignmentFlag.AlignTopp`` are ``unknown-attribute``; the scoped forms give nothing.
+The labels do not depend on the binding: the same source gives the same findings under
+PyQt5 (QGIS 3) and PyQt6 (QGIS 4). For the examples in ``_qt_case_audit.AuditToolTest``:
+``Qt.AlignTop`` and ``QDialog.Accepted`` are ``unscoped-enum`` (PyQt5 resolves them; in
+PyQt6 only ``Qt.AlignmentFlag.AlignTop`` and ``QDialog.DialogCode.Accepted`` exist);
+``QgsWkbTypes.LineGeometry`` is ``unscoped-enum`` (an alias of ``Qgis.GeometryType.Line``
+in both); ``Qt.NoSuchThing`` and ``Qt.AlignmentFlag.AlignTopp`` are ``unknown-attribute``;
+the scoped forms give nothing.
 """
 
 from __future__ import annotations

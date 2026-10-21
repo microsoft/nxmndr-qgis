@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The backend's tiny test model, exported with a pinned seed (plan r2 item 22).
+"""The backend's tiny test model, exported with a pinned seed.
 
 Runs the backend's own ``export()`` twice in the worker Python, seeding torch before each
 call, and requires identical weights in every artifact. Needs ``--backend-root``.

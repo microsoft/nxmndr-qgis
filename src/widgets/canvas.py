@@ -5,7 +5,7 @@
 
 Captures come from a map render job on the canvas's map settings, never from a
 widget grab, so the image covers exactly the canvas extent and the extent divided
-by the image size is the true pixel size (plan item 20: ``saveAsImage`` returns
+by the image size is the true pixel size (``saveAsImage`` returns
 None and the old ``QPixmap.grab()`` fallback included the widget frame, 1994 px
 grabbed for 1990 px of map in the measured case, so every capture was
 georeferenced slightly small). Rendered inference inputs use a device pixel ratio
@@ -17,7 +17,7 @@ Quick Labels images are NumPy arrays (``[H, W, 3]`` RGB or ``[H, W]`` grayscale
 ``uint8``) read and written with QImage (``load_image``, ``save_image``); the
 georeferenced results and the inference capture are GeoTIFFs written with the host
 GDAL. Neither Pillow nor rasterio is used: QGIS ships no Pillow, and rasterio must stay
-out of the QGIS process (CONTRACTS.md 1.4; wave4-chunk-8.md interface request [0]).
+out of the QGIS process (CONTRACTS.md 1.4).
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def capture_canvas_image(canvas, file_path: str, logger=None):
 
     Returns ``(True, "render_job")`` or ``(False, "failed")``. The image covers
     ``canvas.extent()`` exactly (no widget frame), at the canvas's device pixel
-    ratio, as the pre-rebuild screen grab did on high-DPI screens.
+    ratio, as the earlier screen grab did on high-DPI screens.
     """
 
     log = logger or _logger

@@ -6,13 +6,12 @@
 The previous adapter re-exported ``nxmndr.huggingface.search``, whose module imports
 ``huggingface_hub`` and ``nxmndr.models`` (torch) and so can never load in QGIS
 (CONTRACTS.md 1.4). Searching needs nothing but an HTTP GET, and ``requests`` ships
-with QGIS, so the search stays in the host (plan: decide the process boundary by
-actual dependencies).
+with QGIS, so the search stays in the host.
 
 Provenance: ``search_huggingface_models``, ``HuggingFaceSearchResponse``,
 ``parse_hf_search_results`` and the weight-file choice are ported from backend
-``nxmndr/src/nxmndr/huggingface/search.py`` (branch ``rebuild/wave1``, 7f9ab1a) with
-the same request, paging and ranking rules; the extension order is backend
+``nxmndr/src/nxmndr/huggingface/search.py`` with the same request, paging and
+ranking rules; the extension order is backend
 ``nxmndr/constants.py`` ``EXTENSION_PREFERENCE_ORDER``. Dropped: ``HfApi`` and
 ``HuggingFaceModelSpec`` (``to_spec`` becomes ``primary_weight_file``, a file name).
 """

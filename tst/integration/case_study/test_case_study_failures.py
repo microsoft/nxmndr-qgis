@@ -1,14 +1,15 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Case-study fault, delay, cancellation and crash cases inside QGIS.app (plan chunk 7 acceptance).
+"""Case-study fault, delay, cancellation and crash cases inside QGIS.app.
 
 One QGIS process, one project, the DelineateAnything-style job (the backend's YOLO double) on the
 1024 x 1024 case-study input: (a) the server fails one tile, (b) one tile is held at the server
 until the others are done, (c) the job is cancelled while every tile waits at the server, (d) the
 plugin-supervised local worker is killed with a tile in flight and restarts automatically, then
 (e) a local and (f) a remote job succeed. Delays are barriers the test controls (gate files the
-server waits on), not sleeps. Colors are the chunk 6 palette of each tile's board state.
+server waits on), not sleeps. Colors are the ``widgets.tile_state.TILE_PALETTE`` color of each
+tile's board state.
 """
 
 import os

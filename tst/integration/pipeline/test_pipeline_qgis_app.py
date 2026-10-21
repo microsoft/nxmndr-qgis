@@ -1,20 +1,19 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Tiled inference inside the real QGIS application against real nxmndr gRPC servers (chunk 3).
+"""Tiled inference inside the real QGIS application against real nxmndr gRPC servers.
 
-One QGIS process per case, driven by chunk 7's ``import_firewall`` scenario: its
+One QGIS process per case, driven by the harness's ``import_firewall`` scenario: its
 ``tiled_run`` phase calls ``_pipeline_probe.run()`` (staged as the package
 ``nxmndr_pipeline_probe``), and the scenario then records the forbidden modules
-loaded after a complete tiled run (plan chunk 7: ``rasterio`` and the ML runtime
-must be absent).
+loaded after a complete tiled run (``rasterio`` and the ML runtime must be absent).
 
 Servers run the matched backend commit (``--backend-root``'s HEAD) in the matched
-worker environment (chunk 7 final; the dev venv is never the worker):
+worker environment (the dev venv is never the worker):
 
 - remote: ``_harness_worker_server.py`` (the backend's ``create_server`` on 127.0.0.1:0,
   ``NXMNDR_CACHE_DIR`` and HOME in the test directory);
-- local: started inside QGIS by chunk 2's supervisor (QProcess) with the matched worker
+- local: started inside QGIS by the worker supervisor (QProcess) with the matched worker
   Python and its installed worker package (``NXMNDR_CACHE_DIR`` in the test directory).
 
 The model is a two-node ONNX graph that returns the chip's first band (built here
@@ -137,16 +136,17 @@ def test_tiled_runs_inside_qgis_local_and_remote(qgis_run, tmp_path, pipeline_en
     assert remote["finished"] and remote["kind"] == "result", remote
     assert remote["check"] == {"identity": True, "mask_all_valid": True, "gt_equal": True, "size": [90, 70]}
     assert remote["all_on_main_thread"] and remote["late_events"] == 0
-    # plan item 24: an ok reached the main thread while other tiles were pending and the task still ran
+    # an ok reached the main thread while other tiles were pending and the task still ran
     assert remote["pending_when_first_ok_delivered"] > 0
     assert remote["first_ok_delivered_before_task_finished"]
     assert set(remote["final_states"].values()) == {"ok"} and len(remote["final_states"]) == remote["tiles"] == 30
     assert remote["limits"]["max_inflight"] == 1 and remote["close_status"] == "closed"
     assert data["layers_added_by_remote"] == 1 and remote["layers"][0]["valid"] and remote["attach_error"] is None
     assert remote["layers"][0]["props"]["nxmndr_job_id"] == "remote0001"
-    # decision 51: the layer was in the project while the task still ran (the probe holds the job thread
-    # after its first output_progress until the main thread has looked), on the final path, and a fresh
-    # GDAL handle read the first tile and its mask; the finished job kept that layer (no second one)
+    # the raster output is shown while its job runs: the layer was in the project while the task still
+    # ran (the probe holds the job thread after its first output_progress until the main thread has
+    # looked), on the final path, and a fresh GDAL handle read the first tile and its mask; the finished
+    # job kept that layer (no second one)
     progressive = remote["progressive"]
     assert progressive["held"] and progressive["released_in_time"], progressive
     assert progressive["task_running"] and progressive["layer_valid"] and progressive["layer_source_is_output"]
@@ -186,13 +186,13 @@ def test_tiled_runs_inside_qgis_local_and_remote(qgis_run, tmp_path, pipeline_en
 def test_rendered_capture_is_georeferenced_from_the_map_output(qgis_run, tmp_path, pipeline_env):
     run, fw, result = _probe(qgis_run, tmp_path, pipeline_env, ["capture"], "capture")
     data = result["cases"]["capture"]["data"]
-    # plan item 20: the widget grab includes the frame; the capture is the map output size
+    # the widget grab includes the frame; the capture is the map output size
     assert data["grab_size"] != data["output_size"], "the regression setup needs a framed canvas"
     assert data["viewport"]["size"] == data["output_size"]
     assert data["capture_canvas_image"] == {"ok": True, "method": "render_job", "size": data["output_size"]}
     assert data["viewport"]["pixel_size"] == pytest.approx(data["expected_pixel_size"], rel=1e-9)
     assert data["viewport"]["pixel_size"] != pytest.approx(data["grab_pixel_size"], rel=1e-6)
-    # the display path is not pixel exact (chunk 7: within one pixel)
+    # the display path is not pixel exact (within one pixel)
     for grid in ("viewport", "center"):
         assert data[grid]["pixels_compared"] > 1000
         assert data[grid]["max_col_error_px"] <= 1 and data[grid]["max_row_error_px"] <= 1, data[grid]
@@ -240,10 +240,9 @@ def test_result_families_builder_and_controller_inside_qgis(qgis_run, tmp_path, 
     det = fam["detection"]
     assert det["kind"] == "result" and [o["role"] for o in det["outputs"]] == ["vector"], det
     assert det["layer_types"] == ["QgsVectorLayer"] and det["feature_counts"] == [12]  # 4 tiles x labels 1..3
-    assert [lyr["name"] for lyr in det["layers"]] == ["probe detect detections"]  # the role word (decision 49)
+    assert [lyr["name"] for lyr in det["layers"]] == ["probe detect detections"]  # ends in the role word
 
-    # Decision 49 (audit rows "Instance output styling", "Multi-mask segmentation shown as one paletted
-    # layer"): the instance map gets a paletted renderer, 0 transparent, one hue per ID seeded by the job.
+    # The instance map gets a paletted renderer, 0 transparent, one hue per ID seeded by the job.
     inst = fam["instances"]
     assert inst["kind"] == "result" and [o["role"] for o in inst["outputs"]] == ["instances"], inst
     assert inst["instance_ids"] == list(range(1, 13))  # 4 tiles x the 3 non-zero blocks of each

@@ -80,8 +80,8 @@ class ProviderRegistry:
     def provider_config(self, provider_id: str, *, timeout_s: float) -> ProviderConfig:
         """``ProviderConfig`` v1 for a local or remote provider.
 
-        ``timeout_s`` is the caller's: the contract gives it no default (CONTRACTS
-        decision 19). Raises KeyError for an unknown id and ValueError
+        ``timeout_s`` is the caller's: the contract gives it no default (CONTRACTS.md
+        section 4). Raises KeyError for an unknown id and ValueError
         (``contracts.ContractError``) for an endpoint the contract refuses.
         """
 

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Inference controller: owns the running job and relays its events to the widgets (chunk 6).
+"""Inference controller: owns the running job and relays its events to the widgets.
 
 Tile status is ``contracts.JobEvent`` based and keyed by job ID plus tile ID
 (CONTRACTS.md 2.7, 4). Producers call ``post_event`` from any thread; the controller
@@ -14,14 +14,14 @@ the job's ``TileStateBoard`` (``JobEventGuard``) and emits:
 - ``progress(int)`` for accepted progress events;
 - ``output_progress(job_id, path, role, info_json, metadata)`` for each accepted
   ``output_progress`` event: a raster output the job is writing, with what it holds so
-  far (CONTRACTS.md decision 51; the view shows it while the job runs);
+  far (CONTRACTS.md 2.7; the view shows it while the job runs);
 - ``job_finished(job_id, kind, message)`` for the single terminal event.
 
-Completion (agreed shape for chunk 3, see ``start_job``): the producer writes outputs off
-the main thread and reports them in the terminal ``result`` event's ``outputs``
-(``OutputRef``). It never touches ``QgsProject``. The controller attaches the layers on the
-main thread (``inference.io.attach_job_outputs``, the one attacher) and emits
-``finished(layers)``. The runner is ``widgets.inference_worker.JobRunner``.
+Completion (see ``start_job``): the producer writes outputs off the main thread and
+reports them in the terminal ``result`` event's ``outputs`` (``OutputRef``). It never
+touches ``QgsProject``. The controller attaches the layers on the main thread
+(``inference.io.attach_job_outputs``, the one attacher) and emits ``finished(layers)``.
+The runner is ``widgets.inference_worker.JobRunner``.
 """
 
 from __future__ import annotations
@@ -74,7 +74,7 @@ class InferenceController(QObject):
     def board(self) -> Optional[TileStateBoard]:
         return self._board
 
-    # ---- JobEvent producers (chunk 3's streaming pipeline)
+    # ---- JobEvent producers (the streaming pipeline)
     def post_event(self, event: JobEvent) -> None:
         """Hand one event to the controller. Any thread; delivery is queued to the main thread."""
 

@@ -17,10 +17,10 @@ handle and gRPC channels; it never touches the project, layers or the canvas.
 Events are emitted from the task thread in ``seq`` order and arrive on the main
 thread through queued signal delivery while the job runs, one by one. The job's
 single terminal event carries the finished outputs; only the main thread turns
-them into layers (``inference.io.attach_job_outputs``) after a ``result`` (plan
-item 4; CONTRACTS.md 7), and the inference view shows a raster output earlier,
-from the job's ``output_progress`` events (decision 51). A cancelled or failed job
-attaches nothing, its shown layers are removed, and it leaves no output files.
+them into layers (``inference.io.attach_job_outputs``) after a ``result``
+(CONTRACTS.md 7), and the inference view shows a raster output earlier, from the
+job's ``output_progress`` events. A cancelled or failed job attaches nothing, its
+shown layers are removed, and it leaves no output files.
 
 ``JobRunner`` is also the runner of ``InferenceController.start_job(manifest,
 runner)``: ``start(emit)`` returns at once and hands every event to ``emit`` as
@@ -64,7 +64,7 @@ def resolve_endpoint(provider: ProviderConfig, supervisor=None) -> str:
     """gRPC endpoint for ``provider``: the remote endpoint, or the ready local worker's.
 
     The supervisor's endpoint is read only in state ``ready``; after a worker restart
-    it changes, so it is resolved again for every job (chunk 2 wave-1 request [5]).
+    it changes, so it is resolved again for every job.
     """
 
     if provider.compute_kind == "remote":
@@ -156,7 +156,7 @@ class TiledInferenceTask(QgsTask):
 
 
 def _cancel_async(control: JobControl, reason: str) -> None:
-    """``JobControl.cancel`` off the caller's thread; it sends no RPC (CONTRACTS.md decision 47)."""
+    """``JobControl.cancel`` off the caller's thread; it sends no RPC (the job's thread sends CancelSession)."""
 
     threading.Thread(target=control.cancel, args=(reason,), name="nxmndr-cancel", daemon=True).start()
 

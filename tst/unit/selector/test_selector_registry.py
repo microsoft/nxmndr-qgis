@@ -184,15 +184,15 @@ class UsageRecorderTest(unittest.TestCase):
         self.assertEqual((model["task_type"], model["pipeline"], model["model_id"]),
                          ("segmentation", "segmentation", "/m/delineate.pt"))
         self.assertIs(model["return_embeddings"], False)
-        # provider_cache_dir: the removed server cache directory's job setting (decision 49)
+        # provider_cache_dir: the removed server cache directory's job setting, which no server read
         for dropped in ("provider_options", "default_provider", "local_cache_dir", "model_spec", "token",
                         "provider_cache_dir"):
             self.assertNotIn(dropped, model)
         _assert_no_secret(self, settings)
 
     def test_tiling_is_stored_and_restored_with_the_entry(self):
-        # Audit row "Chip size, stride and band mapping stored with the saved entry" (decision 49): the
-        # keys _apply_tiling_config writes into model_info before the run records usage.
+        # A saved entry keeps the chip size, stride and band mapping it was run with: the keys
+        # _apply_tiling_config writes into model_info before the run records usage.
         settings, registry = _registry()
         info = self._prepared_info()
         tiling = {"band_mapping": {"red": 3, "green": 2, "blue": 1}, "chip_size": [384, 384], "stride": [256, 256]}

@@ -1,9 +1,9 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Chunk 6 scenario for chunk 7's headless driver: render tile outlines on an offscreen canvas.
+"""Scenario for the headless driver: render tile outlines on an offscreen canvas.
 
-Runs inside the QGIS application process, loaded by chunk 7's driver through its
+Runs inside the QGIS application process, loaded by the driver through its
 ``scenario_modules`` hook (``run_qgis(..., scenario_modules=[this file])``). A scripted fake
 stream (tst/unit/qt/_qt_fake_stream.py) drives InferenceController -> TileStatusPresenter
 -> TilingOverlay on a 200x200 offscreen canvas over a black background, showing a 3 x 2
@@ -13,9 +13,9 @@ edges (edges two tiles share are drawn twice, alpha over alpha, so only outer ed
 a single known composite): the best-matching pixel within a small window, its distance
 from the expected line, the palette state it is closest to, the fraction of the edge
 drawn (dashes) and the pixel on the line. The outer edges lie on the input grid's
-outline, the capture bound, which the overlay draws under the tiles during a job
-(CONTRACTS.md decision 49), so the expected colours are composited on the bound over the
-black canvas. The driver records facts; pytest asserts on them.
+outline, the capture bound, which the overlay draws under the tiles during a job, so
+the expected colours are composited on the bound over the black canvas. The driver
+records facts; pytest asserts on them.
 """
 
 import sys

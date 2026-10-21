@@ -5,7 +5,8 @@
 
 Tiles are no longer submitted as independent futures; one bounded stream per job
 carries them (``inference.orchestrator``). Tile states are produced by
-``core.status.TileStateTracker`` and the overlay palette is chunk 6's.
+``core.status.TileStateTracker`` and the overlay palette is
+``widgets.tile_state.TILE_PALETTE``.
 """
 
 __all__: list = []

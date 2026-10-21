@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Plan chunk 7 required scenarios beyond the case study, inside QGIS.app (see _required_scenarios.py).
+"""Required scenarios beyond the case study, inside QGIS.app (see _required_scenarios.py).
 
 Servers are the matched backend commit in the matched worker environment (loopback, the backend's
 doubles); the QGIS host gets the wire client from ``host_deps_dir``. Researcher dials are named
@@ -158,7 +158,7 @@ def test_overlay_over_real_grpc_pending_in_flight_ok_error(overlay_run):
     a, b = data["checkpoints"]["a_in_flight"], data["checkpoints"]["b_mixed"]
     assert {t: r["state"] for t, r in a["tiles"].items()} == {"r0_c0": "in_flight", "r0_c1": "pending",
                                                              "r1_c0": "pending", "r1_c1": "pending"}
-    # an ok is visible while a tile is still pending (plan item 24), and error is red, not green
+    # an ok is visible while a tile is still pending, and error is red, not green
     assert {t: r["state"] for t, r in b["tiles"].items()} == {"r0_c0": "ok", "r0_c1": "error",
                                                              "r1_c0": "in_flight", "r1_c1": "pending"}
     assert b["legend"] == {"pending": 1, "in_flight": 1, "ok": 1, "error": 1, "cancelled": 0}
@@ -203,8 +203,8 @@ def test_browse_select_and_restore_models(required_env, request):
 
 
 def test_saved_tab_lists_restores_and_removes_remote_registry_entries(required_env, request, tmp_path):
-    # Decision 49 (decision 45 applied to ui-diff-audit row "Remote provider in the Saved combo"): a
-    # loopback server of the matched backend, reached through the plugin's real wire client.
+    # The Saved tab's remote registry path: a loopback server of the matched backend, reached
+    # through the plugin's real wire client.
     env = required_env
     server = servers.start_worker_server(env["worker"], str(tmp_path / "registry-server"))
     try:

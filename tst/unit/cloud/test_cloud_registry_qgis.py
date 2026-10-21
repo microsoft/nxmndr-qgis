@@ -53,12 +53,12 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual((remote.compute_kind, remote.endpoint, remote.timeout_s),
                          ("remote", "https://gpu.example.org:50051", 30.0))
         self.assertEqual(ProviderConfig.from_dict(remote.to_dict()), remote)
-        # decision 49: a stored server cache directory reaches no provider record
+        # the removed server cache directory field: a stored value reaches no provider record
         self.assertEqual([p for p in registry.all() if "model_cache_dir" in p], [])
         with self.assertRaises(KeyError):
             registry.provider_config("remote-9", timeout_s=1.0)
         with self.assertRaises(TypeError):
-            registry.provider_config("local")  # no default timeout (CONTRACTS decision 19)
+            registry.provider_config("local")  # no default timeout
 
     def test_the_implicit_local_provider_is_known(self):
         # A registry built without a local record still lists one; get() and provider_config() know it too.
@@ -69,7 +69,7 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(registry.provider_config("local", timeout_s=5.0).compute_kind, "local")
 
     def test_a_bare_host_port_provider_has_an_endpoint_without_a_scheme(self):
-        # CONTRACTS decision 44: a bare host:port is plaintext; no https:// is added.
+        # A bare host:port is plaintext; no https:// is added.
         self.settings.set_remote_inference_providers([{"name": "GPU box", "url": "gpu.example.org:50051"}])
         registry = self.registry_mod.initialize_provider_registry(self.settings)
         remote = registry.provider_config("remote-0", timeout_s=30.0)
@@ -77,7 +77,7 @@ class ProviderRegistryTest(unittest.TestCase):
         self.assertEqual(registry.get("remote-0")["label"], "GPU box (gpu.example.org:50051)")
 
     def test_remote_endpoint_with_credentials_is_refused(self):
-        with self.assertRaises(ValueError):  # by the settings (decision 44)
+        with self.assertRaises(ValueError):  # by the settings (a user name in the endpoint)
             self.settings.set_remote_inference_providers([{"name": "x", "url": "https://user:pw@gpu.example.org"}])
         # A value an earlier build stored is listed as stored and refused by ProviderConfig.
         from qgis.core import QgsSettings

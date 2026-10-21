@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared helpers for chunk 6's Qt tests (standard library only on import).
+"""Shared helpers for the Qt tests (standard library only on import).
 
 pytest runs in the dev venv, which has no qgis. Tests that need Qt or QGIS therefore
 run a script or unittest module in QGIS's own Python (``run_qgis_python``) and assert
@@ -36,7 +36,7 @@ def qgis_bindings_path() -> list:
     """Directories a child QGIS Python needs on PYTHONPATH to import ``qgis`` (Linux), else [].
 
     qgis.org's Debian packages of QGIS 4 install the bindings only in ``<prefix>/share/qgis/python``,
-    which the qgis/qgis images reach through their own ``PYTHONPATH`` (ci-linux-smoke interface [4]);
+    which the qgis/qgis images reach through their own ``PYTHONPATH``;
     QGIS's Ubuntu 3.44 packages also put them in dist-packages. The prefix is the one of ``qgis`` on PATH.
     """
 
@@ -82,7 +82,7 @@ def qgis_env(extra=None) -> dict:
     """Scrubbed child environment for a headless QGIS Python run."""
 
     try:
-        import _harness_hygiene as hygiene  # chunk 7's scrub rules, when running under pytest
+        import _harness_hygiene as hygiene  # the harness's scrub rules, when running under pytest
 
         env = hygiene.subprocess_env()
     except ImportError:  # inside QGIS's Python the harness is not on sys.path

@@ -23,7 +23,7 @@ BOOT = os.path.join(HERE, "_case_study_worker_boot.py")
 # inside one chip give an exact expectation).
 GEOMETRY_BOX_PX = [100, 120, 300, 260]  # x_min, y_min, x_max, y_max
 GEOMETRY_POINTS_PX = [[150, 150, 0], [400, 400, 1]]  # x, y, label (0 negative, 1 positive)
-CV2_STUB = '''"""Assertion stub: Quick Labels must not use OpenCV inside QGIS (chunk 5)."""
+CV2_STUB = '''"""Assertion stub: Quick Labels must not use OpenCV inside QGIS."""
 USED = []
 
 
