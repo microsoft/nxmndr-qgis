@@ -20,6 +20,8 @@ Checks, each printed as PASS, FAIL, WARN or SKIP (exit status 1 on any FAIL):
 - ``wire-asset``: with ``--fetch`` (network), pip downloads the url and the file has the
   recorded sha256. The release must be readable without credentials for users to
   install it.
+- ``third-party``: LICENSE-THIRD-PARTY.md lists exactly the pinned packages, each with a
+  license link (scripts/third_party_licenses.py).
 - ``metadata``: metadata.txt has the fields QGIS and the plugin repository need, and
   the decided version range 3.40 to 4.99.
 - ``host-manifests``: requirements.txt, requirements-host.txt and pyproject.toml name no
@@ -60,6 +62,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import refresh_wire_wheel as wire  # noqa: E402
+import third_party_licenses  # noqa: E402
 
 QGIS_MINIMUM = "3.40"
 QGIS_MAXIMUM = "4.99"
@@ -243,6 +246,14 @@ def check_wire_backend(recorded: dict, backend: str, ref: str, rebuild: bool, py
     else:
         report("PASS", "wire-backend", f"the backend at {ref} ({commit}) is version {version}; a build reproduces the "
                "recorded sha256")
+
+
+def check_third_party(root: str, report: Report) -> None:
+    problems = third_party_licenses.check(root)
+    if problems:
+        report("FAIL", "third-party", "; ".join(problems))
+    else:
+        report("PASS", "third-party", f"{third_party_licenses.FILE} lists every pinned package")
 
 
 def check_metadata(root: str, report: Report) -> None:
@@ -457,6 +468,7 @@ def main(argv=None) -> int:
     check_tracked_binaries(root, report)
     check_wire_backend(recorded, args.backend, args.ref, args.rebuild, args.python, report)
     check_wire_asset(recorded, args.fetch, args.python, report)
+    check_third_party(root, report)
     check_metadata(root, report)
     check_host_manifests(root, report)
     check_qt_imports(root, report)
