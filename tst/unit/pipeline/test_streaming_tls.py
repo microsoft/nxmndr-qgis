@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The endpoint's scheme selects the transport; the plugin passes it through (CONTRACTS.md decisions 43, 44).
+"""The endpoint's scheme selects the transport; the plugin passes it through.
 
 ``GrpcTileSession`` hands the configured endpoint, unchanged, to both wire clients
 (control and stream); the wire client (``nxmndr.client.parse_endpoint``) turns
@@ -11,19 +11,21 @@ plugin has no TLS logic of its own; it refuses an https endpoint only when the
 installed wire client predates that rule.
 
 A remote provider an earlier build saved as ``https://host:port`` is migrated once to
-``host:port`` (decision 46) and reaches the wire clients in that form; that case needs
+``host:port`` and reaches the wire clients in that form; that case needs
 QGIS's Python for the settings.
 
-The fake-wire cases run anywhere. The real cases run one subprocess of this
-interpreter with the plugin's own ``wheels/nxmndr_wire-*.whl`` first on
-``sys.path`` (so the wire client under test is the one the plugin ships), grpc,
-and a throwaway CA from ``cryptography``, trusted there through
-``GRPC_DEFAULT_SSL_ROOTS_FILE_PATH`` (standing in for a system trust store). A
-loopback TLS echo server records each RPC's transport security type. They skip
-where grpc or cryptography is not importable (QGIS's standalone Python).
+The fake-wire cases run anywhere. The real cases build the nxmndr-wire wheel from
+the matched backend commit's export (``NXMNDR_TEST_BACKEND_SRC``, which pytest's
+``--backend-root`` sets; the build needs setuptools) with the backend's own
+``wire/build_wire_dist.py``, the way the harness builds it for its QGIS runs, and
+run one subprocess of this interpreter with that wheel first on ``sys.path`` (so
+the wire client under test is the one the plugin installs), grpc, and a throwaway
+CA from ``cryptography``, trusted there through ``GRPC_DEFAULT_SSL_ROOTS_FILE_PATH``
+(standing in for a system trust store). A loopback TLS echo server records each
+RPC's transport security type. They skip where grpc or cryptography is not
+importable (QGIS's standalone Python) or no backend export is given.
 """
 
-import glob
 import importlib.util
 import json
 import os
@@ -40,7 +42,8 @@ from nxmndr_qgis.inference.streaming import GrpcTileSession
 from test_pipeline_streaming import fake_wire, job
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-WHEELS = sorted(glob.glob(os.path.join(sup.REPO_ROOT, "wheels", "nxmndr_wire-*.whl")))
+BACKEND_SRC = os.environ.get("NXMNDR_TEST_BACKEND_SRC", "")
+WIRE_BUILDER = os.path.join(BACKEND_SRC, "wire", "build_wire_dist.py") if BACKEND_SRC else ""
 HAVE_REAL = all(importlib.util.find_spec(m) is not None for m in ("grpc", "cryptography", "numpy"))
 try:  # QGIS's own Python; the dev venv has no qgis (the Qt binding, as tst/unit/cloud checks it)
     import qgis.PyQt.QtCore  # noqa: F401
@@ -79,7 +82,7 @@ class EndpointPassThroughTest(unittest.TestCase):
         self.assertEqual([c.endpoint for c in client_cls.instances], ["127.0.0.1:50051"] * 2)
 
     def test_a_bare_remote_host_port_reaches_both_wire_clients_unchanged(self):
-        # A remote provider saved as host:port (decision 44): no scheme is added on the way.
+        # A remote provider saved as host:port: no scheme is added on the way.
         wire, _, client_cls = _new_wire()
         self._run("gpu.example.org:50051", wire)
         self.assertEqual([c.endpoint for c in client_cls.instances], ["gpu.example.org:50051"] * 2)
@@ -305,19 +308,26 @@ def _write_pki(directory):
 
 
 @unittest.skipUnless(HAVE_REAL, "needs grpc, cryptography and numpy in this interpreter (not QGIS's standalone Python)")
-@unittest.skipUnless(WHEELS, "no wheels/nxmndr_wire-*.whl in the repository")
+@unittest.skipUnless(WIRE_BUILDER and os.path.isfile(WIRE_BUILDER),
+                     "no NXMNDR_TEST_BACKEND_SRC with wire/build_wire_dist.py (pytest --backend-root sets it)")
 class RealWireClientTransportTest(unittest.TestCase):
     """The shipped wire client under the plugin's session: one subprocess, several checks."""
 
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.mkdtemp(prefix="nxmndr-tls-")
+        wheel_dir = os.path.join(cls.tmp, "wire")
+        built = subprocess.run([sys.executable, "-B", WIRE_BUILDER, "--out", wheel_dir], capture_output=True,
+                               text=True, timeout=300, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
+        if built.returncode != 0:
+            raise AssertionError(f"build_wire_dist.py failed ({built.returncode}):\n{built.stderr[-4000:]}")
+        cls.wheel = built.stdout.strip().splitlines()[-1]
         _write_pki(cls.tmp)
         env = dict(os.environ, GRPC_DEFAULT_SSL_ROOTS_FILE_PATH=os.path.join(cls.tmp, "ca.pem"),
                    PYTHONDONTWRITEBYTECODE="1")
         for var in ("http_proxy", "https_proxy", "grpc_proxy", "HTTP_PROXY", "HTTPS_PROXY", "GRPC_PROXY"):
             env.pop(var, None)
-        proc = subprocess.run([sys.executable, "-B", "-c", PROBE, WHEELS[-1], HERE, cls.tmp],
+        proc = subprocess.run([sys.executable, "-B", "-c", PROBE, cls.wheel, HERE, cls.tmp],
                               capture_output=True, text=True, timeout=180, env=env, cwd=HERE)
         lines = [line for line in proc.stdout.splitlines() if line.startswith("@@")]
         if proc.returncode != 0 or not lines:
@@ -329,7 +339,7 @@ class RealWireClientTransportTest(unittest.TestCase):
         shutil.rmtree(cls.tmp, ignore_errors=True)
 
     def test_the_wire_client_is_the_shipped_wheel(self):
-        self.assertTrue(self.out["client_file"].startswith(WHEELS[-1]), self.out["client_file"])
+        self.assertTrue(self.out["client_file"].startswith(self.wheel), self.out["client_file"])
 
     def test_an_https_job_runs_every_rpc_over_tls(self):
         tls = self.out["tls"]

@@ -114,12 +114,12 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `docs/rebuild/check_ownership.py` | 0 | contracts | check for this table |
 | `metadata.txt` | 8 | release | QGIS plugin metadata (version range 3.40 to 4.99); the zip puts it at the package root |
 | `pyproject.toml` | 8 | release | QGIS-side dependency metadata (host packages only) and pytest configuration |
-| `requirements-host.txt` | 8 | release | the host packages QGIS's Python gains, including the nxmndr-wire wheel line |
+| `requirements-host.txt` | 8 | release | the host packages QGIS's Python gains; the installer adds the nxmndr-wire release asset |
 | `requirements.txt` | 8 | release | QGIS-side requirements: includes requirements-host.txt |
 | `scripts/build_plugin_zip.py` | 8 | release | installable plugin zip (src/ + metadata.txt + worker/) |
 | `scripts/install_host_deps.py` | 2 | runtime | host-dependency installer (QGIS's own pip, --target, outside the bundle) |
-| `scripts/refresh_wire_wheel.py` | 8 | release | rebuilds wheels/ from a backend commit and writes PROVENANCE.txt |
-| `scripts/release_check.py` | 8 | release | release gates: wheel sha256 and backend commit, metadata, host manifests, Qt imports, NumPy shims, UI placeholder text, Qt audit, zip |
+| `scripts/refresh_wire_wheel.py` | 8 | release | builds the nxmndr-wire wheel from a backend commit, writes its url and sha256 line in requirements-host.txt, prints the release command |
+| `scripts/release_check.py` | 8 | release | release gates: wire wheel provenance (tag, url and sha256 checked against a rebuild, sha256 against the published asset) and backend commit, no tracked binaries, metadata, host manifests, Qt imports, NumPy shims, UI placeholder text, Qt audit, zip |
 | `src/contracts/fixtures/` | 0 | contracts | JSON contract fixtures |
 | `tst/` | 7 | harness | the test tree and its harness-wide rules (matched worker, environment scrub, isolated profiles, stray-process check); the more specific rows below keep the area test files with their areas |
 | `tst/conftest.py` | 7 | harness | root pytest configuration |
@@ -133,7 +133,6 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `tst/unit/qt/` | 6 | qt-ui | Qt5/Qt6 audit, overlay and widget cases |
 | `tst/unit/runtime/` | 2 | runtime | worker runtime and supervisor tests |
 | `tst/unit/selector/` | 4 | selector | model selector tests |
-| `wheels/` | 8 | release | the nxmndr-wire wheel and PROVENANCE.txt |
 | `worker/` | 2 | runtime | isolated worker package, manifest, lock and installer |
 | `worker/nxmndr_worker/handlers/cloud_image_edit.py` | 5 | cloud | Quick Labels cloud image-edit and cloud model-catalog helpers |
 <!-- ownership-table:end -->

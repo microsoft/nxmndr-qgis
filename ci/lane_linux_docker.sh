@@ -10,10 +10,13 @@
 #   docker run --rm --init -v "$PWD:/work" -w /work/plugin -e BACKEND_ROOT=/work/backend/nxmndr \
 #     qgis/qgis@sha256:<digest> bash ci/lane_linux_docker.sh all        # $PWD holds plugin/ and backend/
 #
-# Stages, in the order `all` runs them (letters: the smoke stages of wave1-reports/ci-linux-smoke.md):
+# Stages, in the order `all` runs them:
 #   facts       (a) what the image ships: ci/linux/facts.py -> $ARTIFACTS/facts.{json,md}
 #   hostdeps    (b) scripts/install_host_deps.py with the image's python3 (QGIS's Python) into
-#                   $LANE_DIR/host-deps/<cache tag>: grpcio, protobuf, typing-extensions, wheels/nxmndr-wire
+#                   $LANE_DIR/host-deps/<cache tag>: grpcio, protobuf, typing-extensions, and nxmndr-wire
+#                   built from BACKEND_ROOT (scripts/refresh_wire_wheel.py --no-write, with the
+#                   setuptools that script pins), passed as --wire-wheel: the installer's sha256 check
+#                   then proves the published release asset reproducible from that commit
 #   harness         the pytest interpreter: a venv of the image's python3 made by worker/install_worker_env.py
 #                   from this lane's lock, plus the backend dev extra's pytest and ONNX export pins
 #   worker      (e) the matched worker environment: tst/fixtures/_harness_worker_env.py build (backend
@@ -33,8 +36,8 @@
 #                   missing or stale (worker/freeze_lock.py --check)
 #
 # Every pytest stage is a required lane: --require-prereqs, so a missing QGIS, worker environment or
-# backend fails it. Environment: BACKEND_ROOT (backend package directory, a git checkout; required by
-# every stage but facts and hostdeps), ARTIFACTS (default /work/artifacts), CACHE (pip cache and worker
+# backend fails it. Environment: BACKEND_ROOT (backend package directory, a git checkout with full
+# history; required by every stage but facts), ARTIFACTS (default /work/artifacts), CACHE (pip cache and worker
 # environments, default /work/.cache), LANE_DIR (everything else, default /work/lane), HARNESS_DISPLAY
 # (full stage, default xvfb), PYTEST_ARGS (extra pytest arguments for boot, unit and full).
 set -euo pipefail
@@ -103,9 +106,21 @@ stage_facts() {
 }
 
 stage_hostdeps() {
-  # QGIS's own pip, --target outside the image's Python (plan r3/r4); PEP 668 exempts --target. The
-  # installer's probe names the grpc/protobuf copies that actually load (the Linux shadowing risk, r4).
-  NXMNDR_HOST_DEPS_DIR="$HOST_DEPS" "$QGIS_PY" scripts/install_host_deps.py 2>&1 | tee "$ARTIFACTS/host-deps.log"
+  need_backend
+  # The wire wheel's builder: a throwaway venv with exactly the setuptools refresh_wire_wheel.py pins
+  # (another version writes other wheel metadata, so another sha256).
+  local builder="$LANE_DIR/wire-builder" setuptools wheel
+  setuptools=$("$QGIS_PY" -c "import sys; sys.path.insert(0, sys.argv[1]); import refresh_wire_wheel as w; print(w.BUILDER_SETUPTOOLS)" scripts)
+  rm -rf "$builder" "$LANE_DIR/wire"
+  "$QGIS_PY" -m venv "$builder"
+  "$builder/bin/python" -m pip install -q "setuptools==$setuptools"
+  "$QGIS_PY" scripts/refresh_wire_wheel.py --backend "$BACKEND_ROOT" --ref HEAD --python "$builder/bin/python" \
+    --out "$LANE_DIR/wire" --no-write
+  wheel=$(cd "$LANE_DIR/wire" && ls nxmndr_wire-*.whl)
+  # QGIS's own pip, --target outside the image's Python; PEP 668 exempts --target. The installer's
+  # probe names the grpc/protobuf copies that actually load (the Linux shadowing risk).
+  NXMNDR_HOST_DEPS_DIR="$HOST_DEPS" "$QGIS_PY" scripts/install_host_deps.py --wire-wheel "$LANE_DIR/wire/$wheel" 2>&1 \
+    | tee "$ARTIFACTS/host-deps.log"
 }
 
 stage_harness() {

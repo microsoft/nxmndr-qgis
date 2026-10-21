@@ -14,8 +14,9 @@ Details: `docs/rebuild/CONTRACTS.md`.
 ## Requirements
 
 - QGIS 3.40 to 4.99 (the range in `metadata.txt`). Tested: QGIS 3.44.9 on macOS arm64, QGIS 3.44.15 and QGIS 4.2.3 on Linux (full test suite); see [Tested QGIS versions](#tested-qgis-versions).
-- For local compute: a CPython 3.12 (3.13 also works on Linux) that is **not** QGIS's Python (for example from python.org or Homebrew), and a checkout (or wheel) of the nxmndr backend at the commit this plugin release was built against: `backend_commit` in `wheels/PROVENANCE.txt`.
-- Network access for the installers (PyPI).
+- For local compute: a CPython 3.12 (3.13 also works on Linux) that is **not** QGIS's Python (for example from python.org or Homebrew), and a checkout (or wheel) of the nxmndr backend at the commit this plugin release was built against: `BACKEND_REF` in `.github/workflows/qgis-headless.yml` (its version is the `nxmndr-wire` version in `requirements-host.txt`).
+- Network access for the installers: PyPI, and GitHub for the `nxmndr-wire` release asset
+  (or a copy of that file, see [Host dependencies](#1-host-dependencies)).
 
 > **Do not `pip install` nxmndr, torch, numpy or any ML package into QGIS's Python.**
 > QGIS 3.44 ships numpy 1.26.4 together with numpy-1 builds of `pandas` and
@@ -37,9 +38,14 @@ Details: `docs/rebuild/CONTRACTS.md`.
 
 Run the installer from this repository with **QGIS's own Python**. It uses QGIS's pip
 with `--target` to put `grpcio`, `protobuf`, `typing-extensions` and the `nxmndr-wire`
-wheel from `wheels/` into a per-user directory **outside** the QGIS application. The
-plugin appends that directory to `sys.path` at load time, so QGIS's own packages keep
-priority and a QGIS update or reinstall does not remove them.
+wheel into a per-user directory **outside** the QGIS application. The plugin appends
+that directory to `sys.path` at load time, so QGIS's own packages keep priority and a
+QGIS update or reinstall does not remove them.
+
+`nxmndr-wire` (the gRPC client, built from the matched backend commit) is not in this
+repository: it is an asset of a GitHub release of this repository.
+`requirements-host.txt` names it by url, with its sha256 after the url, and pip refuses a
+download whose sha256 differs.
 
 ```bash
 # macOS: the python inside the QGIS app you installed. The Homebrew casks install
@@ -54,6 +60,18 @@ priority and a QGIS update or reinstall does not remove them.
 On Windows, open the **OSGeo4W Shell** that ships with QGIS and run
 `python scripts\install_host_deps.py`. The standalone MSI and "full" OSGeo4W installs
 ship pip. A minimal OSGeo4W network install needs the `python3-pip` package selected.
+
+Where GitHub cannot be reached, or the download fails (the installer then names the
+url), download that file by hand (a browser works) and pass it with `--wire-wheel`:
+
+```bash
+/Applications/QGIS.app/Contents/MacOS/python scripts/install_host_deps.py \
+  --wire-wheel ~/Downloads/nxmndr_wire-0.2.0-py3-none-any.whl
+```
+
+The file gets the same sha256 check. `--wire-wheel` replaces only that download:
+`grpcio`, `protobuf` and `typing-extensions` still come from PyPI (or the index pip is
+configured to use).
 
 The script prints the install location and the installed versions. It stops with an
 error when another `nxmndr` in QGIS's Python would be imported instead of `nxmndr-wire`.
@@ -212,7 +230,7 @@ Every entry point, and the test that proves its path, is listed in `docs/rebuild
   compute only, because a server receives its path, not the file.
 - **A GPU host over SSH.** On the host, create a Python 3.12 venv, install the CUDA build
   of the torch and torchvision versions in `worker/locks`, then the backend at the matched
-  commit (`backend_commit` in `wheels/PROVENANCE.txt`) with
+  commit (`BACKEND_REF` in `.github/workflows/qgis-headless.yml`) with
   `pip install -e '<backend>/nxmndr[server,geo]'` (add `ultralytics` if YOLO models should
   run there). Hugging Face models need the host's own token in the server's environment:
   put `export HF_TOKEN=...` in a file only you can read (for example
@@ -390,17 +408,34 @@ without `create_server`, so an environment built from an older backend fails the
 real-service tests.
 
 Release checks: `python scripts/release_check.py --backend <backend checkout>/nxmndr --rebuild`
-(wheel sha256 and backend commit, metadata, QGIS-side manifests, Qt imports, NumPy shims,
-placeholder text in the UI),
+(the nxmndr-wire line in requirements-host.txt, no binary file tracked by git, the backend
+version and a rebuild with the recorded sha256, metadata, QGIS-side
+manifests, Qt imports, NumPy shims, placeholder text in the UI),
 and `python tst/release/_release_install_sim.py --scratch <new dir> --backend <backend checkout>/nxmndr`
-for the install simulation on macOS. `scripts/refresh_wire_wheel.py` rebuilds `wheels/`
-when the backend changes.
+for the install simulation on macOS.
+
+The `nxmndr-wire` wheel is published as a GitHub release asset, never committed. Its
+version is the backend's `nxmndr.__version__`, and a published asset never changes, so a
+change to the wire client comes with a backend version bump. Then:
+
+1. `python scripts/refresh_wire_wheel.py --backend <backend checkout>/nxmndr --ref <commit>`
+   (the builder, `--python` or else the Python that runs the script, needs exactly the
+   setuptools `BUILDER_SETUPTOOLS` in that script; another version gives another sha256)
+   builds the wheel into `build/wire/`, writes its url and sha256 line in
+   `requirements-host.txt` and prints the `gh release create` command that publishes it as
+   the asset of release `nxmndr-wire-<version>`, titled `nxmndr-wire <version>`. The build
+   fixes the file dates, so the bytes depend only on the wire sources. When the sha256 is
+   unchanged it says that no new release is needed; when the sources changed under the
+   same version it stops.
+2. Run the printed command (needs write access to the repository), point `BACKEND_REF` in
+   `.github/workflows/qgis-headless.yml` at the commit, and commit `requirements-host.txt`.
+3. `python scripts/release_check.py --fetch` downloads the published asset and compares
+   its sha256 with the recorded one (anonymously, as users download it).
 
 ```
 nxmndr-qgis/
 ├── metadata.txt            # QGIS plugin metadata (the zip puts it in the package)
-├── requirements-host.txt   # the only packages QGIS's Python gains, incl. the wire wheel
-├── wheels/                 # nxmndr-wire wheel + PROVENANCE.txt
+├── requirements-host.txt   # the only packages QGIS's Python gains (nxmndr-wire by release url and sha256)
 ├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check
 ├── src/                    # the plugin package (classFactory in __init__.py)
 ├── worker/                 # the worker package, its lock and install_worker_env.py

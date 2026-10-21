@@ -10,9 +10,14 @@ Run this file with QGIS's OWN Python, so pip resolves wheels for QGIS's interpre
     Linux:   /usr/bin/python3 scripts/install_host_deps.py   (the system python3 QGIS runs)
     Windows: in the OSGeo4W Shell:  python scripts\\install_host_deps.py
 
+    Offline, with the nxmndr-wire wheel downloaded by hand from the url in
+    requirements-host.txt:  <QGIS's python> scripts/install_host_deps.py --wire-wheel <file>
+
 It installs requirements-host.txt with ``pip install --target`` into the directory
-reported by src/host_deps.py: grpcio, protobuf, typing-extensions and the nxmndr-wire
-wheel from wheels/ (the gRPC client without the ML runtime). Then it checks the
+reported by src/host_deps.py: grpcio, protobuf, typing-extensions and nxmndr-wire (the
+gRPC client without the ML runtime). nxmndr-wire is a GitHub release asset, which pip
+downloads from the url in requirements-host.txt and checks against the sha256 there;
+``--wire-wheel`` installs a local copy under the same check. Then it checks the
 installed versions, that the nxmndr package QGIS would import is that wheel, and,
 outside macOS, that grpc and protobuf import from there. It never writes into the
 QGIS application bundle and never installs NumPy.
@@ -20,9 +25,12 @@ QGIS application bundle and never installs NumPy.
 
 from __future__ import annotations
 
+import argparse
 import os
+import pathlib
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -31,9 +39,41 @@ sys.path.insert(0, os.path.join(ROOT, "src"))
 import host_deps  # noqa: E402  (single source of truth for the directory)
 
 REQUIREMENTS = os.path.join(ROOT, "requirements-host.txt")
+WIRE_LINE_PREFIX = "nxmndr-wire @ "
 
 
-def main() -> int:
+def requirement_lines(wire_wheel: str = "") -> list:
+    """requirements-host.txt's lines; with ``wire_wheel``, its nxmndr-wire url is that local file.
+
+    The sha256 after the url stays, so pip refuses a local copy that is not the published wheel."""
+
+    with open(REQUIREMENTS, encoding="utf-8") as fh:
+        lines = fh.read().splitlines()
+    if not wire_wheel:
+        return lines
+    out = []
+    for line in lines:
+        if line.startswith(WIRE_LINE_PREFIX) and "#sha256=" in line:
+            digest = line.rsplit("#sha256=", 1)[1]
+            line = f"{WIRE_LINE_PREFIX}{pathlib.Path(os.path.abspath(wire_wheel)).as_uri()}#sha256={digest}"
+        out.append(line)
+    return out
+
+
+def wire_url() -> str:
+    return next((line[len(WIRE_LINE_PREFIX):].split("#", 1)[0] for line in requirement_lines()
+                 if line.startswith(WIRE_LINE_PREFIX)), "")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--wire-wheel", default="", help="a local copy of the nxmndr-wire wheel (offline installs); "
+                        "default: pip downloads the url in requirements-host.txt")
+    args = parser.parse_args(argv)
+    if args.wire_wheel and not os.path.isfile(args.wire_wheel):
+        print(f"error: --wire-wheel {args.wire_wheel}: no such file", file=sys.stderr)
+        return 2
+
     exe = os.path.basename(sys.executable).lower()
     if "python" not in exe:
         # Inside the QGIS GUI, sys.executable is the QGIS binary, not a Python.
@@ -52,13 +92,18 @@ def main() -> int:
         "--no-deps",            # install exactly the pinned set, nothing transitive
         "--upgrade",            # replace an existing install in the target
         "--disable-pip-version-check",
-        "-r", REQUIREMENTS,
     ]
-    # cwd: requirements-host.txt names the nxmndr-wire wheel by a path relative to the
-    # repository root, and pip resolves such paths against the working directory.
-    result = subprocess.run(cmd, cwd=ROOT)
+    with tempfile.TemporaryDirectory(prefix="nxmndr-host-deps-") as tmp:
+        requirements = os.path.join(tmp, "requirements-host.txt")
+        with open(requirements, "w", encoding="utf-8") as fh:
+            fh.write("\n".join(requirement_lines(args.wire_wheel)) + "\n")
+        result = subprocess.run(cmd + ["-r", requirements])
     if result.returncode != 0:
         print("error: pip install failed", file=sys.stderr)
+        if not args.wire_wheel:
+            print(f"If pip could not download nxmndr-wire (no network, or no access to {wire_url()}), "
+                  f"download that file by hand and run:\n  {sys.executable} {os.path.abspath(__file__)} "
+                  "--wire-wheel <path to the downloaded file>", file=sys.stderr)
         return result.returncode
 
     # Verify the installed versions from package metadata (no native code is loaded).
@@ -75,8 +120,8 @@ def main() -> int:
             if "==" in line:
                 name, version = line.split("==", 1)
                 pins[name.strip()] = version.strip()
-            elif line.endswith(".whl"):  # wheels/<name>-<version>-<tags>.whl
-                name, version = os.path.basename(line).split("-")[:2]
+            elif line.startswith(WIRE_LINE_PREFIX):  # .../nxmndr_wire-<version>-<tags>.whl#sha256=...
+                name, version = line.split("#", 1)[0].rsplit("/", 1)[1].split("-")[:2]
                 pins[name.replace("_", "-")] = version
     found = {norm(d.metadata["Name"]): d.version for d in md.distributions(path=[target])}
     wrong = {n: (v, found.get(norm(n))) for n, v in pins.items() if found.get(norm(n)) != v}

@@ -392,8 +392,8 @@ def pytest_pycollect_makeitem(collector, name, obj):
     if callable(obj) and _from_trap_module(obj) and collector.funcnamefilter(name):
         raise collector.CollectError(
             f"{name!r} in {collector.nodeid} is {obj.__module__}.{getattr(obj, '__name__', name)}, "
-            "a backend helper named like a test (plan r2 item 23). Use the backend's start_test_server "
-            "(872efc1 and later), or import the module and alias it: "
+            "a backend helper named like a test. Use the backend's start_test_server, "
+            "or import the module and alias it: "
             "'import remote_test_utils as rtu; start_backend_server = rtu.test_server'."
         )
     return None

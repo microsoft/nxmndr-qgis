@@ -1,10 +1,10 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 #
-# Headless QGIS lanes for the nxmndr QGIS plugin (qgis-rebuild-plan.md, chunk 7). How to run each lane
+# Headless QGIS lanes for the nxmndr QGIS plugin. How to run each lane
 # locally, what each image verifies, the isolated-profile and matched-worker rules: docs/rebuild/HARNESS.md.
 #
-# Lanes (plan chunk 7 "Required lane" table and the r4 Docker Hub tag table):
+# Lanes:
 #   ltr-noble      qgis/qgis:ltr-noble, digest-pinned: QGIS 3.44.15, Qt5, Ubuntu 24.04, Python 3.12, NumPy 1.26.4
 #   4.2.3-trixie   qgis/qgis:4.2.3-trixie, digest-pinned: QGIS 4.2.3, Qt6, Debian 13, Python 3.13, NumPy 2.2.4
 #   linux-3.40     no official 3.40 image (plan: a maintained custom image): dispatch only, fails until pinned
@@ -42,10 +42,11 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # The backend commit matched to this plugin commit: wheels/PROVENANCE.txt backend_commit, on
-  # microsoft/nxmndr main. The plugin suite and the backend suite run against the same commit.
-  BACKEND_REPOSITORY: microsoft/nxmndr
-  BACKEND_REF: e160567182b2d6517a3377c8edda445aaf59822e
+  # The backend commit matched to this plugin commit: its nxmndr.__version__ is the nxmndr-wire
+  # version requirements-host.txt names. The plugin suite and the backend suite run against the
+  # same commit. The 0.2.0 commit is on the fork until microsoft/nxmndr#12 merges.
+  BACKEND_REPOSITORY: satejsoman/nxmndr
+  BACKEND_REF: b67ce1de10d38013d7ee9e00ee42a15a3e3e991d
 
 jobs:
   worker-locks:
@@ -169,8 +170,9 @@ jobs:
             lock_note="committed"
           fi
           backend_sha=$(git -C backend rev-parse HEAD)
-          if ! grep -qx "backend_commit = $backend_sha" plugin/wheels/PROVENANCE.txt; then
-            echo "::error::backend $backend_sha is not the commit wheels/PROVENANCE.txt records (the matched-commit rule)"
+          backend_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' backend/nxmndr/src/nxmndr/__init__.py)
+          if ! grep -q "^nxmndr-wire @ .*/nxmndr_wire-$backend_version-py3-none-any\.whl#sha256=" plugin/requirements-host.txt; then
+            echo "::error::backend $backend_sha is version $backend_version, not the nxmndr-wire version requirements-host.txt names (the matched-commit rule)"
             exit 1
           fi
           worker_hash=$(find plugin/worker -type f -not -path '*/build/*' -not -path '*.egg-info*' -not -path '*__pycache__*' \
@@ -327,7 +329,7 @@ jobs:
     steps:
       - name: Refuse the unpinned lane
         run: |
-          echo "::error::no official qgis/qgis 3.40 image exists; the lane needs a maintained QGIS 3.40 Qt5 image, pinned by digest (plan chunk 7)"
+          echo "::error::no official qgis/qgis 3.40 image exists; the lane needs a maintained QGIS 3.40 Qt5 image, pinned by digest"
           exit 1
 
   macos-arm64:
@@ -336,8 +338,8 @@ jobs:
     runs-on: macos-14  # arm64
     timeout-minutes: 90
     env:
-      QGIS_DMG_URL: "TODO(chunk7-lane): QGIS 3.44.x macOS installer URL"
-      QGIS_DMG_SHA256: "TODO(chunk7-lane): installer SHA-256"
+      QGIS_DMG_URL: "TODO: QGIS 3.44.x macOS installer URL"
+      QGIS_DMG_SHA256: "TODO: installer SHA-256"
     steps:
       - name: Refuse unpinned placeholders
         run: |
@@ -379,8 +381,16 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/harness"
           "$RUNNER_TEMP/harness/bin/python" -m pip install "pytest==9.0.2" "$GITHUB_WORKSPACE/backend/nxmndr[dev]"
+          # nxmndr-wire built from the matched backend checkout instead of the release asset, with the
+          # setuptools refresh_wire_wheel.py pins: the installer's sha256 check (the hash in
+          # requirements-host.txt) then also proves the published wheel reproducible from that commit.
+          python -m venv "$RUNNER_TEMP/wire-builder"
+          "$RUNNER_TEMP/wire-builder/bin/python" -m pip install "setuptools==$(python3 -c "import sys; sys.path.insert(0, sys.argv[1]); import refresh_wire_wheel as w; print(w.BUILDER_SETUPTOOLS)" plugin/scripts)"
+          python plugin/scripts/refresh_wire_wheel.py --backend "$GITHUB_WORKSPACE/backend/nxmndr" --ref "$BACKEND_REF" \
+            --python "$RUNNER_TEMP/wire-builder/bin/python" --out "$RUNNER_TEMP/wire" --no-write
           export NXMNDR_HOST_DEPS_DIR="$RUNNER_TEMP/host-deps/cpython-312-darwin"
-          /Applications/QGIS.app/Contents/MacOS/python plugin/scripts/install_host_deps.py
+          /Applications/QGIS.app/Contents/MacOS/python plugin/scripts/install_host_deps.py \
+            --wire-wheel "$(ls "$RUNNER_TEMP"/wire/nxmndr_wire-*.whl)"
           echo "HOST_DEPS_SOURCE=$NXMNDR_HOST_DEPS_DIR" >> "$GITHUB_ENV"
 
       - name: Run the lane
