@@ -249,3 +249,35 @@ def test_refresh_no_write_only_builds(request, tmp_path):
     assert os.listdir(tmp_path / "wire") == [recorded["wheel"]]
     assert f"sha256             : {recorded['sha256']}" in built.stdout
     assert "gh release" not in built.stdout
+
+
+def test_the_wheel_bytes_do_not_depend_on_file_modes_or_the_platform(tmp_path):
+    """setuptools copies each file's mode and the zip creator from the build machine (umask,
+    Python version, Windows); refresh_wire_wheel.normalize_wheel makes them fixed."""
+
+    import stat
+
+    import refresh_wire_wheel
+
+    def wheel(path, mode, creator):
+        with zipfile.ZipFile(path, "w") as zf:
+            for name, data in (("nxmndr/__init__.py", b"x = 1\n"), ("nxmndr_wire-0.1.0.dist-info/METADATA", b"Name: x\n"),
+                               ("nxmndr_wire-0.1.0.dist-info/RECORD", b"")):
+                info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+                info.compress_type = zipfile.ZIP_DEFLATED
+                info.create_system = creator
+                info.external_attr = (stat.S_IFREG | mode) << 16
+                zf.writestr(info, data)
+        return str(path)
+
+    built = [wheel(tmp_path / f"in{i}.whl", mode, creator) for i, (mode, creator) in enumerate(((0o644, 3), (0o664, 3), (0o666, 0)))]
+    assert len({refresh_wire_wheel.sha256(p) for p in built}) == 3
+    out = []
+    for i, path in enumerate(built):
+        refresh_wire_wheel.normalize_wheel(path, str(tmp_path / f"out{i}.whl"))
+        out.append(str(tmp_path / f"out{i}.whl"))
+    assert len({refresh_wire_wheel.sha256(p) for p in out}) == 1
+    with zipfile.ZipFile(out[0]) as zf:
+        modes = {i.filename: (i.external_attr >> 16, i.create_system) for i in zf.infolist()}
+    assert modes["nxmndr/__init__.py"] == (stat.S_IFREG | 0o644, 3)
+    assert modes["nxmndr_wire-0.1.0.dist-info/RECORD"] == (stat.S_IFREG | 0o664, 3)

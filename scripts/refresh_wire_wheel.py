@@ -16,11 +16,15 @@ repository. It is a GitHub release asset of microsoft/nxmndr-qgis, tag
 pip checks that sha256 when scripts/install_host_deps.py installs the line. This script:
 
 1. resolves ``--ref`` (default HEAD) in the backend repository to a full commit and
-   exports it with ``git archive``, so uncommitted edits cannot reach the wheel;
+   exports it with ``git archive`` (line endings as committed, whatever core.autocrlf
+   says), so uncommitted edits cannot reach the wheel;
 2. runs the backend's ``wire/build_wire_dist.py`` with ``--python`` (it needs exactly
    setuptools ``BUILDER_SETUPTOOLS``: another version writes other metadata, so other
-   bytes) and ``SOURCE_DATE_EPOCH`` fixed at 1980-01-01, the earliest zip date, so the
-   bytes depend only on the wire sources and not on the commit that holds them;
+   bytes) and ``SOURCE_DATE_EPOCH`` fixed at 1980-01-01, the earliest zip date, then
+   rewrites the zip entries with fixed permissions (0644; RECORD 0664, as the wheel
+   writer stamps it) and a Unix creator, which setuptools otherwise takes from the
+   file system (umask, Python version, Windows); so the bytes depend only on the wire
+   sources and not on the machine or the commit that holds them;
 3. writes the wheel to ``--out`` (default build/wire/) and, unless ``--no-write``, the
    url and sha256 line of requirements-host.txt, then prints the gh command that
    publishes the release.
@@ -39,7 +43,7 @@ import hashlib
 import io
 import os
 import re
-import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -121,6 +125,22 @@ def set_requirement_line(line: str, path: str = REQUIREMENTS) -> None:
         fh.write("\n".join(lines) + "\n")
 
 
+def normalize_wheel(src: str, dst: str) -> None:
+    """Copy wheel ``src`` to ``dst`` with machine-independent zip entry attributes.
+
+    Contents, names, order, dates and compression stay; every entry gets a Unix creator and
+    mode 0644, except RECORD, which keeps the 0664 the wheel writer gives it everywhere."""
+
+    with zipfile.ZipFile(src) as zin, zipfile.ZipFile(dst, "w") as zout:
+        for info in zin.infolist():
+            entry = zipfile.ZipInfo(info.filename, date_time=info.date_time)
+            entry.compress_type = info.compress_type
+            entry.create_system = 3
+            mode = 0o664 if info.filename.endswith(".dist-info/RECORD") else 0o644
+            entry.external_attr = (stat.S_IFREG | mode) << 16
+            zout.writestr(entry, zin.read(info.filename))
+
+
 def build(backend: str, ref: str, python: str, out_dir: str) -> dict:
     """Build the wheel for ``ref`` into ``out_dir``; return path, wheel, sha256, version and the commit."""
 
@@ -140,8 +160,8 @@ def build(backend: str, ref: str, python: str, out_dir: str) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="nxmndr-wire-export-") as tmp, \
             tempfile.TemporaryDirectory(prefix="nxmndr-wire-out-") as built:
-        archive = subprocess.run(["git", "-C", top, "archive", "--format=tar", commit, prefix],
-                                 check=True, capture_output=True).stdout
+        archive = subprocess.run(["git", "-C", top, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive",
+                                  "--format=tar", commit, prefix], check=True, capture_output=True).stdout
         with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
             if sys.version_info >= (3, 12):
                 tar.extractall(tmp, filter="data")
@@ -154,7 +174,7 @@ def build(backend: str, ref: str, python: str, out_dir: str) -> dict:
             raise SystemExit(f"error: build_wire_dist.py failed:\n{result.stdout}\n{result.stderr}")
         produced = result.stdout.strip().splitlines()[-1]
         wheel_path = os.path.join(out_dir, os.path.basename(produced))
-        shutil.copyfile(produced, wheel_path)
+        normalize_wheel(produced, wheel_path)
     return {
         "path": wheel_path,
         "wheel": os.path.basename(wheel_path),

@@ -424,9 +424,10 @@ change to the wire client comes with a backend version bump. Then:
    builds the wheel into `build/wire/`, writes its url and sha256 line in
    `requirements-host.txt` and prints the `gh release create` command that publishes it as
    the asset of release `nxmndr-wire-<version>`, titled `nxmndr-wire <version>`. The build
-   fixes the file dates, so the bytes depend only on the wire sources. When the sha256 is
-   unchanged it says that no new release is needed; when the sources changed under the
-   same version it stops.
+   exports the sources with their committed line endings and fixes the file dates and
+   permissions in the wheel, so the bytes depend only on the wire sources, not on the
+   machine (umask, Python version, Windows). When the sha256 is unchanged it says that no
+   new release is needed; when the sources changed under the same version it stops.
 2. Run the printed command (needs write access to the repository), point `BACKEND_REF` in
    `.github/workflows/qgis-headless.yml` at the commit, and commit `requirements-host.txt`.
 3. `python scripts/release_check.py --fetch` downloads the published asset and compares
