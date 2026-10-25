@@ -44,9 +44,9 @@ concurrency:
 env:
   # The backend commit matched to this plugin commit: its nxmndr.__version__ is the nxmndr-wire
   # version requirements-host.txt names. The plugin suite and the backend suite run against the
-  # same commit. The 0.2.0 commit is on the fork until microsoft/nxmndr#12 merges.
-  BACKEND_REPOSITORY: satejsoman/nxmndr
-  BACKEND_REF: b67ce1de10d38013d7ee9e00ee42a15a3e3e991d
+  # same commit.
+  BACKEND_REPOSITORY: microsoft/nxmndr
+  BACKEND_REF: 13a1d269f045ef974c8d7ea33df4dfd343eddffb
 
 jobs:
   worker-locks:
