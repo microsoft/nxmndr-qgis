@@ -141,7 +141,7 @@ class InstallerTest(unittest.TestCase):
 
 
 class QgisBaseTest(unittest.TestCase):
-    """The installer's decision for a base Python that can import qgis (ci-linux-smoke interface [7]).
+    """The installer's decision for a base Python that can import qgis.
 
     Offline and platform-independent: the probes are replaced. The real case runs in the Linux CI
     lanes, whose worker base is the image's /usr/bin/python3 (QGIS's own Python, qgis in dist-packages).

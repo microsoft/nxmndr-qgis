@@ -22,8 +22,8 @@ import _harness_qgis
 from _harness_plugin import missing_prerequisite
 
 # macOS lane only. The run must be skip-free, and its rasterio comparison needs a host rasterio:
-# the QGIS macOS bundle ships rasterio 1.5.0, the qgis/qgis Linux images ship none (ci-linux-smoke
-# facts [2], [7]; interface [6]). There the pipeline tests run inside QGIS (test_pipeline_qgis_app).
+# the QGIS macOS bundle ships rasterio 1.5.0, the qgis/qgis Linux images ship none. There the
+# pipeline tests run inside QGIS (test_pipeline_qgis_app).
 pytestmark = [
     pytest.mark.qgis,
     pytest.mark.skipif(sys.platform != "darwin", reason="macOS lane only: needs the bundle's standalone Python "

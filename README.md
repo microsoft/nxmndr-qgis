@@ -347,8 +347,8 @@ A script that needs the authentication database then sets a known master passwor
   class) and `.pt` or `.pth` checkpoints with a class from its list; saved models of other
   kinds are not listed. Use ONNX or Hugging Face models.
   Torchvision detection, video, optical-flow and quantized models, and torchgeo models whose
-  forward needs more than one image, are not in the list (`docs/rebuild/CONTRACTS.md`
-  decision 48).
+  forward needs more than one image, are not in the list (`docs/rebuild/CONTRACTS.md`,
+  section 8).
 - **Azure AI Foundry deployments as models.** The server cannot run them (a deployment has
   no model format), so the Model Browser has no Azure AI Foundry tab. The Azure AI Foundry
   sign-in in Settings is for Quick Labels (Azure OpenAI, direct).

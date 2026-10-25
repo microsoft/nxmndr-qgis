@@ -29,7 +29,7 @@
 #   runtime-qt  (e) tst/unit/runtime/test_runtime_qt under the image's python3: QProcess transport and
 #                   the real nxmndr service
 #   full            the whole suite, --require-prereqs, QGIS under Xvfb (HARNESS_DISPLAY=xvfb: the runner
-#                   starts and reaps its own server; plan: Xvfb for widgets and canvas rendering)
+#                   starts and reaps its own server; Xvfb serves widgets and canvas rendering)
 #   lock            freeze $ARTIFACTS/locks/<lane>.txt from the worker manifest in this image
 #                   (worker/install_worker_env.py --no-lock with the PyTorch CPU index, then
 #                   worker/freeze_lock.py); the workflow's worker-locks job runs it when a lock is

@@ -7,7 +7,7 @@
 # Lanes:
 #   ltr-noble      qgis/qgis:ltr-noble, digest-pinned: QGIS 3.44.15, Qt5, Ubuntu 24.04, Python 3.12, NumPy 1.26.4
 #   4.2.3-trixie   qgis/qgis:4.2.3-trixie, digest-pinned: QGIS 4.2.3, Qt6, Debian 13, Python 3.13, NumPy 2.2.4
-#   linux-3.40     no official 3.40 image (plan: a maintained custom image): dispatch only, fails until pinned
+#   linux-3.40     no official 3.40 image (needs a maintained custom image): dispatch only, fails until pinned
 #   macos-arm64    QGIS.app 3.44.x on an arm64 runner (the NumPy-1 ABI host): dispatch only, installer TODO
 #   windows-smoke  OSGeo4W QGIS: host deps, load-path check, worker launch: dispatch only, package set TODO
 #
@@ -34,7 +34,7 @@ permissions:
 defaults:
   run:
     # Explicit bash: GitHub then runs `bash -eo pipefail`, so `... | tee` fails its step when the
-    # command fails (the implicit default is `bash -e` without pipefail; ci-linux-smoke run 36389150464).
+    # command fails (the implicit default is `bash -e` without pipefail).
     shell: bash
 
 concurrency:
@@ -123,8 +123,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Digests: the tags as pulled by ci-linux-smoke run 36389150464 and pinned since (Docker Hub
-          # last_updated 2026-09-27 for both tags).
+          # Digests: the tags as pulled on 2026-09-27 and pinned since (Docker Hub last_updated
+          # 2026-09-27 for both tags).
           - lane: ltr-noble
             image: qgis/qgis@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466
             lock: linux-x86_64-cp312
@@ -218,7 +218,7 @@ jobs:
             -e BACKEND_ROOT=/work/backend/nxmndr -e ARTIFACTS=/work/artifacts -e CACHE=/work/.cache -e LANE_DIR=/work/lane \
             "$IMAGE" sleep infinity
           # pip as root disables a cache directory that root does not own ("The cache has been disabled");
-          # actions/cache restores it as the runner user (ci-linux-smoke run 36392896614).
+          # actions/cache restores it as the runner user.
           docker exec qgis chown -R 0:0 /work/.cache
 
       - name: (a) facts
@@ -420,7 +420,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 90
     env:
-      OSGEO4W_PACKAGES: "TODO(chunk7-lane): pinned OSGeo4W package set (qgis-ltr or qgis at a version)"
+      OSGEO4W_PACKAGES: "TODO: pinned OSGeo4W package set (qgis-ltr or qgis at a version)"
     steps:
       - name: Refuse unpinned placeholders
         shell: bash

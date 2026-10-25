@@ -47,7 +47,7 @@ def _run(cmd, env, timeout, cwd=None):
 
 @pytest.mark.skipif(sys.platform != "darwin", reason="macOS lane only: locates QGIS's Python in the macOS bundle; "
                     "on Linux lanes the real selector runs inside QGIS in the model_browser scenario "
-                    "(tst/integration/required; ci-linux-smoke interface [6])")
+                    "(tst/integration/required)")
 def test_selector_suite_under_qgis_python(request, tmp_path):
     config = request.config
     if not os.access(MACOS_QGIS_PYTHON, os.X_OK):

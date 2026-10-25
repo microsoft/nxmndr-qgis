@@ -1,15 +1,15 @@
 # nxmndr QGIS plugin: file ownership by maintenance area
 
-Branch `rebuild/chunk-8` (the integrator), 2026-09-28. Contracts: `docs/rebuild/CONTRACTS.md`. The rebuild's per-chunk tables, the collision list and the split specification that used to live here are in git history (this file at `a06d303`; split commits `da59c95`, `866dee5`).
+Contracts: `docs/rebuild/CONTRACTS.md`.
 
 ## Rules
 
 1. Every `src/**/*.py` file has exactly one row. Rows for other paths name an existing file or directory; a row for a file inside a listed directory is more specific and wins.
-2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it keeps the rebuild's chunk numbers only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). A future maintainer needs only the area name. Keys and areas: `0` contracts (contracts, fixtures, rebuild documentation checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
-3. A change in another area's file goes through that area's owner, or is recorded as an interface request naming the file.
+2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it stays only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). A future maintainer needs only the area name. Keys and areas: `0` contracts (contracts, fixtures, the `docs/rebuild/` checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
+3. A change in another area's file goes through that area's owner.
 4. A new `src/` file gets its row in the same commit. Check: `python docs/rebuild/check_ownership.py` (standard library only); it exits 1 on an unowned or double-owned `src/**/*.py` file, an unknown key, a key and area that disagree, or a row for a missing path.
 
-Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, cloud 12, qt-ui 14. The wiring pass (`a06d303`) and the passes up to `rebuild/wave6` had 87; branch `rebuild/ui-readiness` deleted the segmentation package (`src/widgets/segmentation/`, 4 files: the panel is not loaded), the Azure AI Foundry model-source tab (`src/widgets/azure/azure_aifoundry_widget.py`: the server cannot run its selections) and Debug mode's flag (`src/debug_state.py`); `docs/rebuild/UI_SURFACE.md`.
+Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, cloud 12, qt-ui 14. The segmentation package (`src/widgets/segmentation/`, 4 files: the panel is not loaded), the Azure AI Foundry model-source tab (`src/widgets/azure/azure_aifoundry_widget.py`: the server cannot run its selections) and Debug mode's flag (`src/debug_state.py`) are deleted; `docs/rebuild/UI_SURFACE.md` says why.
 
 ## Ownership table
 
@@ -38,7 +38,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/core/protocol.py` | 3 | pipeline | re-export of `nxmndr.session_protocol` and `RasterSource`; must leave the load path |
 | `src/core/status.py` | 3 | pipeline | tile-state producer guard; extend with job/session identity |
 | `src/core/tiling.py` | 3 | pipeline | windowed tile iterator and assembler (bounded, incremental, halo-correct) |
-| `src/host_deps.py` | 2 | runtime | host-dependency directory: locate, append to sys.path, status (adopted from `rebuild/host-deps` 9e79eff) |
+| `src/host_deps.py` | 2 | runtime | host-dependency directory: locate, append to sys.path, status |
 | `src/inference/__init__.py` | 3 | pipeline | inference package exports; make import-safe |
 | `src/inference/backends.py` | 3 | pipeline | legacy local and remote backends; replaced by the streaming client path |
 | `src/inference/capture_io.py` | 3 | pipeline | capture IO placeholder |
@@ -57,7 +57,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/plugin_settings.py` | 5 | cloud | persistent settings keys and migration |
 | `src/provider_registry.py` | 5 | cloud | provider registry from settings; source of `ProviderConfig` v1 |
 | `src/qgis_logging.py` | 6 | qt-ui | QGIS message-log handler |
-| `src/qt_compat.py` | 6 | qt-ui | Qt5/Qt6 helpers: mouse-event position, main-thread check, deleted-wrapper check (chunk 6) |
+| `src/qt_compat.py` | 6 | qt-ui | Qt5/Qt6 helpers: mouse-event position, main-thread check, deleted-wrapper check |
 | `src/runtime/__init__.py` | 2 | runtime | worker runtime exports (stdlib and contracts only; safe on the load path) |
 | `src/runtime/diagnostics.py` | 2 | runtime | host versus worker environment comparison (prefix, import paths, NumPy) |
 | `src/runtime/environment.py` | 2 | runtime | scrubbed worker environment (platform-aware allowlist, QGIS paths removed) |
@@ -65,7 +65,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/runtime/launch.py` | 2 | runtime | worker command line, interpreter checks, `--check` probe |
 | `src/runtime/processes.py` | 2 | runtime | verified worker process-group ownership and signalling |
 | `src/runtime/qt.py` | 2 | runtime | QProcess transport, QTimer scheduler, supervisor signals (qgis.PyQt only) |
-| `src/runtime/settings.py` | 2 | runtime | RuntimeSettings (Runtime section interface for chunk 5) and lifecycle timeouts |
+| `src/runtime/settings.py` | 2 | runtime | RuntimeSettings (Runtime section interface for the cloud area) and lifecycle timeouts |
 | `src/runtime/supervisor.py` | 2 | runtime | worker lifecycle state machine (Qt-free) |
 | `src/runtime/transport.py` | 2 | runtime | launch spec, NDJSON line framing, stdlib subprocess transport and event loop |
 | `src/style.py` | 6 | qt-ui | shared widget styling |
@@ -81,7 +81,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/widgets/huggingface/huggingface_login_dialog.py` | 4 | selector | Hugging Face token dialog |
 | `src/widgets/huggingface/huggingface_widget.py` | 4 | selector | Hugging Face model-source tab |
 | `src/widgets/huggingface/search.py` | 4 | selector | HTTP-only Hugging Face Hub search (requests), a port of the backend's `nxmndr/huggingface/search.py`; the nxmndr-wire wheel now ships that module for the host (CONTRACTS.md 1.5), so this port can delegate to it |
-| `src/widgets/inference_controller.py` | 6 | qt-ui | controller relaying job events to widgets (event signatures agreed with 3) |
+| `src/widgets/inference_controller.py` | 6 | qt-ui | controller relaying job events to widgets (event signatures agreed with the pipeline area) |
 | `src/widgets/inference_job.py` | 3 | pipeline | inference job logic split out of the view: tiling values, capture, run settings, request building (`InferenceJobMixin`) |
 | `src/widgets/inference_widget.py` | 6 | qt-ui | inference view: model card, tiling and band-mapping controls, overlay presentation, run/cancel UI |
 | `src/widgets/inference_worker.py` | 3 | pipeline | legacy inference task worker; project mutation off the worker thread |
@@ -89,14 +89,14 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/widgets/model_class_selector.py` | 4 | selector | model class combo: type to filter, offered classes only, constructor-argument fields |
 | `src/widgets/model_source_selector.py` | 4 | selector | canonical model source selector (upstream merge) |
 | `src/widgets/openai_login_dialog.py` | 5 | cloud | OpenAI API key dialog for the Authentication tab (credential acquisition) |
-| `src/widgets/plugin_settings_dialog.py` | 5 | cloud | settings dialog, including the Runtime section built on chunk 2's interface |
+| `src/widgets/plugin_settings_dialog.py` | 5 | cloud | settings dialog, including the Runtime section built on the runtime area's interface |
 | `src/widgets/previous_models_widget.py` | 4 | selector | previous-models tab |
 | `src/widgets/quick_labels_cloud.py` | 5 | cloud | Quick Labels cloud path: prompt, connection and auth helpers, images/edits call, model list (`QuickLabelsCloudMixin`) |
 | `src/widgets/quick_labels_raster.py` | 3 | pipeline | Quick Labels raster path: color maps, polygonize, ECC alignment, capture, pixel reads, georeferenced write, layer creation and styling (`QuickLabelsRasterMixin`) |
 | `src/widgets/quick_labels_widget.py` | 5 | cloud | Quick Labels view and workflow control; `generate_quick_labels` orchestrates the two modules above |
 | `src/widgets/sam_toolbar.py` | 6 | qt-ui | SAM point and box prompt map tools |
 | `src/widgets/search_result.py` | 4 | selector | model card widget for search and previous results |
-| `src/widgets/tile_state.py` | 6 | qt-ui | tile status palette (defined once) and per-job `TileStateBoard` behind `JobEventGuard` (Qt-free; chunk 6) |
+| `src/widgets/tile_state.py` | 6 | qt-ui | tile status palette (defined once) and per-job `TileStateBoard` behind `JobEventGuard` (Qt-free) |
 | `src/widgets/tiling.py` | 6 | qt-ui | tile overlay rubber bands, legend and palette |
 | `src/widgets/workflow_manager.py` | 6 | qt-ui | workflow container widget |
 | `.github/workflows/` | 7 | harness | headless QGIS CI lanes |
@@ -104,7 +104,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `.gitignore` | 8 | release | repository ignore rules |
 | `README.md` | 8 | release | user documentation: install, runtime setup, providers, credentials, tested versions, unsupported combinations |
 | `SECURITY.md` | 8 | release | security policy (Microsoft template) |
-| `docs/rebuild/CONTRACTS.md` | 0 | contracts | frozen contracts and the decision ledger |
+| `docs/rebuild/CONTRACTS.md` | 0 | contracts | contracts and design decisions |
 | `docs/rebuild/HARNESS.md` | 7 | harness | how to run the lanes, the isolated-profile and matched-worker rules, adding a scenario |
 | `docs/rebuild/OPEN_QUESTIONS.md` | 8 | release | design questions left open on purpose |
 | `docs/rebuild/OWNERSHIP.md` | 0 | contracts | this table |
@@ -137,6 +137,6 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `worker/nxmndr_worker/handlers/cloud_image_edit.py` | 5 | cloud | Quick Labels cloud image-edit and cloud model-catalog helpers |
 <!-- ownership-table:end -->
 
-**`tst/` (wave4-chunk-7-final.md interface request [7]).** The harness owns `tst/` as a whole; the area rows (`tst/unit/<area>/`, the selector wrapper) keep those test files with their areas. The harness may apply a harness-wide rule to an area's test file and names the file in its commit, as chunk 7 final did for `tst/unit/cloud/test_cloud_worker_process.py` (no dev-venv fallback, `f3cfdd9`); any other change there goes through the area (rule 3).
+**`tst/`.** The harness owns `tst/` as a whole; the area rows (`tst/unit/<area>/`, the selector wrapper) keep those test files with their areas. The harness may apply a harness-wide rule to an area's test file and names the file in its commit (for example, no dev-venv fallback in `tst/unit/cloud/test_cloud_worker_process.py`); any other change there goes through the area (rule 3).
 
 `tst/` has no `__init__.py` files; name test modules `test_<area>_*.py` and helper modules `_<area>_*.py` so pytest's default import mode does not collide on basenames.
