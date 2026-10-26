@@ -3,7 +3,7 @@
 
 """Persistent registry for previously used models grouped by inference provider.
 
-Serialization is allowlisted and credential-free (plan bug 8): a stored entry holds
+Serialization is allowlisted and credential-free: a stored entry holds
 ``model_selection.selection_payload`` output, that is the allowlisted legacy fields
 plus ``contracts.ModelSelection``. Entries written by older versions are cleaned the
 same way when read, so the next write drops any credential they held.

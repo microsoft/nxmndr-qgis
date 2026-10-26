@@ -1,14 +1,14 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The ``tiled_run`` phase of the real plugin's import firewall (loaded by chunk 7's driver).
+"""The ``tiled_run`` phase of the real plugin's import firewall (loaded by ``headless/pyqgis_driver.py``).
 
 ``run(h, package, plugin, params)`` runs one complete tiled job through the real plugin package
 the firewall scenario just imported and initialised (JobRunner -> the QGIS task -> the GDAL
 adapter -> one gRPC session against the matched worker server -> the output writers -> the
 main-thread layer attach), then returns what happened. The scenario records the forbidden
 modules afterwards (``contracts.host.runtime_tiled_forbidden``: the ML runtime, rasterio, PIL,
-cv2 must be absent; plan r2 raster IO correction).
+cv2 must be absent).
 """
 
 import importlib

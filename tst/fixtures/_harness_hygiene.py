@@ -10,8 +10,8 @@ Environment scrub rules come from a source scan (2026-09-27) of what the backend
 plugin read:
 
 - every ``NXMNDR_*`` variable, not only credentials: the server reads at least
-  ``NXMNDR_STREAM_MAX_INFLIGHT`` (whose default of 16 is the value the plan's bug-3 test
-  depends on), ``NXMNDR_STREAM_MAX_CHUNK_BYTES``, ``NXMNDR_STREAM_MAX_TILE_BYTES``,
+  ``NXMNDR_STREAM_MAX_INFLIGHT`` (a test depends on its default of 16),
+  ``NXMNDR_STREAM_MAX_CHUNK_BYTES``, ``NXMNDR_STREAM_MAX_TILE_BYTES``,
   ``NXMNDR_SESSION_TTL_SECONDS``, ``NXMNDR_SAM3_*``, ``NXMNDR_CUDNN``,
   ``NXMNDR_SKIP_OPENAI_VALIDATION``, ``NXMNDR_REMOTE_HOST/PORT``;
 - ``INFERENCE_*`` (backend ``config.py``: cache sizes, timeouts, ports, RPC settings);
@@ -79,20 +79,19 @@ OFFLINE_ENV = {
     "HF_DATASETS_OFFLINE": "1",
 }
 
-# QGIS settings that keep the authentication system away from the login keychain (plan
-# revision 7). Written into every fresh profile before its first launch, and into the
+# QGIS settings that keep the authentication system away from the login keychain.
+# Written into every fresh profile before its first launch, and into the
 # QSettings file the driver redirects to, because QgsAuthManager reads them through
 # QgsSettings: after the redirect it would otherwise see the defaults (helper on).
 #
-# The first three lines are the plan's. Measured on QGIS 3.44.9 (2026-09-27, isolated profile,
-# PYQGIS_STARTUP probe): with only those, QgsAuthManager.passwordHelperEnabled() is still True,
+# Measured on QGIS 3.44.9 (2026-09-27, isolated profile, PYQGIS_STARTUP probe): with only the
+# first three lines, QgsAuthManager.passwordHelperEnabled() is still True,
 # because passwordHelperEnabled() reads 'use_password_helper' in QgsSettings Section Auth,
 # whose INI section is [auth]; with the [auth] line below it is False. The [authentication]
 # 'generate-random-password-for-keychain=false' line is the one the startup write checks
 # (settings tree 'authentication'), and it works: fresh profiles start without hanging.
 # QGIS 4.x reads the helper switch as [authentication] 'use-password-helper' (qgsauthmanager.cpp:
-# 87-88 @final-4_2_3; plan revision 8): verified at runtime on 4.2.3 and 3.44.15 (Linux,
-# ci-linux-smoke done [8], interface [1]).
+# 87-88 @final-4_2_3): verified at runtime on 4.2.3 and 3.44.15 (Linux).
 KEYCHAIN_LINES = (
     "[authentication]",
     "generate-random-password-for-keychain=false",
@@ -115,8 +114,8 @@ KEYCHAIN_REQUIRED = (
 # built from QgsNewsFeedParser.keyForFeed) stops it; app/news-feed/items/<feed>/disabled and
 # core/NewsFeed/<feed>/disabled do not. The version check (qgis/checkVersion, default true in
 # a fresh profile) is off too.
-# Two more, for QGIS's own startup once a deferred driver start lets it finish (rebuild-wave5-code-review.md
-# W6; qgis-headless runs 36433346678 to 36438228993): QGIS 4.2.3 fetches https://feed.qgis.org/ unless its
+# Two more, for QGIS's own startup once a deferred driver start lets it finish (qgis-headless
+# runs 36433346678 to 36438228993): QGIS 4.2.3 fetches https://feed.qgis.org/ unless its
 # settings-tree entry app/news-feed/items/<feed>/disabled is true (the 3.44 key above is not read there), and
 # both Linux images download Open Sans from https://github.com/google/fonts unless fonts/downloadMissingFonts
 # (QgsSettingsTree, default true) is false. They belong in the profile itself: QGIS 4.2.3 did not read them

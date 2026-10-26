@@ -3,7 +3,7 @@
 
 """Tiny ONNX identity models for pipeline tests (built with ``onnx`` in ``--export-python``).
 
-``MODEL_SCRIPT path_f32 path_u8``: two two-node graphs (chunk 3's pipeline tests) that return
+``MODEL_SCRIPT path_f32 path_u8``: two two-node graphs for the pipeline tests that return
 the chip's first band as float32 ``[H, W]``, one taking float32 ``[H, W, C]`` chips and one
 uint8. Every output pixel names the input pixel it came from, so placement, halo cropping,
 band order, dtype and nodata handling are exact to check.

@@ -1,8 +1,8 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared helpers for the pipeline tests (chunk 3). Runs under the dev venv and under
-QGIS's own Python.
+"""Shared helpers for the pipeline tests. Runs under the dev venv and under QGIS's own
+Python.
 
 Registers the plugin's ``src/`` as package ``nxmndr_qgis`` without executing
 ``src/__init__.py`` (which imports the UI), the same way the runtime tests do, so
@@ -142,7 +142,7 @@ def identity_server(chip, tile_id, options):
 
 
 def bundle_server(*, embeddings=False):
-    """Scripted server for the output-consistency tests (W1): an NPZ bundle per tile with a ``mask``
+    """Scripted server for the output-consistency tests: an NPZ bundle per tile with a ``mask``
     (class = tile column + 1), its ``confidence`` (0.25 + 0.5 x column) and, when asked, ``embeddings``."""
 
     import numpy as np
@@ -302,7 +302,7 @@ def output_name(path):
 
 
 def inject_faults(writer, name, *, fail_write=None, fail_invalidate=()):
-    """Make one output writer fail on purpose (W1 regression tests; any writer: memory, GDAL, OGR).
+    """Make one output writer fail on purpose (output-consistency tests; any writer: memory, GDAL, OGR).
 
     ``fail_write`` maps an output name to tile IDs: that writer's first ``write``/``add``
     of each of those tiles lands and then raises ``OSError``, like a writer that fails half

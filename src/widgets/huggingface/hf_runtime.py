@@ -5,7 +5,7 @@
 
 The artifact spec builder that lived here (``build_hf_spec``, which imported
 ``nxmndr.models`` into QGIS) is replaced by the pure-data
-``model_selection.hf_artifact_spec`` (plan chunk 4).
+``model_selection.hf_artifact_spec``.
 """
 
 from __future__ import annotations

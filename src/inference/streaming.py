@@ -3,14 +3,15 @@
 
 """One tiled gRPC session with an nxmndr server (the local worker or a remote host).
 
-Lifecycle (plan chunk 3, CONTRACTS.md 2.3 and 2.8): ``Capabilities`` (the server
+Lifecycle (CONTRACTS.md 2.3 and 2.8): ``Capabilities`` (the server
 must advertise ``stream_context_version = "1"``; the host refuses older servers
 rather than sending options they would drop), ``OpenSession`` with the caller's
 session ID, the model spec, the wire manifest, the requested chunk size and the
 session options, then one ``StreamPredict`` for the whole job, then
 ``CloseSession``. ``interrupt`` cancels the active stream from any thread and
 sends nothing; ``cancel``, from the job's thread only, interrupts and then sends
-``CancelSession``, before ``close`` sends ``CloseSession`` (CONTRACTS.md decision 47).
+``CancelSession``, before ``close`` sends ``CloseSession``. Sent in that order from one
+thread, ``CancelSession`` is served first, so a cancelled session never ends ``closed``.
 A failed ``OpenSession`` is followed by one short ``CloseSession`` for its session ID.
 There is no unary ``Predict`` fallback and no HTTP session route.
 
@@ -26,7 +27,7 @@ by the caller. Control calls use ``ProviderConfig.timeout_s`` as their deadline
 of them); the stream itself has no overall deadline (a large job may run for
 hours), and the pipeline cancels it after ``timeout_s`` without a response instead.
 
-Transport (CONTRACTS.md decisions 43 and 44): the configured endpoint goes to both
+Transport: the configured endpoint goes to both
 wire clients (control and stream) unchanged, and its scheme selects the transport
 there: ``https://`` is TLS with the default root certificates, ``http://``,
 ``grpc://`` and a bare ``host:port`` (the local worker's loopback endpoint, or a
@@ -301,7 +302,7 @@ class GrpcTileSession:
         """``interrupt``, then ``CancelSession`` once. The job's thread only, before ``close``.
 
         A second thread's CancelSession could reach the server after this thread's
-        CloseSession and the session would end ``closed`` (decision 47).
+        CloseSession and the session would end ``closed``.
         """
 
         self.interrupt()

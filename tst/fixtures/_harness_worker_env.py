@@ -3,8 +3,8 @@
 
 """Matched worker environment: built from the backend commit under test, cached by that commit.
 
-Plan chunk 7: "Backend streaming contract tests and plugin headless tests must both run
-against the matched backend artifact/commit." The dev venv's nxmndr is an editable install
+Backend streaming contract tests and plugin headless tests must both run against the
+matched backend commit. The dev venv's nxmndr is an editable install
 of whatever checkout it was created from, so a test that starts a worker or server from it
 runs that checkout, not ``--backend-root``. Every required test that starts a worker or a
 server therefore uses the environment this module builds:

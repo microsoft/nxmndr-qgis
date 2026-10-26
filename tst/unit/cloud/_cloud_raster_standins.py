@@ -1,14 +1,12 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Stand-ins for chunk 3's Quick Labels raster modules, for chunk 5 unit tests only.
+"""Stand-ins for the Quick Labels raster modules, for the cloud unit tests only.
 
-``widgets/quick_labels_raster.py`` and ``widgets/canvas.py`` (owner 3) import OpenCV,
-Pillow and rasterio at module level today, so pristine QGIS cannot import them. These
-stand-ins provide the names chunk 5's modules import and record every call the Quick
-Labels orchestration makes into the raster phase, with the split's signatures
-(OWNERSHIP.md, split specification). The end-to-end test in
-tst/integration/cloud/ runs chunk 3's real code instead.
+They replace ``widgets/quick_labels_raster.py`` and ``widgets/canvas.py``: they provide
+the names the cloud modules import and record every call the Quick Labels
+orchestration makes into the raster phase, with the real modules' signatures.
+The end-to-end test in tst/integration/cloud/ runs the real raster code instead.
 """
 
 import os

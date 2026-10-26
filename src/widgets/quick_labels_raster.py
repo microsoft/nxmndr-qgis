@@ -1,20 +1,18 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Quick Labels raster and geospatial path split out of ``quick_labels_widget.py``
-(owner: chunk 3).
+"""Quick Labels raster and geospatial path split out of ``quick_labels_widget.py``.
 
 Color maps, polygonize, ECC alignment, canvas capture, symbology, output
 directories, pixel reads, georeferenced writes, layer creation and styling.
-``QuickLabelsWidget`` inherits ``QuickLabelsRasterMixin``. Moved verbatim; see
-docs/rebuild/OWNERSHIP.md, split specification.
+``QuickLabelsWidget`` inherits ``QuickLabelsRasterMixin``.
 
 Images are NumPy arrays (``[H, W, 3]`` RGB or ``[H, W]`` grayscale ``uint8``), read and
 written with QImage (``canvas.load_image``, ``canvas.save_image``); GeoTIFFs and polygons
-come from the host GDAL. Quick Labels therefore needs neither Pillow nor rasterio in QGIS
-(wave4-chunk-8.md interface request [0]). OpenCV is imported only inside the host ECC
-fallback ``align_images_ecc``, which the widget does not call (the worker aligns); without
-OpenCV it returns the image unaligned and logs it (CONTRACTS.md 1.4).
+come from the host GDAL. Quick Labels therefore needs neither Pillow nor rasterio in QGIS.
+OpenCV is imported only inside the host ECC fallback ``align_images_ecc``, which the
+widget does not call (the worker aligns); without OpenCV it returns the image unaligned
+and logs it (CONTRACTS.md 1.4).
 """
 
 import json

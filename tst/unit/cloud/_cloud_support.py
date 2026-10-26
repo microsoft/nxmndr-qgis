@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared helpers for the chunk 5 cloud tests (standard library only).
+"""Shared helpers for the cloud tests (standard library only).
 
 - Registers the plugin's src/ as package ``nxmndr_qgis`` without executing
   src/__init__.py (which imports the whole plugin), as tst/unit/runtime does.
@@ -262,7 +262,7 @@ class FakeSupervisor:
 
 HAVE_QGIS = False
 try:  # QGIS's own Python; the dev venv has no qgis. The Qt binding, not find_spec("qgis"): a venv
-    # can see the qgis package through a Debian image's PYTHONPATH without PyQt (ci-linux-smoke [4]).
+    # can see the qgis package through a Debian image's PYTHONPATH without PyQt.
     import qgis.PyQt.QtCore  # noqa: F401
 
     HAVE_QGIS = True
@@ -285,7 +285,7 @@ def isolate_qsettings(directory: str) -> None:
         QSettings.setPath(ini, getattr(owner, scope), directory)
     QSettings.setDefaultFormat(ini)
     QCoreApplication.setOrganizationName("nxmndr-test")
-    QCoreApplication.setApplicationName("chunk5-cloud")
+    QCoreApplication.setApplicationName("cloud-tests")
 
 
 class FakeAuthConfig:
@@ -357,10 +357,10 @@ def fake_auth_vault():
 def bare_subpackage(name: str) -> None:
     """Register ``nxmndr_qgis.<name>`` without running its ``__init__.py``.
 
-    The package initializers of other owners import their whole trees, which pull
+    The package initializers import their whole trees, which pull
     modules pristine QGIS lacks (``widgets/__init__.py`` reaches ``nxmndr`` through the
     Hugging Face tab; ``core/__init__.py`` reaches it through ``core/protocol.py``).
-    Registering the package bare lets a test import one chunk 5 module on its own; the
+    Registering the package bare lets a test import one cloud module on its own; the
     modules it imports are still imported for real.
     """
 

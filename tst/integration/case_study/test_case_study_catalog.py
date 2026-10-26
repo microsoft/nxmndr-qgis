@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The PyTorch model catalog through the Local tab and the plugin-managed worker (CONTRACTS.md decisions 48 and 50).
+"""The PyTorch model catalog through the Local tab and the plugin-managed worker (CONTRACTS.md 2.8).
 
 One QGIS process (scenario ``case_study_catalog``): the Local tab's class list before and after the
 plugin's own worker is ready, then two catalog classes typed into the class combo, picked from the
@@ -13,9 +13,9 @@ torch's own answers on the same chips in the worker environment (``_case_study_m
 catalog``). The torchvision state dicts are ``.pth`` files. Then through the plugin's Model Browser
 and the inference view it opens, with that worker as its local worker: torchvision vit_b_16, which
 takes 224 x 224 chips only, so the view sets and locks the chip size at 224 and the job runs 224
-chips (decision 50); and the unet with a class count its weights do not have: the field's value
+chips; and the unet with a class count its weights do not have: the field's value
 reaches the server, which refuses the load with INVALID_ARGUMENT, and the view's status line shows
-the server's one-line reason once (decision 50).
+the server's one-line reason once.
 """
 
 import json
@@ -200,7 +200,7 @@ def test_the_worker_ran_the_jobs_and_qgis_loaded_no_ml_runtime(catalog_run):
     assert stats["pid"] == data["worker"]["pid"]
     calls = stats["rpc_calls"]
     # three jobs streamed (resnet18, unet, vit_b_16); the refused load never streamed. Its OpenSession
-    # fails with INVALID_ARGUMENT, which the wire client does not retry, so 3 + 1 (decision 50; with
+    # fails with INVALID_ARGUMENT, which the wire client does not retry, so 3 + 1 (with
     # backend f566fb7's INTERNAL it was retried: 3 attempts).
     assert (calls.get("Predict", 0), calls["StreamPredict"], calls["CloseSession"]) == (0, 3, 3), calls
     assert calls["OpenSession"] == 4, calls

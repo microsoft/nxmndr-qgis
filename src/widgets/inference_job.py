@@ -1,14 +1,14 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Inference job logic split out of ``inference_widget.py`` (owner: chunk 3).
+"""Inference job logic split out of ``inference_widget.py``.
 
 ``InferenceWidget`` inherits ``InferenceJobMixin``: tiling values, capture, run
 settings and the request builder. ``build_job_request`` turns the view's state
 into one ``contracts.JobRequest``; ``preview_manifest`` gives the overlay the same
 tile manifest the job will submit.
 
-Input rules (plan: native versus rendered input):
+Input rules (native versus rendered input):
 
 - A layer that GDAL can read is read natively (``mode=native``): its own samples,
   bands and grid. ``layer_full`` reads the whole raster; ``viewport_full`` reads the
@@ -58,9 +58,9 @@ from ..model_selection import ULTRALYTICS_YOLO, normalize_selection
 from .inference_worker import DEFAULT_TASK, normalize_task
 from . import canvas
 
-# Pre-rebuild default for remote calls (inference/backends.py DEFAULT_REMOTE_TIMEOUT_SECONDS),
-# kept as ProviderConfig.timeout_s: provider_config() takes the caller's (CONTRACTS decision 19)
-# and no setting holds one for tiled inference.
+# The remote-call default of the earlier inference/backends.py (DEFAULT_REMOTE_TIMEOUT_SECONDS),
+# kept as ProviderConfig.timeout_s: provider_config() takes the caller's (the field has no
+# default, CONTRACTS.md section 4) and no setting holds one for tiled inference.
 DEFAULT_PROVIDER_TIMEOUT_S = 120.0
 CENTER_WINDOW_PX = 1024  # the "center_1024" capture mode's size
 # Detection options of every ultralytics_yolo job, the defaults of the backend's YOLO adapter
@@ -435,7 +435,7 @@ class InferenceJobMixin:
         """ModelSelection v1 of the selected model, with the task the view selects.
 
         The selector's payload carries it under ``model_selection.SELECTION_KEY``;
-        ``normalize_selection`` (chunk 4, the one normalizer) returns that, or normalizes
+        ``normalize_selection`` (the one normalizer) returns that, or normalizes
         the legacy keys of a payload without it.
         """
 
@@ -449,7 +449,7 @@ class InferenceJobMixin:
         return selection
 
     def _provider_config(self, provider_id: Optional[str]) -> ProviderConfig:
-        """ProviderConfig v1 from the provider registry (chunk 5), the source the combo lists."""
+        """ProviderConfig v1 from the provider registry, the source the combo lists."""
 
         from ..provider_registry import get_provider_registry_or_default
 
@@ -995,7 +995,7 @@ class InferenceJobMixin:
 
         The render excludes canvas items (tile outlines, SAM prompt markers), so
         nothing has to be hidden first, and its GeoTIFF is georeferenced from the
-        map settings rather than from a widget grab (plan item 20).
+        map settings rather than from a widget grab.
         """
 
         if not self.iface or not hasattr(self.iface, "mapCanvas"):

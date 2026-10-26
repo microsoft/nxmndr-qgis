@@ -1,18 +1,18 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Root pytest configuration for the plugin test tree (chunk 7 harness scaffold).
+"""Root pytest configuration for the plugin test tree.
 
-pytest configuration stays in ``pyproject.toml`` (``testpaths = ["tst"]``, owned by chunk 8);
+pytest configuration stays in ``pyproject.toml`` (``testpaths = ["tst"]``);
 markers and options are registered by ``tst/fixtures/_harness_plugin.py``.
 
-Layout (see docs/rebuild/OWNERSHIP.md "Files outside src/"):
+Layout:
 
-    tst/conftest.py                  this file (chunk 7)
-    tst/fixtures/_harness_*.py       harness helpers; not collected (chunk 7)
-    tst/integration/                 headless QGIS and cross-process tests (chunk 7)
+    tst/conftest.py                  this file
+    tst/fixtures/_harness_*.py       harness helpers; not collected
+    tst/integration/                 headless QGIS and cross-process tests
     tst/integration/headless/        run_qgis_offscreen.sh + pyqgis_driver.py (PYQGIS_STARTUP)
-    tst/unit/<area>/                 focused tests owned by feature chunks
+    tst/unit/<area>/                 focused tests, one directory per feature area
 
 ``tst/`` has no ``__init__.py`` files: name test modules ``test_<area>_*.py`` and helpers
 ``_<area>_*.py`` so basenames never collide.

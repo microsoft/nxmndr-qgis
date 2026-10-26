@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The paper's case study through the rebuilt plugin inside QGIS.app (plan chunk 7 scenario table).
+"""The paper's case study through the rebuilt plugin inside QGIS.app.
 
 One QGIS process runs the three workflows sequentially in one QgsProject (1024 x 1024 input at
 the original EPSG:3857 extent, four 512 tiles): cloud Quick Labels, remote SAM3 (unprompted as
@@ -190,7 +190,7 @@ def test_local_delineate_anything_through_selector_and_managed_worker(case_study
     assert dam["kind"] == "result" and dam["message"] == "4 of 4 tiles succeeded; 0 failed; 0 skipped"
     assert dam["request"]["provider"]["compute_kind"] == "local"
     assert dam["request"]["tiling"]["window_width"] == dam["request"]["tiling"]["chip_width"] == 512  # full chip
-    # the job carries YOLO's detection settings (wave4-chunk-8.md [1]; the paper's conf 0.1)
+    # the job carries YOLO's detection settings (the paper's conf 0.1; Ultralytics' default iou, max_det)
     assert {k: dam["request"]["options"].get(k) for k in ("conf", "iou", "max_det")} == \
         {"conf": "0.1", "iou": "0.7", "max_det": "300"}
     fields = case_study["env"]["fields"][..., 0]
@@ -203,7 +203,7 @@ def test_local_delineate_anything_through_selector_and_managed_worker(case_study
 
     ids = _ids_across_tiles(case_study["array"]("delineate_anything"), rank)
     per_tile = sum(len(np.unique(fields[rs, cs][fields[rs, cs] != 0])) for _, rs, cs in fx.tile_windows(1024, 1024, 512))
-    assert len(ids) == per_tile  # no cross-tile reconciliation (plan: YOLO keeps full-chip instances)
+    assert len(ids) == per_tile  # no cross-tile reconciliation (YOLO keeps full-chip instances, CONTRACTS.md 2.2)
     worker = case_study["data"]["worker"]
     assert worker["state"] == "ready" and worker["capabilities"]["instance_model_classes"] == "ultralytics_yolo"
     assert case_study["data"]["worker_stop"] == {"stopped": True, "final_state": "idle"}
@@ -248,7 +248,7 @@ def test_combined_project_holds_the_three_paper_results(case_study):
     dam_ids = set(np.unique(case_study["array"]("delineate_anything")).tolist())
     assert 0 not in sam_ids and 0 in dam_ids  # SAM covers every pixel; parcel boundaries stay 0
     # No ML runtime, Pillow, rasterio or cv2 in QGIS: Quick Labels' host raster code uses QImage and
-    # GDAL (0d3fc57), and the harness links no Pillow (wave5-product.md interface [0]).
+    # GDAL (0d3fc57), and the harness links no Pillow.
     assert data["forbidden_after"] == [], data["forbidden_after"]
     assert all(not p["errors"] for p in data["panels"].values())
 

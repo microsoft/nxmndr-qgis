@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Cloud helpers through the real worker process (plan chunk 5; chunk 2 wave-1 request [3]).
+"""Cloud helpers through the real worker process.
 
 The production worker control loop runs in a subprocess started by the production
 supervisor (stdlib transport and event loop), with a stub in place of the nxmndr gRPC
@@ -29,7 +29,7 @@ BOOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_cloud_worker_b
 
 
 def _worker_python():
-    # The matched worker environment only (chunk 7 final): the pytest harness sets
+    # The matched worker environment only: the pytest harness sets
     # NXMNDR_TEST_WORKER_PYTHON to it, or removes the variable when there is none.
     for candidate in (os.environ.get("NXMNDR_TEST_WORKER_PYTHON", ""),):
         if not candidate or not os.path.isfile(candidate):

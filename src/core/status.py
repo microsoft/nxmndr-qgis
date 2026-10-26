@@ -10,7 +10,7 @@ with a strictly increasing ``seq``. Events are handed to ``emit`` while the lock
 held, so a consumer that queues them (for example a Qt signal to the main thread)
 receives them in ``seq`` order even when two threads report at the same time.
 
-Producer rules (plan chunk 3): every manifest tile starts ``pending``;
+Producer rules: every manifest tile starts ``pending``;
 ``in_flight`` when its submission to the stream starts; ``ok`` only after the
 response is decoded, validated and written; ``error`` for metadata, decode or
 write failures and for transport failures; ``cancelled`` for user cancellation
@@ -156,7 +156,7 @@ class TileStateTracker:
             return moved
 
     def output_progress(self, output: OutputRef, message: str) -> bool:
-        """Publish that a written tile reached ``output`` (CONTRACTS.md decision 51); False after the terminal event."""
+        """Publish that a written tile reached ``output`` (CONTRACTS.md 2.7); False after the terminal event."""
 
         with self._lock:
             if self._terminal is not None:

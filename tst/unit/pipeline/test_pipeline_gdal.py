@@ -226,8 +226,8 @@ class GdalAdapterTest(unittest.TestCase):
             split_gdal_uri(f"{path}|layername=foo")
 
     def test_writers_finalize_and_abort_cleanly(self):
-        # The GeoTIFF is written at its final path (decision 51); the GeoPackage and the
-        # embeddings directory are renamed into place by finalize.
+        # The GeoTIFF is written at its final path, so a layer can show it while the job runs;
+        # the GeoPackage and the embeddings directory are renamed into place by finalize.
         out = os.path.join(self.tmp, "w", "pred.tif")
         writer = GdalRasterWriter(out, width=8, height=8, geotransform=(0, 1, 0, 0, 0, -1), crs=wkt(), dtype="uint16")
         m = TileManifest.build(job_id="j", session_id="s", crs="", geotransform=(0.0, 1.0, 0.0, 0.0, 0.0, -1.0),
@@ -276,7 +276,7 @@ class GdalAdapterTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class ProgressiveGeoTiffTest(unittest.TestCase):
-    """The GeoTIFF lifecycle that lets a layer show a running job (CONTRACTS.md decision 51)."""
+    """The GeoTIFF lifecycle that lets a layer show a running job (CONTRACTS.md 2.7 and 4)."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-progressive-")
@@ -319,7 +319,7 @@ class ProgressiveGeoTiffTest(unittest.TestCase):
             np.testing.assert_array_equal(mask, expected > 0, err_msg=tile.tile_id)
             self.assertEqual(info["mask_flags"], gdal.GMF_PER_DATASET)
             self.assertTrue(os.path.exists(writer.path + ".msk"))   # read from the sidecar
-        writer.invalidate(self.m.tile("r0_c1"))   # a rewritten window is seen too (decision 40)
+        writer.invalidate(self.m.tile("r0_c1"))   # a rewritten window is seen too
         expected[:16, 16:32] = 0
         data, mask, _ = read_tif(writer.path)
         np.testing.assert_array_equal(data, expected)
@@ -382,7 +382,7 @@ class ProgressiveGeoTiffTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class TransactionalOutputTest(unittest.TestCase):
-    """A tile is ok only when every output took it (rebuild-wave5 review W1; CONTRACTS.md decision 40),
+    """A tile is ok only when every output took it (CONTRACTS.md 2.7, output consistency),
     with the real GeoTIFF, GeoPackage and embedding writers."""
 
     def setUp(self):
@@ -457,7 +457,7 @@ class TransactionalOutputTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY and sup.HAVE_RASTERIO, "needs osgeo, numpy and rasterio")
 class RasterioComparisonTest(unittest.TestCase):
-    """The GDAL adapter against the pre-rebuild reader's library, chip by chip (plan: raster IO decision)."""
+    """The GDAL adapter against the optional rasterio adapter, chip by chip (CONTRACTS.md section 6)."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-rio-")
@@ -500,7 +500,7 @@ class RasterioComparisonTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy")
 class BoundedMemoryTest(unittest.TestCase):
-    """Plan item 10: host memory stays near window x chip bytes while a large raster streams."""
+    """Host memory stays near window x chip bytes while a large raster streams."""
 
     SIZE = 8192          # 8192 x 8192 uint16 = 128 MiB of input, 128 MiB of output
     CHIP = 512           # 256 tiles of 512 KiB

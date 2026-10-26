@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Run chunk 6's Qt/QGIS unittest modules (``_qt_case_*.py``) in QGIS's own Python.
+"""Run the plugin's Qt/QGIS unittest modules (``_qt_case_*.py``) in QGIS's own Python.
 
 The dev venv that runs pytest has no qgis, so each module runs in a child QGIS Python
 (offscreen, ``QgsApplication`` from ``qgis.testing.start_app``) and counts as one pytest

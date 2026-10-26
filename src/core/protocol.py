@@ -4,7 +4,7 @@
 """Shared protocol types for tiling and session flows (standard library only).
 
 This module is on the plugin-load path, so it must not import ``nxmndr`` at
-module scope (CONTRACTS.md 1.4). Tile states come from the frozen contracts.
+module scope (CONTRACTS.md 1.4). Tile states come from ``contracts.TILE_STATES``.
 The ``nxmndr.session_protocol`` names (``TileEnvelope``, ``TileProgress`` and
 the others below) stay reachable as attributes of this module, but they are
 imported only on first access, when the host runtime is installed.
@@ -43,9 +43,9 @@ def __getattr__(name: str):
 
 @dataclass
 class RasterSource:
-    """Minimal raster description kept for callers of the pre-rebuild API.
+    """Minimal raster description kept for callers of the older API.
 
-    The rebuilt pipeline describes its input with ``contracts.InputDescriptor``
+    The tiled pipeline describes its input with ``contracts.InputDescriptor``
     and reads it through ``core.adapters.RasterSourceAdapter``.
     """
 

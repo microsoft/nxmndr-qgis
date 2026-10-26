@@ -241,7 +241,7 @@ class HuggingFaceSearchWorker(QObject):
                     likes = model.raw.get("likes", 0) or 0
 
                 model_url = f"https://huggingface.co/{model.repo_id}"
-                # Pure data only: the worker resolves the artifact (plan chunk 4).
+                # Pure data only: the worker resolves the artifact.
                 weight_file = model.primary_weight_file(require_weights=False)
                 has_hosted_inference = _supports_hosted_inference(model.raw)
 

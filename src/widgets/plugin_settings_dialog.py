@@ -484,7 +484,7 @@ class PluginSettingsDialog(QDialog):
         super().done(result)
 
     # ------------------------------------------------------------------
-    # Runtime (chunk 2's RuntimeSettings)
+    # Runtime (runtime.settings.RuntimeSettings)
 
     def _build_runtime_tab(self):
         tab = QWidget(self)

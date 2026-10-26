@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""docs/rebuild/check_host_imports.py follows the real plugin-load path (wave2-chunk-6 [8]).
+"""docs/rebuild/check_host_imports.py follows the real plugin-load path.
 
 The plugin imports its UI inside ``classFactory``, so a checker that followed module-level
 imports only would stop at ``src/__init__.py`` and ``src/host_deps.py`` and report 0

@@ -67,8 +67,8 @@ class LocalModelClassesTest(unittest.TestCase):
         self.assertFalse(is_catalog_name("resnet18") or is_catalog_name("torchvision:") or is_catalog_name(None))
 
 
-# The 14 fixed-size classes of backend rebuild/catalog-followup ed31585 with torchgeo 0.10.1 and
-# torchvision 0.26.0: its Capabilities entry pytorch_model_input_sizes (CONTRACTS.md 2.8, decision 50).
+# The 14 fixed-size classes of the backend catalog with torchgeo 0.10.1 and torchvision 0.26.0:
+# its Capabilities entry pytorch_model_input_sizes (CONTRACTS.md 2.8).
 FIXED_SIZES = {
     "torchgeo:earthloc": 320, "torchgeo:scalemae_large_patch16": 224, "torchgeo:vit_base_patch14_dinov2": 518,
     "torchgeo:vit_base_patch16_224": 224, "torchgeo:vit_huge_patch14_224": 224, "torchgeo:vit_large_patch16_224": 224,
@@ -79,7 +79,7 @@ FIXED_SIZES = {
 
 
 class RequiredInputSizeTest(unittest.TestCase):
-    """The chip size a catalog class requires (decision 50): the ready worker's Capabilities, else the
+    """The chip size a catalog class requires: the ready worker's Capabilities, else the
     sizes frozen in src/model_catalog.json."""
 
     def test_without_a_ready_worker_the_frozen_sizes_apply(self):

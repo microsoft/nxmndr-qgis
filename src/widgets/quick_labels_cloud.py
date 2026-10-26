@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Quick Labels cloud path (owner: chunk 5).
+"""Quick Labels cloud path.
 
 Prompt building, connection checks, the image edit call and the model list.
 ``QuickLabelsWidget`` inherits ``QuickLabelsCloudMixin``.

@@ -8,19 +8,19 @@ is ``contracts.plan_tiles``; a tile's chip starts at ``tile.chip_origin``; its
 prediction has the chip's height and width; the tile writes
 ``prediction[crop_row : crop_row + dest.height, crop_col : crop_col + dest.width]``
 to ``tile.dest_window``. Written windows partition the output, so the result does
-not depend on the order in which tiles finish (plan item 11).
+not depend on the order in which tiles finish.
 
 Writers receive one tile at a time and write it straight into the output file,
-so memory does not grow with the raster (plan item 10). Each raster output has a
+so memory does not grow with the raster. Each raster output has a
 validity mask: a pixel is valid only when its tile succeeded and its input pixel
 was valid. Failed, skipped and cancelled tiles stay invalid, so they cannot pass
 for real background. ``invalidate(tile)`` puts a tile that one of its other
-outputs failed to write back to never written (CONTRACTS.md decision 40): raster
+outputs failed to write back to never written (CONTRACTS.md 2.7): raster
 pixels 0 with the mask invalid, the tile's detections and embedding file removed.
 GeoTIFF outputs are written at their final path from the start, marked partial
 (GDAL metadata ``NXMNDR_PARTIAL=1``) until ``finalize``, and flushed after every
 tile, so another GDAL handle sees each written tile while the job runs
-(CONTRACTS.md decision 51). While the job runs their mask is GDAL's external
+(CONTRACTS.md section 4, OutputRef). While the job runs their mask is GDAL's external
 ``<path>.msk``; ``finalize`` copies the GeoTIFF with the mask made internal and
 replaces the file, so the delivered GeoTIFF has an internal mask and no sidecar.
 The GeoPackage and the embeddings directory are written under a temporary name in
@@ -98,7 +98,7 @@ class GdalRasterWriter:
     """Incremental GeoTIFF on the input grid, with a per-dataset mask band.
 
     Written at ``path`` itself and flushed after every tile, so a layer can show it while
-    the job runs; ``NXMNDR_PARTIAL=1`` until ``finalize`` (CONTRACTS.md decision 51). The
+    the job runs; ``NXMNDR_PARTIAL=1`` until ``finalize`` (CONTRACTS.md section 4). The
     mask is the external ``<path>.msk`` while the job runs and internal in the finalized file.
     """
 
@@ -144,7 +144,7 @@ class GdalRasterWriter:
             ds.GetRasterBand(index).SetDescription(str(name))
         ds.SetMetadata(dict({str(k): str(v) for k, v in (metadata or {}).items()}, **{PARTIAL_KEY: "1"}))
         # External mask while the job runs: flushing an internal mask after every tile broke
-        # BoundedMemoryTest's 64 MiB bound; the .msk sidecar did not (decision 51).
+        # BoundedMemoryTest's 64 MiB bound; the .msk sidecar did not.
         previous = gdal.GetThreadLocalConfigOption("GDAL_TIFF_INTERNAL_MASK", None)
         gdal.SetThreadLocalConfigOption("GDAL_TIFF_INTERNAL_MASK", "NO")
         try:
@@ -206,7 +206,7 @@ class GdalRasterWriter:
         self._ds.SetMetadataItem(str(key), str(value))
 
     def finalize(self) -> str:
-        """Close, then replace ``path`` with a verified copy whose mask is internal (decision 51)."""
+        """Close, then replace ``path`` with a verified copy whose mask is internal."""
 
         ds, self._ds, self._mask, self._mask_ds = self._ds, None, None, None
         if ds is None:
@@ -242,7 +242,7 @@ def _copy_with_internal_mask(src: str, dst: str, options: Sequence[str]) -> None
 
     Block by block, freeing both datasets' cached blocks after each block, then the mask
     after the image: ``gdal.Translate`` and ``Band.Checksum`` fill GDAL's block cache and
-    raised BoundedMemoryTest's peak RSS growth above its 64 MiB bound (decision 51).
+    raised BoundedMemoryTest's peak RSS growth above its 64 MiB bound.
     """
 
     from osgeo import gdal

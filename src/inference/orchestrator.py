@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The host tiled-inference pipeline, shared by local and remote jobs (plan chunk 3).
+"""The host tiled-inference pipeline, shared by local and remote jobs.
 
 ``run_tiled_job`` reads chips lazily through a ``RasterSourceAdapter``, streams them
 over one session of a ``TileTransport`` (``inference.streaming.GrpcTileSession``:
@@ -9,7 +9,7 @@ OpenSession, one StreamPredict, CloseSession; CancelSession on cancel), decodes 
 response and writes it into the job's outputs as soon as it arrives. Local and
 remote jobs differ only in the endpoint the transport talks to.
 
-Bounds (plan item 10): at most ``window`` tiles are read and not yet answered,
+Bounds: at most ``window`` tiles are read and not yet answered,
 where ``window`` is the server's negotiated ``max_inflight`` (optionally lowered by
 the caller). A tile's chip is released once it is sent; only its dest-window valid
 mask waits for the response. So host memory is about ``window`` chips plus the
@@ -22,7 +22,7 @@ sent, ``ok`` after its result is decoded, validated and written, ``error`` for a
 tile-scope server error or a host failure, ``cancelled`` for user cancellation and
 for tiles skipped by the prompt policy. Events are published as they happen.
 After each tile that was written, one ``output_progress`` event per raster output
-names the file and what it holds so far (CONTRACTS.md 2.7 and decision 51): the
+names the file and what it holds so far (CONTRACTS.md 2.7): the
 GeoTIFFs live at their final path from the first tile on, so the main thread can
 show them while the job runs.
 
@@ -40,7 +40,7 @@ ends ``error`` and deletes partial outputs; a stream that completes ends
 the outputs and counted in the message, and ``error`` otherwise (``no_result``; the
 message counts the failed tiles and gives the first failed tile's reason).
 
-A tile is ``ok`` only when every output took it (CONTRACTS.md decision 40). When
+A tile is ``ok`` only when every output took it (CONTRACTS.md 2.7). When
 one writer fails, ``OutputSet.write`` invalidates the tile in every output it
 touched and the tile is ``error`` (``write_failed``); when that invalidation fails
 too, the outputs cannot be trusted and the job ends ``error`` (``write_failed``)
@@ -148,7 +148,7 @@ class JobControl:
         """Mark the job cancelled and end its active stream at once; any thread, no network wait.
 
         The job's own thread then publishes the terminal event and sends CancelSession and
-        CloseSession, in that order (CONTRACTS.md decision 47).
+        CloseSession, in that order; the cancelling thread sends no session RPC (CONTRACTS.md 7).
         """
 
         with self._lock:
@@ -329,7 +329,7 @@ def run_tiled_job(
                 tracker.set_state(tile_id, "error", reason=f"result not written: {exc}", error_code="write_failed")
             else:
                 tracker.set_state(tile_id, "ok")
-                for output, info in outputs.progress():  # the raster files now hold this tile (decision 51)
+                for output, info in outputs.progress():  # the raster files now hold this tile
                     tracker.output_progress(output, json.dumps(info, sort_keys=True))
             finally:
                 slots.release()
@@ -362,7 +362,7 @@ def run_tiled_job(
         outputs.abort()
         tracker.finish_cancelled(reason)  # the terminal event first: the session calls may wait for a busy server
         if opened:
-            transport.cancel(reason)  # CancelSession, then CloseSession: this thread only (decision 47)
+            transport.cancel(reason)  # CancelSession, then CloseSession: this thread only
         close_status = _close(transport, opened, log)
         return JobOutcome("cancelled", (), reason, tracker.counts(), limits, close_status)
     if stream_error is not None:

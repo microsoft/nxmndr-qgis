@@ -6,6 +6,8 @@ nxmndr
 Geo-SAM
 nxmndr-qgis.code-workspace
 build/
+# the nxmndr-wire wheel is a GitHub release asset (url and sha256 in requirements-host.txt), never committed
+*.whl
 *.egg-info/
 .pytest_cache/
 .benchmarks/

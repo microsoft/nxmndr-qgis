@@ -1,0 +1,270 @@
+# Third-Party Licenses
+
+This project uses third-party open-source packages, each under its own license. This file lists every package that the plugin's installers put into an environment, transitive dependencies included, with its pinned version, its license and a link to the license.
+
+- `scripts/install_host_deps.py` installs the packages under [QGIS's Python](#qgiss-python) (`requirements-host.txt`) into a per-user directory outside the QGIS application.
+- `worker/install_worker_env.py` installs the packages under [Worker environment](#worker-environment) (`worker/locks/*.txt`, plus nxmndr itself) into the separate worker environment. Where the locks pin different versions, the lock is named: macOS is `worker/locks/macos-arm64-cp312.txt`, Linux is `worker/locks/linux-x86_64-cp312.txt` and `worker/locks/linux-x86_64-cp313.txt`.
+
+Licenses are SPDX expressions, taken from each package's metadata (License-Expression, or a short License field), else from its license classifiers or license file. The full license texts also ship in each installed package's `<name>-<version>.dist-info` directory (its `licenses/` subdirectory, or its LICENSE, COPYING and NOTICE files). `scripts/third_party_licenses.py` checks this file against the pins; `pip-licenses --python <worker environment's python> --with-urls` lists the same packages from an installed environment.
+
+## QGIS's Python
+
+- **grpcio** 1.78.0: Apache-2.0
+  - https://github.com/grpc/grpc/blob/master/LICENSE
+- **nxmndr-wire** 0.2.0: MIT
+  - https://github.com/microsoft/nxmndr/blob/main/LICENSE
+- **protobuf** 6.33.6: BSD-3-Clause
+  - https://github.com/protocolbuffers/protobuf/blob/main/LICENSE
+- **typing-extensions** 4.16.0: PSF-2.0
+  - https://github.com/python/typing_extensions/blob/main/LICENSE
+
+## Worker environment
+
+- **aenum** 3.1.17: BSD-3-Clause
+  - https://github.com/ethanfurman/aenum/blob/master/aenum/LICENSE
+- **affine** 3.0.1: BSD-3-Clause
+  - https://github.com/rasterio/affine/blob/main/LICENSE.txt
+- **aiohappyeyeballs** 2.7.1: PSF-2.0
+  - https://github.com/aio-libs/aiohappyeyeballs/blob/main/LICENSE
+- **aiohttp** 3.13.3: Apache-2.0 AND MIT
+  - https://github.com/aio-libs/aiohttp/blob/master/LICENSE.txt
+- **aiosignal** 1.4.0: Apache-2.0
+  - https://github.com/aio-libs/aiosignal/blob/master/LICENSE
+- **annotated-doc** 0.0.5: MIT
+  - https://github.com/fastapi/annotated-doc/blob/main/LICENSE
+- **annotated-types** 0.8.0: MIT
+  - https://github.com/annotated-types/annotated-types/blob/main/LICENSE
+- **antlr4-python3-runtime** 4.9.3: BSD-3-Clause
+  - https://github.com/antlr/antlr4/blob/dev/LICENSE.txt
+- **anyio** 4.15.1: MIT
+  - https://github.com/agronholm/anyio/blob/master/LICENSE
+- **attrs** 26.1.0: MIT
+  - https://github.com/python-attrs/attrs/blob/main/LICENSE
+- **azure-core** 1.41.0: MIT
+  - https://github.com/Azure/azure-sdk-for-python/blob/main/LICENSE
+- **azure-identity** 1.25.3: MIT
+  - https://github.com/Azure/azure-sdk-for-python/blob/main/LICENSE
+- **certifi** 2026.7.22: MPL-2.0
+  - https://github.com/certifi/python-certifi/blob/master/LICENSE
+- **cffi** 2.1.1: MIT-0
+  - https://github.com/python-cffi/cffi/blob/main/LICENSE
+- **charset-normalizer** 3.5.1 (macOS), 3.5.2 (Linux): MIT
+  - https://github.com/jawah/charset_normalizer/blob/master/LICENSE
+- **click** 8.5.0: BSD-3-Clause
+  - https://github.com/pallets/click/blob/main/LICENSE.txt
+- **cloudpickle** 3.1.2: BSD-3-Clause
+  - https://github.com/cloudpipe/cloudpickle/blob/master/LICENSE
+- **contourpy** 1.3.3 (macOS), 1.4.0 (Linux): BSD-3-Clause
+  - https://github.com/contourpy/contourpy/blob/main/LICENSE
+- **cryptography** 50.0.1: Apache-2.0 OR BSD-3-Clause
+  - https://github.com/pyca/cryptography/blob/main/LICENSE
+- **cycler** 0.12.1: BSD-3-Clause
+  - https://github.com/matplotlib/cycler/blob/main/LICENSE
+- **distro** 1.9.0: Apache-2.0
+  - https://github.com/python-distro/distro/blob/master/LICENSE
+- **docstring-parser** 0.18.0: MIT
+  - https://github.com/rr-/docstring_parser/blob/master/LICENSE.md
+- **einops** 0.8.2: MIT
+  - https://github.com/arogozhnikov/einops/blob/main/LICENSE
+- **filelock** 3.32.5 (macOS), 4.0.7 (Linux): MIT
+  - https://github.com/tox-dev/filelock/blob/main/LICENSE
+- **flatbuffers** 25.12.19: Apache-2.0
+  - https://github.com/google/flatbuffers/blob/master/LICENSE
+- **fonttools** 4.64.0 (macOS), 4.66.1 (Linux): MIT
+  - https://github.com/fonttools/fonttools/blob/main/LICENSE
+- **frozenlist** 1.8.0: Apache-2.0
+  - https://github.com/aio-libs/frozenlist/blob/master/LICENSE
+- **fsspec** 2026.7.0 (macOS), 2026.9.0 (Linux): BSD-3-Clause
+  - https://github.com/fsspec/filesystem_spec/blob/master/LICENSE
+- **geopandas** 1.2.0: BSD-3-Clause
+  - https://github.com/geopandas/geopandas/blob/main/LICENSE.txt
+- **grpcio** 1.78.0: Apache-2.0
+  - https://github.com/grpc/grpc/blob/master/LICENSE
+- **h11** 0.16.0: MIT
+  - https://github.com/python-hyper/h11/blob/master/LICENSE.txt
+- **hf-xet** 1.6.0: Apache-2.0
+  - https://github.com/huggingface/xet-core/blob/main/LICENSE
+- **httpcore** 1.0.9: BSD-3-Clause
+  - https://github.com/encode/httpcore/blob/master/LICENSE.md
+- **httpx** 0.28.1: BSD-3-Clause
+  - https://github.com/encode/httpx/blob/master/LICENSE.md
+- **huggingface-hub** 1.30.0 (macOS), 1.33.0 (Linux): Apache-2.0
+  - https://github.com/huggingface/huggingface_hub/blob/main/LICENSE
+- **hydra-core** 1.3.7: MIT
+  - https://github.com/hydra-ecosystem/hydra/blob/main/LICENSE
+- **idna** 3.19 (macOS), 3.20 (Linux): BSD-3-Clause
+  - https://github.com/kjd/idna/blob/master/LICENSE.md
+- **imageio** 2.37.4 (macOS), 2.38.0 (Linux): BSD-2-Clause
+  - https://github.com/imageio/imageio/blob/master/LICENSE
+- **jinja2** 3.1.6: BSD-3-Clause
+  - https://github.com/pallets/jinja/blob/main/LICENSE.txt
+- **jiter** 0.16.0 (macOS), 0.17.0 (Linux): MIT
+  - https://github.com/pydantic/jiter/blob/main/LICENSE
+- **jsonargparse** 4.52.0: MIT
+  - https://github.com/mauvilsa/jsonargparse/blob/main/LICENSE.rst
+- **jsonnet** 0.22.0: Apache-2.0
+  - https://github.com/google/jsonnet/blob/master/LICENSE
+- **kiwisolver** 1.5.1: BSD-3-Clause
+  - https://github.com/nucleic/kiwi/blob/main/LICENSE
+- **kornia** 0.8.3: Apache-2.0
+  - https://github.com/kornia/kornia/blob/main/LICENSE
+- **kornia-rs** 0.2.0: Apache-2.0
+  - https://github.com/kornia/kornia-rs/blob/main/LICENSE
+- **lazy-loader** 0.5 (macOS), 0.6 (Linux): BSD-3-Clause
+  - https://github.com/scientific-python/lazy-loader/blob/main/LICENSE.md
+- **lightly** 1.5.26: MIT
+  - https://github.com/lightly-ai/lightly/blob/master/LICENSE.txt
+- **lightly-utils** 0.0.2: MIT
+  - https://github.com/lightly-ai/lightly/blob/master/LICENSE.txt
+- **lightning** 2.6.6: Apache-2.0
+  - https://github.com/Lightning-AI/pytorch-lightning/blob/master/LICENSE
+- **lightning-utilities** 0.15.3: Apache-2.0
+  - https://github.com/Lightning-AI/utilities/blob/main/LICENSE
+- **markdown-it-py** 4.2.0: MIT
+  - https://github.com/executablebooks/markdown-it-py/blob/master/LICENSE
+- **markupsafe** 3.0.3: BSD-3-Clause
+  - https://github.com/pallets/markupsafe/blob/main/LICENSE.txt
+- **matplotlib** 3.11.1 (macOS), 3.11.2 (Linux): Matplotlib License (based on PSF-2.0)
+  - https://github.com/matplotlib/matplotlib/blob/main/LICENSE/LICENSE
+- **mdurl** 0.1.2: MIT
+  - https://github.com/executablebooks/mdurl/blob/master/LICENSE
+- **mpmath** 1.3.0: BSD-3-Clause
+  - https://github.com/mpmath/mpmath/blob/master/LICENSE
+- **msal** 1.38.0 (macOS), 1.39.0 (Linux): MIT
+  - https://github.com/AzureAD/microsoft-authentication-library-for-python/blob/dev/LICENSE
+- **msal-extensions** 1.3.1: MIT
+  - https://github.com/AzureAD/microsoft-authentication-extensions-for-python/blob/main/LICENSE
+- **multidict** 6.7.1 (macOS), 6.9.1 (Linux): Apache-2.0
+  - https://github.com/aio-libs/multidict/blob/master/LICENSE
+- **networkx** 3.6.1 (macOS), 3.7 (Linux): BSD-3-Clause
+  - https://github.com/networkx/networkx/blob/main/LICENSE.txt
+- **numpy** 2.4.3: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
+  - https://github.com/numpy/numpy/blob/main/LICENSE.txt
+- **nvidia-ml-py** 13.610.43 (macOS), 13.615.71 (Linux): BSD-3-Clause
+  - https://pypi.org/project/nvidia-ml-py/ (the license text is the header of pynvml.py)
+- **nxmndr** 0.2.0: MIT
+  - https://github.com/microsoft/nxmndr/blob/main/LICENSE
+- **omegaconf** 2.3.1: BSD-3-Clause
+  - https://github.com/hydra-ecosystem/omegaconf/blob/main/LICENSE
+- **onnxruntime** 1.24.4: MIT
+  - https://github.com/microsoft/onnxruntime/blob/main/LICENSE
+- **openai** 2.29.0: Apache-2.0
+  - https://github.com/openai/openai-python/blob/main/LICENSE
+- **opencv-python** 5.0.0.93: Apache-2.0
+  - https://github.com/opencv/opencv/blob/5.x/LICENSE
+  - https://github.com/opencv/opencv-python/blob/4.x/LICENSE-3RD-PARTY.txt
+- **packaging** 26.3: Apache-2.0 OR BSD-2-Clause
+  - https://github.com/pypa/packaging/blob/main/LICENSE
+- **pandas** 3.0.6: BSD-3-Clause
+  - https://github.com/pandas-dev/pandas/blob/main/LICENSE
+- **pillow** 12.1.1: MIT-CMU
+  - https://github.com/python-pillow/Pillow/blob/main/LICENSE
+- **polars** 1.44.1 (macOS), 1.44.2 (Linux): MIT
+  - https://github.com/pola-rs/polars/blob/main/LICENSE
+- **polars-runtime-32** 1.44.1 (macOS), 1.44.2 (Linux): MIT
+  - https://github.com/pola-rs/polars/blob/main/LICENSE
+- **propcache** 0.5.2 (macOS), 0.5.4 (Linux): Apache-2.0
+  - https://github.com/aio-libs/propcache/blob/master/LICENSE
+- **protobuf** 6.33.6: BSD-3-Clause
+  - https://github.com/protocolbuffers/protobuf/blob/main/LICENSE
+- **psutil** 7.2.2: BSD-3-Clause
+  - https://github.com/giampaolo/psutil/blob/master/LICENSE
+- **pycocotools** 2.0.11: BSD-2-Clause-Views
+  - https://github.com/ppwwyyxx/cocoapi/blob/master/license.txt
+- **pycparser** 3.0: BSD-3-Clause
+  - https://github.com/eliben/pycparser/blob/main/LICENSE
+- **pydantic** 2.13.5: MIT
+  - https://github.com/pydantic/pydantic/blob/main/LICENSE
+- **pydantic-core** 2.46.5: MIT
+  - https://github.com/pydantic/pydantic/blob/main/LICENSE
+- **pygments** 2.21.0: BSD-2-Clause
+  - https://github.com/pygments/pygments/blob/master/LICENSE
+- **pyjwt** 2.13.0 (macOS), 2.15.1 (Linux): MIT
+  - https://github.com/jpadilla/pyjwt/blob/master/LICENSE
+- **pyogrio** 0.13.0: MIT
+  - https://github.com/geopandas/pyogrio/blob/main/LICENSE
+- **pyparsing** 3.3.2 (macOS), 3.3.3 (Linux): MIT
+  - https://github.com/pyparsing/pyparsing/blob/master/LICENSE
+- **pyproj** 3.8.0: MIT
+  - https://github.com/pyproj4/pyproj/blob/main/LICENSE
+- **python-dateutil** 2.9.0.post0: Apache-2.0 AND BSD-3-Clause
+  - https://github.com/dateutil/dateutil/blob/master/LICENSE
+- **pytorch-lightning** 2.6.6: Apache-2.0
+  - https://github.com/Lightning-AI/pytorch-lightning/blob/master/LICENSE
+- **pyyaml** 6.0.3: MIT
+  - https://github.com/yaml/pyyaml/blob/main/LICENSE
+- **rasterio** 1.5.1: BSD-3-Clause
+  - https://github.com/rasterio/rasterio/blob/main/LICENSE.txt
+- **regex** 2026.9.3 (macOS), 2026.9.29 (Linux): Apache-2.0 AND CNRI-Python
+  - https://github.com/mrabarnett/mrab-regex/blob/hg/LICENSE.txt
+- **requests** 2.34.2: Apache-2.0
+  - https://github.com/psf/requests/blob/main/LICENSE
+- **rich** 15.0.0: MIT
+  - https://github.com/Textualize/rich/blob/main/LICENSE
+- **safetensors** 0.8.0: Apache-2.0
+  - https://github.com/safetensors/safetensors/blob/main/LICENSE
+- **scikit-image** 0.26.0: BSD-3-Clause
+  - https://github.com/scikit-image/scikit-image/blob/main/LICENSE.txt
+- **scipy** 1.18.1: BSD-3-Clause
+  - https://github.com/scipy/scipy/blob/main/LICENSE.txt
+- **segmentation-models-pytorch** 0.5.0: MIT
+  - https://github.com/qubvel-org/segmentation_models.pytorch/blob/main/LICENSE
+- **setuptools** 81.0.0: MIT
+  - https://github.com/pypa/setuptools/blob/main/LICENSE
+- **shapely** 2.1.2: BSD-3-Clause
+  - https://github.com/shapely/shapely/blob/main/LICENSE.txt
+- **shellingham** 1.5.4: ISC
+  - https://github.com/sarugaku/shellingham/blob/master/LICENSE
+- **six** 1.17.0: MIT
+  - https://github.com/benjaminp/six/blob/main/LICENSE
+- **sniffio** 1.3.1: MIT OR Apache-2.0
+  - https://github.com/python-trio/sniffio/blob/master/LICENSE
+- **sympy** 1.14.0: BSD-3-Clause
+  - https://github.com/sympy/sympy/blob/master/LICENSE
+- **tifffile** 2026.8.23 (macOS), 2026.9.20 (Linux): BSD-3-Clause
+  - https://github.com/cgohlke/tifffile/blob/master/LICENSE
+- **timm** 1.0.30: Apache-2.0
+  - https://github.com/huggingface/pytorch-image-models/blob/main/LICENSE
+- **tokenizers** 0.22.2: Apache-2.0
+  - https://github.com/huggingface/tokenizers/blob/main/LICENSE
+- **torch** 2.11.0 (macOS), 2.11.0+cpu (Linux): BSD-3-Clause
+  - https://github.com/pytorch/pytorch/blob/main/LICENSE
+- **torchgeo** 0.10.1: MIT
+  - https://github.com/torchgeo/torchgeo/blob/main/LICENSE
+- **torchmetrics** 1.9.0: Apache-2.0
+  - https://github.com/Lightning-AI/torchmetrics/blob/master/LICENSE
+- **torchvision** 0.26.0 (macOS), 0.26.0+cpu (Linux): BSD-3-Clause
+  - https://github.com/pytorch/vision/blob/main/LICENSE
+- **tqdm** 4.70.0 (macOS), 4.70.1 (Linux): MPL-2.0 AND MIT
+  - https://github.com/tqdm/tqdm/blob/master/LICENCE
+- **transformers** 5.3.0: Apache-2.0
+  - https://github.com/huggingface/transformers/blob/main/LICENSE
+- **typer** 0.27.2: MIT
+  - https://github.com/fastapi/typer/blob/master/LICENSE
+- **typeshed-client** 2.13.0: MIT
+  - https://github.com/JelleZijlstra/typeshed_client/blob/master/LICENSE
+- **typing-extensions** 4.16.0: PSF-2.0
+  - https://github.com/python/typing_extensions/blob/main/LICENSE
+- **typing-inspection** 0.4.4: MIT
+  - https://github.com/pydantic/typing-inspection/blob/main/LICENSE
+- **ultralytics** 8.4.142: AGPL-3.0-only
+  - https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+- **ultralytics-platform** 0.1.21 (macOS), 0.1.72 (Linux): AGPL-3.0-only
+  - https://github.com/ultralytics/sdk/blob/main/LICENSE
+- **ultralytics-thop** 2.1.6 (macOS), 2.2.1 (Linux): AGPL-3.0-only
+  - https://github.com/ultralytics/thop/blob/main/LICENSE
+- **urllib3** 2.7.0 (macOS), 2.8.0 (Linux): MIT
+  - https://github.com/urllib3/urllib3/blob/main/LICENSE.txt
+- **yarl** 1.24.5 (macOS), 1.25.1 (Linux): Apache-2.0
+  - https://github.com/aio-libs/yarl/blob/master/LICENSE
+
+## Bundled components
+
+Some packages bundle native libraries, fonts and vendored code under their own licenses, whose texts ship in the same dist-info directory: for example OpenBLAS and the GCC runtime in scipy, GEOS in shapely, PROJ in pyproj, fonts, FreeType and Qhull in matplotlib, the latex2sympy parser (MIT) in sympy, vendored Apache-2.0, MIT and PSF code in pandas, and single files under BSD-2-Clause and MIT in scikit-image. opencv-python bundles FFmpeg, which its LICENSE-3RD-PARTY.txt gives as LGPL: in the Linux wheel (manylinux_2_28 x86_64) the FFmpeg libraries report LGPL version 2.1 or later, next to Qt 5 (LGPL); in the macOS wheel they report GPL version 3 or later (configured with `--enable-gpl` and `--enable-version3`) and link the x264 and x265 encoders, which, with libpostproc, that file does not list.
+
+In the macOS worker environment eight packages have no license file in their dist-info directory: aenum and onnxruntime keep it in their package directory (`aenum/LICENSE`; `onnxruntime/LICENSE` and `onnxruntime/ThirdPartyNotices.txt`); antlr4-python3-runtime, flatbuffers, lightly-utils, nvidia-ml-py, pycocotools and tokenizers state their license only in the metadata or in source file headers, and the links above lead to the full text.
+
+## Notes
+
+- **ultralytics**, **ultralytics-platform** and **ultralytics-thop** are AGPL-3.0. They are imported only when a local YOLO model is loaded (see README.md). The License field of ultralytics and ultralytics-thop says `AGPL-3.0`, which this file writes as `AGPL-3.0-only`, while their classifiers say "AGPLv3 or later".
+- The plugin runs inside QGIS (GPL-2.0-or-later, https://qgis.org), which is not distributed with this repository.

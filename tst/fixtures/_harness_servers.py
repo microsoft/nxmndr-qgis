@@ -41,7 +41,7 @@ def _plugin_host_deps():
 
 
 # The per-user host-deps root holding grpcio/protobuf for QGIS's Python (read, never written): the
-# plugin's own location rule, so the harness and the plugin cannot disagree (ci-linux-smoke [6]).
+# plugin's own location rule, so the harness and the plugin cannot disagree.
 SHARED_HOST_DEPS = _plugin_host_deps().base_dir()
 
 
@@ -131,7 +131,7 @@ def start_worker_server(worker, root, *, doubles=False, faults=None, gated=False
         argv += ["--faults", path]
     log_path = os.path.join(root, "server.log")
     # NXMNDR_CACHE_DIR: the server's registry and default artifact directory stay in the test
-    # directory (wave2-backend-followup [5]); HOME too, for anything else that writes there.
+    # directory; HOME too, for anything else that writes there.
     env = hygiene.subprocess_env({"NXMNDR_CACHE_DIR": cache, "HOME": home})
     with open(log_path, "w") as log:
         proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log, text=True, env=env)
@@ -158,7 +158,7 @@ def qgis_cache_tag() -> str:
     if tag:
         return tag
     if sys.platform == "darwin":
-        return "cpython-312-darwin"  # QGIS 3.44 and 4.x macOS bundles ship CPython 3.12 (plan r4)
+        return "cpython-312-darwin"  # QGIS 3.44 and 4.x macOS bundles ship CPython 3.12
     return f"cpython-{sys.version_info.major}{sys.version_info.minor}-{sys.platform}"
 
 

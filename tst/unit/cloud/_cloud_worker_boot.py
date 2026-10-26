@@ -6,7 +6,7 @@
     <python> -E -s -u _cloud_worker_boot.py --worker-src <repo>/worker -- <worker args>
 
 Unlike tst/unit/runtime/_runtime_worker_boot.py it registers no fake helpers, so the
-handlers the worker discovers in nxmndr_worker/handlers/ (chunk 5's cloud_image_edit
+handlers the worker discovers in nxmndr_worker/handlers/ (cloud_image_edit
 among them) are the ones that answer. The stub service is a loopback listening socket
 in place of the nxmndr gRPC service, so no model stack is started.
 """

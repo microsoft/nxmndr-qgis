@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""In-QGIS probe for the tiled pipeline (chunk 3). Standard library only at import.
+"""In-QGIS probe for the tiled pipeline. Standard library only at import.
 
 Staged by test_pipeline_qgis_app.py as the ``__init__.py`` of a copy of the plugin's
 ``src/`` (package ``nxmndr_pipeline_probe``) and run inside the QGIS application by
-chunk 7's ``import_firewall`` scenario: the ``import`` phase imports this module,
+the harness's ``import_firewall`` scenario: the ``import`` phase imports this module,
 the ``tiled_run`` phase calls ``run()``, and the scenario then records which
 forbidden modules are loaded (``contracts.host.runtime_tiled_forbidden``). The
 staged copy replaces only the plugin's own ``src/__init__.py`` (with this probe);
@@ -172,7 +172,7 @@ class _Recorder:
         self.on_event = on_event
         self.layers = []
         self.attach_error = None
-        self.provisional = {}  # output path -> layer shown while the job ran (decision 51)
+        self.provisional = {}  # output path -> layer shown while the job ran
         contracts = _mod("contracts")
         self.guard = contracts.JobEventGuard(runner.manifest.job_id)
         self.accepted = 0
@@ -205,8 +205,8 @@ class _Recorder:
 
 def _show_progressively(holder, facts, window):
     """``(on_event, hold)``: ``on_event`` does on the main thread what the inference view does with the first
-    output_progress (decision 51): it adds the layer while the job runs and notes what a fresh GDAL handle
-    reads from the file then. ``hold``, the runner's job-thread ``emit``, pauses the job (and so the stream)
+    output_progress: it adds the layer while the job runs and notes what a fresh GDAL handle reads from
+    the file then. ``hold``, the runner's job-thread ``emit``, pauses the job (and so the stream)
     after it published that event until ``on_event`` is done: a loopback job outruns the main thread."""
 
     released = threading.Event()
@@ -339,7 +339,7 @@ def case_streaming(job):
 
     layers_before = len(QgsProject.instance().mapLayers())
     # remote, one tile at a time so delivery order is observable; the result layer is shown from the
-    # first output_progress on, as the inference view does (decision 51)
+    # first output_progress on, as the inference view does
     req = _request(job, desc, tiling, provider=remote, model_path=model, job_id="remote0001")
     holder, progressive = {}, {}
     show, hold = _show_progressively(holder, progressive, (0, 0, code[:16, :16]))
@@ -374,7 +374,7 @@ def case_streaming(job):
     out["cancel"]["output_dir_files"] = sorted(os.listdir(req.output_dir)) if os.path.isdir(req.output_dir) else []
     out["layers_added_by_cancel"] = len(QgsProject.instance().mapLayers()) - layers_before
 
-    # local: chunk 2's supervisor starts the isolated worker; same pipeline, its endpoint
+    # local: the worker supervisor starts the isolated worker; same pipeline, its endpoint
     settings = runtime.RuntimeSettings(worker_python=job["worker_python"], worker_source_dir=job["worker_source_dir"],
                                        model_cache_dir=os.path.join(job["work_dir"], "models"), max_cores=1)
     from qgis.PyQt.QtCore import QCoreApplication  # noqa: F401  (Qt transport needs the app)
@@ -417,7 +417,7 @@ def case_streaming(job):
 
 
 def case_capture(job):
-    """Rendered input: capture georeferencing (plan item 20) and the display path within one pixel."""
+    """Rendered input: capture georeferencing from the map output size and the display path within one pixel."""
 
     import numpy as np
     from osgeo import gdal, osr
@@ -448,8 +448,8 @@ def case_capture(job):
     layer = QgsRasterLayer(path, "probe_rgb")
     layer.setRenderer(QgsMultiBandColorRenderer(layer.dataProvider(), 1, 2, 3))
 
-    # A canvas with its default frame (the plan item 20 case): the widget grab is
-    # larger than the map output size.
+    # A canvas with its default frame: the widget grab is larger than the map
+    # output size, which the capture must not use.
     canvas = QgsMapCanvas()
     canvas.setPreviewJobsEnabled(False)
     canvas.setParallelRenderingEnabled(False)
@@ -495,7 +495,7 @@ def case_capture(job):
     out["viewport"], _ = compare(cap)
     extent = ms.visibleExtent()
     out["expected_pixel_size"] = [extent.width() / ms.outputSize().width(), extent.height() / ms.outputSize().height()]
-    # the pre-rebuild georeferencing: extent divided by the widget grab size
+    # the georeferencing an earlier version used: extent divided by the widget grab size
     out["grab_pixel_size"] = [extent.width() / out["grab_size"][0], extent.height() / out["grab_size"][1]]
 
     ok, method = canvas_mod.capture_canvas_image(canvas, os.path.join(job["work_dir"], "legacy_api.png"))
@@ -659,7 +659,7 @@ def case_builder(job):
     job_mixin = _mod("widgets.inference_job")
     orchestrator = _mod("inference.orchestrator")
     registry = _mod("provider_registry")
-    # The builder takes ProviderConfig from the provider registry (chunk 5's provider_config).
+    # The builder takes ProviderConfig from the provider registry (ProviderRegistry.provider_config).
     registry.set_provider_registry(registry.ProviderRegistry([
         registry.ProviderRecord(id="remote-a", label="A", is_remote=True, endpoint="127.0.0.1:65000"),
     ]))
@@ -775,7 +775,7 @@ def case_builder(job):
 
 
 def case_controller(job):
-    """Chunk 6's InferenceController runs chunk 3's JobRunner: start_job(manifest, runner), real server."""
+    """InferenceController runs a JobRunner: start_job(manifest, runner), real server."""
 
     from qgis.PyQt.QtCore import QThread
     from qgis.core import QgsApplication, QgsProject

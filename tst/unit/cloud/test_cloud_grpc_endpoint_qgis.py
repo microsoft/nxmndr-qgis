@@ -3,12 +3,12 @@
 
 """Remote inference provider endpoints: ``sanitize_grpc_endpoint`` and how settings store them.
 
-CONTRACTS.md decision 44: a bare ``host:port`` is plaintext and ``https://`` is the only
-way to TLS, so the normalizer never adds a scheme; cloud HTTP endpoints keep
-``sanitize_host`` and its ``https://`` default. Decision 46: endpoints an earlier build
-saved lose an ``https://`` or ``http://`` prefix once, and are plaintext as that build
-dialed them. Needs QGIS's Python (``qgis.core``); skipped in the dev venv. QSettings are
-redirected to a temporary directory.
+A bare ``host:port`` is plaintext and ``https://`` is the only way to TLS, so the
+normalizer never adds a scheme; cloud HTTP endpoints keep ``sanitize_host`` and its
+``https://`` default. Endpoints an earlier build saved lose an ``https://`` or
+``http://`` prefix once, and are plaintext as that build dialed them. Needs QGIS's
+Python (``qgis.core``); skipped in the dev venv. QSettings are redirected to a
+temporary directory.
 
     cd tst/unit/cloud && arch -arm64 /Applications/QGIS.app/Contents/MacOS/python -B \\
         -m unittest test_cloud_grpc_endpoint_qgis
@@ -113,7 +113,7 @@ class RemoteProviderSettingsTest(unittest.TestCase):
         return self.mod.PluginSettings(credential_vault=support.fake_auth_vault())
 
     def earlier_build_profile(self, values):
-        """Settings as a build before decision 44 left them: no schema marker."""
+        """Settings as an earlier build left them: no schema marker."""
 
         self.raw.remove("plugins/nxmndr")
         for key, value in values.items():
@@ -127,7 +127,7 @@ class RemoteProviderSettingsTest(unittest.TestCase):
                          [{"name": "GPU box", "url": "gpu.example.org:50051"}])
 
     def test_an_earlier_builds_http_and_https_prefixes_are_dropped_once(self):
-        # Decision 46: an earlier build saved a typed host:port as https://host:port and dialed it in plaintext.
+        # An earlier build saved a typed host:port as https://host:port and dialed it in plaintext.
         self.earlier_build_profile({self.mod.INFERENCE_KEY_REMOTE_PROVIDERS: json.dumps([
             {"name": "old", "url": "https://gpu.example.org:50051", "model_cache_dir": "/cache"},
             {"name": "old http", "url": "http://gpu.example.org:5000"},
@@ -138,7 +138,7 @@ class RemoteProviderSettingsTest(unittest.TestCase):
                     {"name": "old http", "url": "gpu.example.org:5000"},
                     {"name": "with path", "url": "https://gpu.example.org:50051/v1"}]  # refused form: as stored
         self.assertEqual(json.loads(self.stored(self.mod.INFERENCE_KEY_REMOTE_PROVIDERS)), migrated)
-        # decision 49: the stored server cache directory is read as absent
+        # the stored server cache directory (a removed field) is read as absent
         self.assertEqual(settings.remote_inference_providers(),
                          [{k: v for k, v in entry.items() if k != "model_cache_dir"} for entry in migrated])
         self.assertEqual(int(self.stored(self.mod.INFERENCE_KEY_REMOTE_PROVIDERS_SCHEMA)), 2)
@@ -197,7 +197,7 @@ class RemoteProviderSettingsTest(unittest.TestCase):
         self.assertEqual(settings.remote_inference_providers(), [])
 
     def test_a_stored_server_cache_directory_is_ignored_and_dropped_on_save(self):
-        # Decision 49: the removed "Optional server cache directory" field; no code sent it to a server.
+        # The removed "Optional server cache directory" field; no code sent it to a server.
         self.store(self.mod.INFERENCE_KEY_REMOTE_PROVIDERS, json.dumps(
             [{"name": "GPU box", "url": "gpu.example.org:50051", "model_cache_dir": "/var/cache/nxmndr"}]))
         settings = self.load()

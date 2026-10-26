@@ -17,7 +17,7 @@ import os
 import re
 import sys
 
-# Maintenance areas by key (the keys are the rebuild's chunk numbers; see OWNERSHIP.md rule 2).
+# Maintenance areas by key (test helpers select rows by key; see OWNERSHIP.md rule 2).
 AREAS = {"0": "contracts", "2": "runtime", "3": "pipeline", "4": "selector", "5": "cloud",
          "6": "qt-ui", "7": "harness", "8": "release"}
 OWNERS = tuple(AREAS)

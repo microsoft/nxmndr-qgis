@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Case-study scenarios for chunk 7's headless driver: the paper's three workflows inside QGIS.app.
+"""Case-study scenarios for the headless driver: the paper's three workflows inside QGIS.app.
 
 Loaded through the driver's ``scenario_modules`` hook. Ported from the offscreen case-study
 driver ``nxmndr-qgis/dev/pyqgis_case_study.py`` (QGIS mechanics: offscreen 1024 canvas, capture
@@ -210,7 +210,7 @@ def selector_payload(pkg, settings, path, model_class):
 
 
 class JobRecorder:
-    """Main-thread slot for JobRunner.job_event with the contract's guard (and optionally chunk 6's board)."""
+    """Main-thread slot for JobRunner.job_event with the contract's guard (and optionally a TileStateBoard)."""
 
     def __init__(self, pkg, runner, on_event=None, board=False):
         contracts = _mod(pkg, "contracts")
@@ -679,7 +679,7 @@ def yolo_request(pkg, canvas, layer, checkpoint, provider_id):
 
 def scenario_case_study_failures(h, params):
     """Tile error, delayed tile, cancellation before the first response, worker crash and restart,
-    then successful runs (plan chunk 7 case-study acceptance)."""
+    then successful runs."""
 
     import signal
 
@@ -897,7 +897,7 @@ def view_step(h, pkg, ui, *, layer, typed, pick, path, arguments=None, chip=None
     if view is None:
         raise RuntimeError(f"no inference view after selecting {pick}")
     out["selection"] = view.model_info.get("model_selection")
-    note = getattr(view, "chip_size_note", None)  # absent before decision 50: the run shows what that gives
+    note = getattr(view, "chip_size_note", None)  # absent without the chip-size lock: the run shows what that gives
     out["chip_lock"] = {"value": view.chip_spin.value(), "read_only": view.chip_spin.isReadOnly(),
                         "note": note.text() if note is not None and not note.isHidden() else ""}
     view._populate_layer_combo()
@@ -948,7 +948,7 @@ def view_step(h, pkg, ui, *, layer, typed, pick, path, arguments=None, chip=None
 
 
 def scenario_case_study_catalog(h, params):
-    """The PyTorch model catalog on the Local tab (CONTRACTS.md decisions 48 and 50): the class list
+    """The PyTorch model catalog on the Local tab (CONTRACTS.md 2.8): the class list
     before and after the plugin's worker is ready, then a torchvision resnet18 (class vector:
     constant tiles) and a torchgeo unet (label map) typed, picked and run on that worker. Then
     through the plugin's Model Browser and inference view: a torchvision vit_b_16, whose view locks

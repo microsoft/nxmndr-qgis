@@ -14,7 +14,7 @@
 #
 # nxmndr is installed from its source checkout or a wheel, never by name from an index:
 #     python worker/install_worker_env.py --python <python3.12> --nxmndr <path>
-nxmndr[server,geo]==0.1.0
+nxmndr[server,geo]==0.2.0
 # OpenCV for Quick Labels' ECC alignment in the cloud_image_edit helper (QGIS ships no
 # OpenCV; alignment is on by default). The GUI build, not opencv-python-headless:
 # ultralytics (below) declares opencv-python, and the two distributions install the same

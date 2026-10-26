@@ -59,7 +59,7 @@ def purge_plugin_modules() -> List[str]:
     loaded through ``importlib`` (the lazy ``widgets`` exports, ``core`` and ``inference``
     submodules) and parent packages reached by ``from .a.b import c`` stay in
     ``sys.modules``, so reinstalling the plugin without restarting QGIS would run their
-    old code (wave4-chunk-8.md interface request [5]). Called last in ``unload``: live
+    old code. Called last in ``unload``: live
     objects keep their module globals, and the next load imports every module afresh.
     """
 
@@ -124,7 +124,7 @@ class ModelBrowserUI(QObject):
         logger.info("HuggingFace login flow started")
         parent_widget = parent if isinstance(parent, QWidget) else self.main_window
 
-        # Lazy: the huggingface package imports nxmndr at module scope (owner 4).
+        # Lazy: the huggingface package imports nxmndr at module scope.
         from .widgets.huggingface import HuggingFaceLoginDialog
 
         dialog = HuggingFaceLoginDialog(parent_widget)
@@ -408,10 +408,10 @@ class ModelBrowserUI(QObject):
     def worker_supervisor(self):
         """The local worker's supervisor, created on first local use (not at initGui).
 
-        Chunk 2's constructor (wave-1 request [1]). The launch spec is built per launch from
-        ``PluginSettings.runtime_settings()`` (chunk 5 request [0]), so Runtime settings
-        changed in Settings apply to the next start. Callers start it (``start()``, then
-        ``endpoint`` in state ``ready``); ``unload()`` stops it.
+        ``WorkerSupervisor`` gets a spec factory: the launch spec is built per launch from
+        ``PluginSettings.runtime_settings()``, so Runtime settings changed in Settings apply
+        to the next start. Callers start it (``start()``, then ``endpoint`` in state
+        ``ready``); ``unload()`` stops it.
         """
         if self._worker_supervisor is None:
             from qgis.core import QgsApplication
@@ -482,7 +482,7 @@ class ModelBrowserUI(QObject):
             self.main_window.removeDockWidget(self.dock_widget)
             self.dock_widget.close()
         if self._worker_supervisor is not None:
-            # Bounded: at most shutdown_s + kill_s + 5 s (chunk 2's Timeouts), then no child remains.
+            # Bounded: at most shutdown_s + kill_s + 5 s (runtime.settings.Timeouts), then no child remains.
             try:
                 self._worker_supervisor.stop()
             except Exception as exc:  # unload must continue

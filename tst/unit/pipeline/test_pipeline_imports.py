@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Pipeline modules import nothing heavy at load time (CONTRACTS.md 1.4, plan item 19).
+"""Pipeline modules import nothing heavy at load time (CONTRACTS.md 1.4).
 
 The QGIS-free pipeline modules must import with the standard library alone (no
 site-packages), and none of them may pull grpc, protobuf, nxmndr, numpy, osgeo,

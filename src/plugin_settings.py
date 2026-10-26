@@ -48,15 +48,15 @@ HUGGINGFACE_KEY_TOKEN = "huggingface/token"
 NXMNDR_KEY_LIBRARY_PATH = "nxmndr/library_path"
 INFERENCE_KEY_REMOTE_ENDPOINT = "inference/remote_endpoint"
 INFERENCE_KEY_REMOTE_PROVIDERS = "inference/remote_providers"
-# Form of the stored remote provider endpoints (CONTRACTS.md decision 46): absent or 1,
-# an earlier build's (a scheme it may have added); 2, decision 44's (a scheme only as typed).
+# Form of the stored remote provider endpoints: absent or 1, an earlier build's (a scheme
+# it may have added); 2, the current form (a scheme only as typed, never added).
 INFERENCE_KEY_REMOTE_PROVIDERS_SCHEMA = "inference/remote_providers_schema"
 REMOTE_PROVIDERS_SCHEMA = 2
 MODEL_REGISTRY_KEY = "inference/model_registry"
 AZURE_KEY_AUTH_STATE = "azure/auth_state"
 AZURE_KEY_WIDGET_ENABLED = "azure/widget_enabled"
 INFERENCE_KEY_LOCAL_CACHE_DIR = "inference/local_cache_dir"
-# Cloud provider identity, independent of the connection mode above (chunk 5).
+# Cloud provider identity, independent of the connection mode above.
 QUICK_LABELS_KEY_CLOUD_PROVIDER = "quick_labels/cloud_provider"
 QUICK_LABELS_KEY_TIMEOUT = "quick_labels/timeout_s"
 QUICK_LABELS_KEY_LAST_MODEL_OPENAI = "quick_labels/last_selected_model_openai"
@@ -118,12 +118,12 @@ _GRPC_ENDPOINT_HINT = (
 
 
 def sanitize_grpc_endpoint(value: str) -> str:
-    """Normalize a remote inference provider's gRPC endpoint (CONTRACTS.md decision 44).
+    """Normalize a remote inference provider's gRPC endpoint, keeping the form typed.
 
     Strips whitespace and trailing slashes and never adds a scheme: a bare
     ``host[:port]`` and ``http://`` or ``grpc://`` endpoints are plaintext, and
-    ``https://`` is TLS, as the wire client's ``parse_endpoint`` reads them
-    (decision 43). Returns "" for an empty value. Raises ValueError, with a message
+    ``https://`` is TLS, as the wire client's ``parse_endpoint`` reads them.
+    Returns "" for an empty value. Raises ValueError, with a message
     for the settings dialog, for another scheme, a missing host, or a path, query or
     user name. Cloud HTTP endpoints use ``sanitize_host`` instead.
     """
@@ -156,7 +156,7 @@ def _stored_grpc_endpoint(value) -> str:
 
 def _earlier_build_endpoint(value) -> str | None:
     """The bare ``host[:port]`` for an ``https://`` or ``http://`` endpoint without a path,
-    else None (CONTRACTS.md decision 46). A form the normalizer refuses is left as stored."""
+    else None. A form the normalizer refuses is left as stored."""
 
     try:
         url = sanitize_grpc_endpoint(value)
@@ -524,7 +524,7 @@ class PluginSettings:
             self._settings.remove(self._qualified_key(key, SETTINGS_PREFIX))
         self._settings.sync()
 
-    # Worker runtime (chunk 2's RuntimeSettings) --------------------------
+    # Worker runtime (RuntimeSettings) ------------------------------------
 
     def runtime_settings(self) -> RuntimeSettings:
         """Worker launch settings. The model cache directory is the Inference tab's
@@ -704,15 +704,15 @@ class PluginSettings:
     # Inference provider configuration ----------------------------------
 
     def _migrate_remote_provider_endpoints(self) -> None:
-        """Rewrite remote provider endpoints saved before decision 44 to ``host[:port]``, once
-        per profile (CONTRACTS.md decision 46).
+        """Rewrite remote provider endpoints saved by earlier builds to ``host[:port]``, once
+        per profile.
 
         Every earlier build saved a typed ``host:port`` as ``https://host:port`` and its wire
         client dialed it in plaintext, so a stored ``https://`` there is no choice of TLS.
         While the schema marker is absent or below 2, each ``https://`` or ``http://`` endpoint
         without a path (provider list and the legacy ``inference/remote_endpoint`` key) loses
         its scheme, with one log line naming the old and new value; then the marker is
-        written, so an endpoint saved afterwards keeps the scheme typed (decision 44). A
+        written, so an endpoint saved afterwards keeps the scheme typed. A
         fresh profile only gets the marker.
         """
 
@@ -757,7 +757,7 @@ class PluginSettings:
 
         A ``model_cache_dir`` stored with an entry by an earlier build (the removed "Optional
         server cache directory" field, which no code sent to a server) is ignored, and the next
-        save drops it (CONTRACTS.md decision 49).
+        save drops it.
         """
 
         raw = self._get_value(INFERENCE_KEY_REMOTE_PROVIDERS, "")

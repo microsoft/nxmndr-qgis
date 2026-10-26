@@ -1,12 +1,12 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Smoke tests for chunk 6's panels and toolbars after the Qt5/Qt6 audit.
+"""Smoke tests for the plugin's panels and toolbars after the Qt5/Qt6 audit.
 
 Runs in QGIS's own Python (test_qt_cases.py). Covers what constructs on a pristine
 QGIS: the SAM toolbar and its map tools (QgsMapMouseEvent.originalMapPoint in place of
-toMapCoordinates(event.pos())) and the Geo-SAM text prompt toolbar. The inference view itself imports chunk 3's and chunk 4's modules, which still
-need PIL and nxmndr at module scope, so it is not constructed here.
+toMapCoordinates(event.pos())) and the Geo-SAM text prompt toolbar. The inference view
+is constructed in _qt_case_view.py.
 """
 
 import unittest
@@ -93,8 +93,8 @@ class PanelsConstructTest(unittest.TestCase):
         self.assertEqual(toolbar.text_prompt.count(), 4)
 
     def test_quick_labels_panel_constructs_without_pil_cv2_rasterio_or_nxmndr(self):
-        # wave2-chunk-5 [1], wave2-chunk-6 [6], wave2-prep [3]: pristine QGIS ships no PIL or
-        # cv2 (an import would fail here), and rasterio and nxmndr must not load either.
+        # Pristine QGIS ships no PIL or cv2 (an import would fail here), and rasterio and
+        # nxmndr must not load either.
         import sys
 
         from nxmndr_qgis.plugin_settings import PluginSettings
@@ -106,7 +106,7 @@ class PanelsConstructTest(unittest.TestCase):
         widget = QuickLabelsWidget(iface=iface, settings=settings, worker_supervisor=lambda: None)
         loaded = sorted(m for m in sys.modules if m.split(".")[0] in ("PIL", "cv2", "rasterio", "nxmndr"))
         self.assertEqual(loaded, [])
-        # QT_MIGRATION rule 5 (wave2-chunk-6 [6]): the options persist through toggled(bool).
+        # QT_MIGRATION.md rule 5: the options persist through toggled(bool).
         previous = (settings.quick_labels_align_output(), settings.quick_labels_vectorize_output())
         self.addCleanup(settings.set_quick_labels_align_output, previous[0])
         self.addCleanup(settings.set_quick_labels_vectorize_output, previous[1])
@@ -117,7 +117,7 @@ class PanelsConstructTest(unittest.TestCase):
                 self.assertIs(read(), value)
 
     def test_hugging_face_login_and_model_registry_load_without_nxmndr(self):
-        # wave2-chunk-6 [5]: Settings' Hugging Face login and the Model Browser on pristine QGIS.
+        # Settings' Hugging Face login and the Model Browser on pristine QGIS.
         import sys
 
         from nxmndr_qgis import model_registry  # noqa: F401

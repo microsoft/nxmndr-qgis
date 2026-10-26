@@ -15,7 +15,7 @@ import test_runtime_process as base  # module import: unittest must not re-colle
 from _runtime_support import worker_python
 
 # The Qt binding itself, not find_spec("qgis"): on Debian QGIS 4 the qgis package is visible
-# through the image PYTHONPATH in a venv that has no PyQt6 (ci-linux-smoke interface [4]).
+# through the image PYTHONPATH in a venv that has no PyQt6.
 try:
     from qgis.PyQt.QtCore import QCoreApplication
 

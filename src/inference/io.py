@@ -6,11 +6,11 @@
 ``OutputSet`` is used by the job's background task. It owns its writers, knows
 nothing about QGIS layers or the project, and returns finished file paths as
 ``contracts.OutputRef`` values. Only the main-thread functions below change
-``QgsProject``, and they refuse to run off the main thread (plan item 4, CONTRACTS.md
-7): ``attach_job_outputs`` after a terminal result, and, while the job runs,
+``QgsProject``, and they refuse to run off the main thread (CONTRACTS.md 7):
+``attach_job_outputs`` after a terminal result, and, while the job runs,
 ``attach_provisional_output`` / ``style_provisional_layer`` for a raster output its
 ``output_progress`` events name, ``detach_provisional_outputs`` when the job is
-cancelled or fails (decision 51).
+cancelled or fails.
 
 Output rules:
 
@@ -25,14 +25,14 @@ Output rules:
   written once. Box coordinates are inclusive pixel indices (the server derives
   them from masks), so a box covers ``[x_min, x_max + 1) x [y_min, y_max + 1)``.
 - Embeddings are stored per tile (``<tile_id>.npy``) with a ``manifest.json``.
-- A tile is written to all of its outputs or to none (CONTRACTS.md decision 40):
+- A tile is written to all of its outputs or to none (CONTRACTS.md 2.7):
   when one writer fails after others took the tile, every output the tile touched
   invalidates it again, so no output keeps valid pixels, detections or embeddings
   of a tile shown as ``error``. When that invalidation fails, ``write`` raises
   ``OutputInvalidationError`` and the job must fail.
 - GeoTIFFs are written at their final path, marked partial (``NXMNDR_PARTIAL=1``)
   until ``finalize`` and flushed after every tile, so a layer can show them while the
-  job runs (decision 51); the GeoPackage and the embeddings directory are written
+  job runs; the GeoPackage and the embeddings directory are written
   under a temporary name and renamed on ``finalize``. ``abort`` deletes everything
   (cancelled and failed jobs leave no output).
 """
@@ -64,7 +64,7 @@ LABEL_VALUES_KEY = "NXMNDR_LABEL_VALUES"
 INSTANCE_COUNT_KEY = "NXMNDR_INSTANCE_COUNT"
 # The word that names an output role in its layer's name, where it differs from the role.
 LAYER_ROLE_WORDS = {"vector": "detections"}
-# The paletted renderer is used up to this many distinct values (the pre-rebuild
+# The paletted renderer is used up to this many distinct values (the previous
 # writer's cap); beyond it the layer keeps QGIS's default renderer.
 PALETTE_MAX_CLASSES = 256
 
@@ -127,7 +127,7 @@ class OutputSet:
     # ------------------------------------------------------------------ writing
 
     def write(self, tile: TileSpec, decoded: DecodedTile, valid_dest) -> None:
-        """Write one decoded tile to every output it has, or to none (CONTRACTS.md decision 40).
+        """Write one decoded tile to every output it has, or to none (CONTRACTS.md 2.7).
 
         ``valid_dest`` is the tile's input-valid mask on its dest window. Everything is
         prepared first, so a result that does not fit (``DecodeError``, ``TilingError``)
@@ -270,7 +270,7 @@ class OutputSet:
         return writer
 
     def progress(self) -> List[Tuple[OutputRef, Dict[str, Any]]]:
-        """Each raster output written so far, with its ``output_progress`` message (CONTRACTS.md decision 51).
+        """Each raster output written so far, with its ``output_progress`` message (CONTRACTS.md 2.7).
 
         The message: ``kind`` (``labels``, ``instances``, ``values`` or ``confidence``),
         ``tiles_written``, and the class values seen so far for a label map (null once there
@@ -333,7 +333,7 @@ def _require_main_thread() -> None:
 
     app = QgsApplication.instance()
     if app is not None and QThread.currentThread() is not app.thread():
-        raise RuntimeError("layers may only be attached on the main thread (plan item 4)")
+        raise RuntimeError("layers may only be attached on the main thread")
 
 
 def _layer_name(name_prefix: str, role: str) -> str:
@@ -351,10 +351,10 @@ def attach_job_outputs(
 
     Each layer is named ``<name_prefix> <role word>``: the role, or ``detections`` for the
     GeoPackage of a detection job. The inference view's prefix is ``<input layer name> <model
-    basename>`` (CONTRACTS.md decision 49). Embedding outputs have no layer. ``provisional``
-    maps an output path to the layer ``attach_provisional_output`` already put in the project
-    for it while the job ran: that layer is kept, pointed at the finished file and styled like
-    a new one (decision 51). Returns the layers in output order.
+    basename>``. Embedding outputs have no layer. ``provisional`` maps an output path to the
+    layer ``attach_provisional_output`` already put in the project for it while the job ran:
+    that layer is kept, pointed at the finished file and styled like a new one. Returns the
+    layers in output order.
     """
 
     from qgis.core import QgsProject, QgsRasterLayer, QgsVectorLayer
@@ -392,7 +392,7 @@ def attach_job_outputs(
 
 
 def attach_provisional_output(output: OutputRef, info: Dict[str, Any], *, project=None, name_prefix: str = ""):
-    """Add the raster that a running job's ``output_progress`` event names (main thread only; decision 51).
+    """Add the raster that a running job's ``output_progress`` event names (main thread only).
 
     The layer gets the name and custom properties ``attach_job_outputs`` gives the finished
     output, and the provisional renderer of ``style_provisional_layer``. Returns the layer.
@@ -428,7 +428,7 @@ def style_provisional_layer(layer, role: str, info: Dict[str, Any], seed: str) -
 
 
 def detach_provisional_outputs(layers: Dict[str, str], *, project=None) -> None:
-    """Remove a cancelled or failed job's provisional layers (main thread only; decision 51).
+    """Remove a cancelled or failed job's provisional layers (main thread only).
 
     ``layers`` maps an output path to its layer ID. The job's thread deletes the files
     (``OutputSet.abort``) before or after this runs; closing a layer may save GDAL statistics

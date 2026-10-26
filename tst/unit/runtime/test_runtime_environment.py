@@ -137,7 +137,7 @@ class LaunchTest(unittest.TestCase):
 
     def test_installed_worker_command(self):
         settings = RuntimeSettings(worker_python=sys.executable, model_cache_dir="/cache", max_cores=2)
-        # A HOME no interpreter path contains: "/h" matched /home/... and /work/harness (ci-linux-smoke [5]).
+        # A HOME no interpreter path contains: "/h" matched /home/... and /work/harness.
         home = "/nxmndr-test-home-sentinel"
         spec, env = build_launch_spec(settings, work_dir=self.work, parent_env={"HOME": home, "PYTHONPATH": "/x"},
                                       private_prefixes=())

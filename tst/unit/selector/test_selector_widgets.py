@@ -400,7 +400,7 @@ class SavedTabTest(SelectorTestCase):
 
 
 class PreparedSpecHandoffTest(SelectorTestCase):
-    """Plan bug 6: the constructed Hugging Face spec reaches ``model_spec``."""
+    """The constructed Hugging Face spec reaches ``model_spec``."""
 
     def setUp(self):
         super().setUp()

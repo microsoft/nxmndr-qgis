@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Tile plan invariants, including the center-crop placement bug (plan item 11)."""
+"""Tile plan invariants, including the center-crop placement (CONTRACTS.md 2.2, rule 5)."""
 
 import ast
 import math
@@ -52,7 +52,7 @@ class TilePlanTest(unittest.TestCase):
     def test_identity_predictor_lands_on_source_pixels(self):
         cases = [
             (70, 50, TilingSpec(32, 32, 24, 24, 24, 24)),
-            (300, 260, TilingSpec(224, 224, 32, 32, 32, 32)),  # the plan's 224/32 example
+            (300, 260, TilingSpec(224, 224, 32, 32, 32, 32)),  # a 224 chip, a 32 window
             (33, 17, TilingSpec(9, 8, 4, 3, 4, 3)),  # odd halos
             (10, 10, TilingSpec(16, 16, 16, 16, 16, 16)),  # chip larger than raster
         ]
@@ -109,8 +109,8 @@ class TilePlanTest(unittest.TestCase):
 
 class TileTransitionTest(unittest.TestCase):
     def test_table_matches_core_status_baseline(self):
-        # The frozen table is a verbatim copy of core/status.py TileStatusGuard._allowed.
-        # If chunk 3 changes that table, the contract must change through chunk 0.
+        # The contract's table is a verbatim copy of core/status.py TileStatusGuard._allowed.
+        # If core/status.py changes that table, the contract must change with it.
         path = os.path.join(SRC, "core", "status.py")
         with open(path, "r", encoding="utf-8") as handle:
             tree = ast.parse(handle.read())

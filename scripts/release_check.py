@@ -3,17 +3,25 @@
 
 """Release checks for the nxmndr QGIS plugin repository.
 
-    python scripts/release_check.py [--backend <backend checkout>/nxmndr [--ref <commit>] [--rebuild]]
+    python scripts/release_check.py [--backend <backend checkout>/nxmndr [--ref <commit>] [--rebuild]] [--fetch]
                                     [--zip <plugin zip>] [--qgis-python <QGIS's python>]
 
 Checks, each printed as PASS, FAIL, WARN or SKIP (exit status 1 on any FAIL):
 
-- ``wire-wheel``: wheels/ holds exactly one nxmndr-wire wheel; its sha256, name and
-  version equal wheels/PROVENANCE.txt; requirements-host.txt names that file.
-- ``wire-backend``: with ``--backend``, the recorded backend commit equals ``--ref``
-  (default HEAD) of that checkout; with ``--rebuild`` also, a fresh build of that
-  commit (scripts/refresh_wire_wheel.py) has the recorded sha256. The version string
-  is not compared: it does not change between backend commits.
+- ``wire-wheel``: requirements-host.txt has exactly one nxmndr-wire line, of the form
+  ``nxmndr-wire @ https://github.com/microsoft/nxmndr-qgis/releases/download/nxmndr-wire-<version>/nxmndr_wire-<version>-py3-none-any.whl#sha256=<hex>``
+  (scripts/refresh_wire_wheel.py writes it; pip checks the sha256 at install).
+- ``tracked-binaries``: no blob in the git index is binary (a NUL byte in the first
+  8 KiB), whatever the working tree holds; SKIP outside a git checkout. The nxmndr-wire
+  wheel is a release asset, not a file in the repository.
+- ``wire-backend``: with ``--backend``, ``nxmndr.__version__`` at ``--ref`` (default HEAD)
+  of that checkout is the version the nxmndr-wire line names; with ``--rebuild`` also, a
+  fresh build of that commit (scripts/refresh_wire_wheel.py) has the recorded sha256.
+- ``wire-asset``: with ``--fetch`` (network), pip downloads the url and the file has the
+  recorded sha256. The release must be readable without credentials for users to
+  install it.
+- ``third-party``: LICENSE-THIRD-PARTY.md lists exactly the pinned packages, each with a
+  license link (scripts/third_party_licenses.py).
 - ``metadata``: metadata.txt has the fields QGIS and the plugin repository need, and
   the decided version range 3.40 to 4.99.
 - ``host-manifests``: requirements.txt, requirements-host.txt and pyproject.toml name no
@@ -29,8 +37,7 @@ Checks, each printed as PASS, FAIL, WARN or SKIP (exit status 1 on any FAIL):
   constructors and of Qt's text, tooltip, title, item and tab setters, and the module string
   constants they name) announces missing function: "coming soon", "under development",
   "not implemented", "TODO", "placeholder", "unavailable", "not yet" and the like; message
-  boxes are held to the first group only (CONTRACTS.md decision 45,
-  docs/rebuild/UI_SURFACE.md). tst/unit/qt/_qt_case_surface.py applies the same patterns
+  boxes are held to the first group only (docs/rebuild/UI_SURFACE.md). tst/unit/qt/_qt_case_surface.py applies the same patterns
   to the text of the running plugin.
 - ``plugin-zip``: with ``--zip``, the archive holds one plugin package with its
   metadata.txt, the canonical model selector and the worker installer, and no caches.
@@ -55,6 +62,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import refresh_wire_wheel as wire  # noqa: E402
+import third_party_licenses  # noqa: E402
 
 QGIS_MINIMUM = "3.40"
 QGIS_MAXIMUM = "4.99"
@@ -77,7 +85,7 @@ NUMPY_SHIMS = (
     re.compile(r"numpy\.core\.(multiarray|_multiarray_umath)"),
 )
 ZIP_REQUIRED = ("metadata.txt", "__init__.py", "widgets/model_source_selector.py", "worker/install_worker_env.py")
-# ui-placeholders (CONTRACTS.md decision 45). Wording that announces missing function,
+# ui-placeholders. Wording that announces missing function,
 # checked in every string a widget shows and in message boxes.
 PLACEHOLDER_PHRASES = re.compile(
     r"coming soon|available soon|under development|not (?:yet )?implemented|work in progress"
@@ -124,66 +132,128 @@ def requirement_name(line: str) -> str:
 
 
 def check_wire_wheel(root: str, report: Report) -> dict:
-    wheels = os.path.join(root, "wheels")
-    names = sorted(n for n in os.listdir(wheels) if wire.WHEEL_GLOB.match(n)) if os.path.isdir(wheels) else []
-    if len(names) != 1:
-        report("FAIL", "wire-wheel", f"expected one nxmndr_wire-*.whl in wheels/, found {names}")
-        return {}
-    path = os.path.join(wheels, names[0])
     try:
-        recorded = wire.read_provenance(os.path.join(wheels, "PROVENANCE.txt"))
-    except OSError as exc:
-        report("FAIL", "wire-wheel", f"cannot read wheels/PROVENANCE.txt: {exc}")
+        recorded = wire.read_requirement(os.path.join(root, "requirements-host.txt"))
+    except (OSError, ValueError) as exc:
+        report("FAIL", "wire-wheel", str(exc))
         return {}
-    problems = []
-    missing = [k for k in wire.PROVENANCE_KEYS if not recorded.get(k)]
-    if missing:
-        problems.append(f"PROVENANCE.txt lacks {missing}")
-    if recorded.get("wheel") != names[0]:
-        problems.append(f"PROVENANCE.txt names {recorded.get('wheel')!r}, wheels/ holds {names[0]!r}")
-    digest = wire.sha256(path)
-    if recorded.get("sha256") != digest:
-        problems.append(f"sha256 {digest} differs from the recorded {recorded.get('sha256')}")
-    version = wire.wheel_version(path)
-    if recorded.get("version") != version or f"-{version}-" not in names[0]:
-        problems.append(f"wheel version {version} does not match the file name or PROVENANCE.txt")
-    lines = wire.requirement_lines(os.path.join(root, "requirements-host.txt"))
-    if lines != [f"wheels/{names[0]}"]:
-        problems.append(f"requirements-host.txt wheel lines {lines} do not name wheels/{names[0]}")
-    if problems:
-        report("FAIL", "wire-wheel", "; ".join(problems))
-    else:
-        report("PASS", "wire-wheel", f"{names[0]} sha256 {digest}, built from backend {recorded['backend_commit']}")
+    expected = wire.asset_url(recorded["wheel"], recorded["version"])
+    if recorded["url"] != expected:
+        report("FAIL", "wire-wheel", f"nxmndr-wire url {recorded['url']} is not the release asset url {expected}")
+        return {}
+    report("PASS", "wire-wheel", f"{recorded['wheel']} sha256 {recorded['sha256']}, release {recorded['tag']}")
     return recorded
+
+
+def tracked_binaries(root: str):
+    """Index entries under ``root`` whose staged blob has a NUL byte in its first 8 KiB, or None outside a git checkout.
+
+    The blobs come from the index (``git ls-files -s``, ``git cat-file --batch``), not the working
+    tree, so a binary that is still staged but deleted or replaced on disk is reported.
+    """
+
+    listed = subprocess.run(["git", "-C", root, "ls-files", "-s", "-z"], capture_output=True)
+    if listed.returncode != 0:
+        return None
+    entries = []
+    for line in listed.stdout.split(b"\0"):
+        if not line:
+            continue
+        info, rel = line.split(b"\t", 1)
+        mode, blob = info.split()[:2]
+        if mode in (b"120000", b"160000"):  # symbolic links and submodules have no file content
+            continue
+        entries.append((blob, rel.decode("utf-8", "surrogateescape")))
+    if not entries:
+        return []
+    batch = subprocess.run(["git", "-C", root, "cat-file", "--batch"], capture_output=True,
+                           input=b"".join(blob + b"\n" for blob, _ in entries))
+    if batch.returncode != 0:
+        return None
+    hits, out, pos = [], batch.stdout, 0
+    for blob, rel in entries:
+        end = out.index(b"\n", pos)
+        header = out[pos:end].split()
+        if header[1] == b"missing":
+            pos = end + 1
+            continue
+        size = int(header[2])
+        if b"\0" in out[end + 1:end + 1 + min(size, 8192)]:
+            hits.append(rel)
+        pos = end + 1 + size + 1
+    return sorted(set(hits))
+
+
+def check_tracked_binaries(root: str, report: Report) -> None:
+    hits = tracked_binaries(root)
+    if hits is None:
+        report("SKIP", "tracked-binaries", f"{root} is not a git checkout")
+    elif hits:
+        report("FAIL", "tracked-binaries", f"git tracks binary files: {', '.join(hits)} (release assets go to a "
+               "GitHub release, see scripts/refresh_wire_wheel.py)")
+    else:
+        report("PASS", "tracked-binaries", "git tracks no binary file")
+
+
+def check_wire_asset(recorded: dict, fetch: bool, python: str, report: Report) -> None:
+    if not fetch:
+        report("SKIP", "wire-asset", "no --fetch given; the published release asset was not downloaded")
+        return
+    if not recorded:
+        report("FAIL", "wire-asset", "no valid nxmndr-wire line to compare")
+        return
+    requirement = f"nxmndr-wire @ {recorded['url']}#sha256={recorded['sha256']}"
+    with tempfile.TemporaryDirectory(prefix="nxmndr-wire-fetch-") as out:
+        result = subprocess.run([python, "-m", "pip", "download", "--no-deps", "--only-binary=:all:",
+                                 "--disable-pip-version-check", "--dest", out, requirement],
+                                capture_output=True, text=True)
+    if result.returncode != 0:
+        detail = " ".join((result.stderr or result.stdout).strip().splitlines()[-3:])
+        report("FAIL", "wire-asset", f"pip cannot download {recorded['url']} with the recorded sha256: {detail}")
+    else:
+        report("PASS", "wire-asset", f"{recorded['url']} downloads with the recorded sha256")
 
 
 def check_wire_backend(recorded: dict, backend: str, ref: str, rebuild: bool, python: str, report: Report) -> None:
     if not backend:
-        report("SKIP", "wire-backend", "no --backend given; the recorded backend commit was not compared")
+        report("SKIP", "wire-backend", "no --backend given; the backend version was not compared")
         return
     if not recorded:
-        report("FAIL", "wire-backend", "no valid provenance to compare")
+        report("FAIL", "wire-backend", "no valid nxmndr-wire line to compare")
         return
     try:
-        commit = wire.git(backend, "rev-parse", "--verify", f"{ref}^{{commit}}")
+        top = wire.git(backend, "rev-parse", "--show-toplevel")
+        prefix = os.path.relpath(os.path.realpath(os.path.abspath(backend)), os.path.realpath(top)).replace(os.sep, "/")
+        commit = wire.git(top, "rev-parse", "--verify", f"{ref}^{{commit}}")
+        init = wire.git(top, "show", f"{commit}:{prefix}/src/nxmndr/__init__.py")
     except subprocess.CalledProcessError as exc:
-        report("FAIL", "wire-backend", f"cannot resolve {ref} in {backend}: {exc.stderr.strip()}")
+        report("FAIL", "wire-backend", f"cannot read nxmndr/__init__.py at {ref} in {backend}: {exc.stderr.strip()}")
         return
-    if commit != recorded.get("backend_commit"):
-        report("FAIL", "wire-backend", f"wheel was built from {recorded.get('backend_commit')}, backend {ref} is "
-               f"{commit}; run scripts/refresh_wire_wheel.py --backend {backend} --ref {ref}")
+    match = re.search(r'^__version__ = "([^"]+)"', init, re.M)
+    version = match.group(1) if match else "?"
+    if version != recorded["version"]:
+        report("FAIL", "wire-backend", f"requirements-host.txt names nxmndr-wire {recorded['version']}, the backend at "
+               f"{ref} ({commit}) is version {version}")
         return
     if not rebuild:
-        report("PASS", "wire-backend", f"recorded commit equals {ref} ({commit})")
+        report("PASS", "wire-backend", f"the backend at {ref} ({commit}) is version {version}")
         return
     with tempfile.TemporaryDirectory(prefix="nxmndr-wire-check-") as out:
         fresh = wire.build(backend, commit, python, out)
-    if fresh["sha256"] != recorded.get("sha256"):
-        report("FAIL", "wire-backend", f"a rebuild of {commit} gives sha256 {fresh['sha256']}, not the recorded "
-               f"{recorded.get('sha256')} (builder setuptools {fresh['builder_setuptools']}, recorded "
-               f"{recorded.get('builder_setuptools')})")
+    if fresh["sha256"] != recorded["sha256"]:
+        report("FAIL", "wire-backend", f"a build of {commit} gives sha256 {fresh['sha256']}, not the recorded "
+               f"{recorded['sha256']}: the wire sources changed under version {version}; bump the backend version")
     else:
-        report("PASS", "wire-backend", f"recorded commit equals {ref} ({commit}); a rebuild reproduces the sha256")
+        report("PASS", "wire-backend", f"the backend at {ref} ({commit}) is version {version}; a build reproduces the "
+               "recorded sha256")
+
+
+def check_third_party(root: str, report: Report) -> None:
+    problems = third_party_licenses.check(root)
+    if problems:
+        report("FAIL", "third-party", "; ".join(problems))
+    else:
+        report("PASS", "third-party", f"{third_party_licenses.FILE} lists every pinned package")
 
 
 def check_metadata(root: str, report: Report) -> None:
@@ -384,7 +454,10 @@ def main(argv=None) -> int:
     parser.add_argument("--backend", default="", help="the nxmndr project directory in the matched backend checkout")
     parser.add_argument("--ref", default="HEAD", help="matched backend commit (default HEAD of --backend)")
     parser.add_argument("--rebuild", action="store_true", help="also rebuild the wheel and compare sha256")
-    parser.add_argument("--python", default=sys.executable, help="builder for --rebuild (needs setuptools)")
+    parser.add_argument("--python", default=sys.executable,
+                        help=f"builder for --rebuild (needs setuptools {wire.BUILDER_SETUPTOOLS}) and pip for --fetch")
+    parser.add_argument("--fetch", action="store_true", help="also download the recorded release asset and compare "
+                        "sha256 (network)")
     parser.add_argument("--qgis-python", default="", help="QGIS's Python, to run the Qt audit")
     parser.add_argument("--zip", default="", help="plugin zip built by scripts/build_plugin_zip.py")
     args = parser.parse_args(argv)
@@ -392,7 +465,10 @@ def main(argv=None) -> int:
     root = os.path.abspath(args.root)
     report = Report()
     recorded = check_wire_wheel(root, report)
+    check_tracked_binaries(root, report)
     check_wire_backend(recorded, args.backend, args.ref, args.rebuild, args.python, report)
+    check_wire_asset(recorded, args.fetch, args.python, report)
+    check_third_party(root, report)
     check_metadata(root, report)
     check_host_manifests(root, report)
     check_qt_imports(root, report)

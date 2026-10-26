@@ -40,7 +40,7 @@
 # writing bytecode caches into the application bundle. Inside QGIS the driver redirects QSettings
 # to RUN_DIR/settings, points tempfile at RUN_DIR/tmp and clears the project before any scenario.
 #
-# Keychain guard (macOS; plan revision 7). For a profile whose qgis-auth.db holds no master-password
+# Keychain guard (macOS). For a profile whose qgis-auth.db holds no master-password
 # hash, QGIS 3.44 generates a random master password at startup and writes it into the user's login
 # keychain, and under the offscreen platform it then waits forever for qtkeychain's completion
 # (qgisapp.cpp:16794-16806, qgsauthmanager.cpp:3391-3471). Every fresh profile must therefore carry
@@ -146,7 +146,7 @@ QGIS would write a random master password into the login keychain and hang offsc
     else
       # Linux QGIS exits at startup when DISPLAY is unset, whatever QT_QPA_PLATFORM says ("QGIS starting
       # in non-interactive mode not supported": main.cpp:918 @final-3_44_9, :1034 @final-4_2_3). The
-      # offscreen platform plugin never opens it, so a placeholder suffices (ci-linux-smoke [0]).
+      # offscreen platform plugin never opens it, so a placeholder suffices.
       EXTRA_ENV+=("DISPLAY=:0")
     fi
     # PYQGIS_STARTUP runs right after Py_Initialize, before QGIS prepends <prefix>/share/qgis/python
@@ -155,7 +155,7 @@ QGIS would write a random master password into the login keychain and hang offsc
     QGIS_PYTHON_DIR="$(cd "$(dirname "$(readlink -f "${QGIS_BIN:-/usr/bin/qgis}")")/.." 2>/dev/null && pwd)/share/qgis/python"
     [ -d "$QGIS_PYTHON_DIR/qgis" ] && EXTRA_ENV+=("PYTHONPATH=$QGIS_PYTHON_DIR")
     # QGIS 4 starts QtWebEngine, whose Chromium zygote exits the process as root without a sandbox
-    # opt-out, before any Python runs (containers run as root; ci-linux-smoke [0]).
+    # opt-out, before any Python runs (containers run as root).
     [ "$(id -u)" = 0 ] && EXTRA_ENV+=("QTWEBENGINE_DISABLE_SANDBOX=1")
     mkdir -p "$RUN_DIR/xdg_runtime" && chmod 700 "$RUN_DIR/xdg_runtime"
     EXTRA_ENV+=("XDG_RUNTIME_DIR=$RUN_DIR/xdg_runtime")

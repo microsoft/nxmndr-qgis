@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Runtime setup replaces the old Settings > Library pip install into QGIS (plan chunk 8).
+"""Runtime setup replaces the old Settings > Library pip install into QGIS.
 
 - Nothing under src/ runs pip, so nothing installs into QGIS's Python.
 - install_worker_env.py plans against the installed plugin's own contracts when it
@@ -31,7 +31,7 @@ PIP_INTO_PYTHON = re.compile(r"""["']-m["']\s*,\s*["']pip["']|["']pip["']\s*,\s*
 
 
 def _qt_support():
-    """chunk 6's QGIS-Python locator (tst/unit/qt/_qt_support.py, standard library only), loaded by path:
+    """The QGIS-Python locator (tst/unit/qt/_qt_support.py, standard library only), loaded by path:
     the macOS bundle's Python, or on Linux the image's python3 with QGIS's bindings path."""
 
     path = os.path.join(REPO, "tst", "unit", "qt", "_qt_support.py")

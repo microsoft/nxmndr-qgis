@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Tile coloring acceptance tests (plan chunk 6) on a live, offscreen QgsMapCanvas.
+"""Tile coloring acceptance tests on a live, offscreen QgsMapCanvas.
 
 Runs in QGIS's own Python through test_qt_cases.py. The path under test is
 fake stream -> producer tracker (CONTRACTS.md 2.7 rules, _qt_fake_stream.py) ->
@@ -9,8 +9,9 @@ InferenceController.post_event (any thread, queued to the main thread) ->
 TileStateBoard/JobEventGuard -> TileStatusPresenter -> TilingOverlay rubber bands and
 TileStatusLegend, wired as InferenceWidget wires them. The stream is scripted with
 gates, so the test inspects the overlay while the stream waits: that makes "yellow is
-visible before completion" and "an ok while another tile is still pending" (plan bug
-24) deterministic. The real gRPC stream driving this overlay is chunk 7's run.
+visible before completion" and "an ok while another tile is still pending"
+deterministic. The real gRPC stream drives this overlay in
+tst/integration/required/test_required_scenarios.py.
 """
 
 import os
@@ -179,7 +180,7 @@ class StaggeredStreamTest(OverlayTestCase):
         self.assertNotIn("ok", self.rig.painted().values())
         stream.open("submitted")
 
-        # One ok observed while other tiles are still pending (plan bug 24).
+        # One ok observed while other tiles are still pending.
         self.assertTrue(wait_until(lambda: self.rig.settled({"r0_c0": "ok"})))
         self.assertBand("r0_c0", "ok")
         self.assertBand("r0_c1", "in_flight")
@@ -420,7 +421,7 @@ class GeometryTest(OverlayTestCase):
 
 
 class CaptureBoundTest(OverlayTestCase):
-    """Decision 49 (audit row "Capture bound outline kept on the canvas while and after a job is shown")."""
+    """The capture bound outline stays on the canvas while and after a job is shown."""
 
     def bound(self):
         band = self.rig.overlay._capture_band
@@ -534,9 +535,9 @@ class LegendTest(unittest.TestCase):
 
 
 class WriteFailureOverlayTest(OverlayTestCase):
-    """A tile whose second output failed is red and invalid in every output (rebuild-wave5 review W1).
+    """A tile whose second output failed is red and invalid in every output.
 
-    The real pipeline (``run_tiled_job`` with GDAL GeoTIFF writers) on the review's scenario:
+    The real pipeline (``run_tiled_job`` with GDAL GeoTIFF writers) on this scenario:
     two 2x2 tiles whose responses carry a mask and its confidence, the confidence writer
     failing on the first tile after the prediction writer took it. Its events drive the
     controller, presenter and overlay as a job does; the controller attaches the outputs.

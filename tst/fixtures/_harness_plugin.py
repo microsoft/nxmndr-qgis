@@ -20,11 +20,11 @@ Hygiene, for every test in ``tst/``:
   fails at teardown even if the code under test swallowed the exception. Attempts outside
   any test fail the session.
 - A function imported from the backend's ``remote_test_utils`` under a test-like name is a
-  collection error (plan r2 item 23; see ``pytest_pycollect_makeitem``). The backend renamed
+  collection error (see ``pytest_pycollect_makeitem``). The backend renamed
   its helper ``start_test_server`` (872efc1); the guard stays for older checkouts.
 
-Matched worker (plan chunk 7: "Backend streaming contract tests and plugin headless tests
-must both run against the matched backend artifact/commit"). At configure time, before test
+Matched worker: the backend's streaming contract tests and the plugin's headless tests must
+both run against the same backend commit. At configure time, before test
 modules are imported, the worker environment for ``--backend-root``'s commit is resolved
 (``_harness_worker_env.resolve``): an explicit ``NXMNDR_TEST_WORKER_PYTHON`` is accepted only
 when its installed nxmndr equals that commit file by file; otherwise the cached environment
@@ -62,7 +62,7 @@ TRAP_MODULE = "remote_test_utils"
 
 
 def pytest_addoption(parser):
-    group = parser.getgroup("nxmndr-harness", "nxmndr QGIS harness (chunk 7)")
+    group = parser.getgroup("nxmndr-harness", "nxmndr QGIS harness")
     group.addoption("--qgis-bin", default=None, help="QGIS executable (default: /Applications/QGIS.app/... on macOS, qgis on PATH on Linux)")
     group.addoption(
         "--qgis-profile",
@@ -274,7 +274,7 @@ def find_strays(markers, allowed, *, rows=None, root=None):
 
 @pytest.fixture(autouse=True)
 def _no_stray_processes(request):
-    """Fail a test that leaves a process running (plan chunk 7: no stray processes after every test).
+    """Fail a test that leaves a process running: no stray processes after any test.
 
     Strays are stopped by PID; each is a child of this session or carries its temporary
     directory, so only processes this session started are ever signalled.
@@ -317,7 +317,7 @@ def run_manifest(request):
 
 
 def _qgis_driver_summary():
-    """How this session's QGIS runs started (rebuild-wave5-code-review.md W6): sync or deferred."""
+    """How this session's QGIS runs started: sync or deferred."""
 
     import _harness_qgis
 
@@ -379,7 +379,7 @@ def _from_trap_module(obj) -> bool:
 
 @pytest.hookimpl(tryfirst=True)
 def pytest_pycollect_makeitem(collector, name, obj):
-    """Refuse to collect a test-named helper of the backend's ``remote_test_utils`` (plan r2 item 23).
+    """Refuse to collect a test-named helper of the backend's ``remote_test_utils``.
 
     Backends before 872efc1 define ``test_server``, a helper that starts a real gRPC server
     on every interface, named like a test. It escapes collection in the backend only
@@ -392,8 +392,8 @@ def pytest_pycollect_makeitem(collector, name, obj):
     if callable(obj) and _from_trap_module(obj) and collector.funcnamefilter(name):
         raise collector.CollectError(
             f"{name!r} in {collector.nodeid} is {obj.__module__}.{getattr(obj, '__name__', name)}, "
-            "a backend helper named like a test (plan r2 item 23). Use the backend's start_test_server "
-            "(872efc1 and later), or import the module and alias it: "
+            "a backend helper named like a test. Use the backend's start_test_server, "
+            "or import the module and alias it: "
             "'import remote_test_utils as rtu; start_backend_server = rtu.test_server'."
         )
     return None

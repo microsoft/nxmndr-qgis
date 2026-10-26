@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Required scenarios of plan chunk 7 beyond the case study (scenario module for chunk 7's driver).
+"""Required scenarios beyond the case study (a scenario module for ``headless/pyqgis_driver.py``).
 
 Loaded through the driver's ``scenario_modules`` hook; reuses the case-study helpers
 (``tst/integration/case_study/_case_study_scenarios.py``: the production builder view, JobRunner
@@ -47,8 +47,8 @@ def _cs(params):
 def _identity_request(pkg, desc, tiling, *, model_path, provider, job_id, output_dir):
     """A job for a first-band identity model. No task: the output stays raw float32 values. With
     task 'segmentation' the backend casts a 2-D output to uint16 labels (image_utils.
-    prepare_segmentation_mask); since backend 9da35cd a value that is not a whole label in
-    [0, 65535] comes back raw with a task_warning instead of wrapping."""
+    prepare_segmentation_mask); a value that is not a whole label in [0, 65535] comes back raw
+    with a task_warning instead of wrapping."""
 
     contracts = sys.modules[f"{pkg}.contracts"]
     return contracts.JobRequest(
@@ -586,7 +586,7 @@ def scenario_overlay_grpc(h, params):
     presenter.bind(controller)
     h._keep.extend([controller, overlay, legend, presenter])
     # The probed (outer) edges lie on the input grid's outline, the capture bound, which the overlay
-    # draws under the tiles during a job (CONTRACTS.md decision 49): the expected colours are
+    # draws under the tiles during a job: the expected colours are
     # composited on the bound over the black canvas.
     bound = overlay._capture_band.strokeColor()
     edge_background = composite((bound.red(), bound.green(), bound.blue(), bound.alpha()))

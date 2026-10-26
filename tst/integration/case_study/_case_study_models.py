@@ -5,7 +5,7 @@
 
 ``wrap`` (in the export Python, which has ``onnx``): the seeded ExampleModel export takes NCHW
 ``[1, 3, 32, 32]``; the rebuilt server hands a model the chip exactly as the host sends it,
-``[H, W, C]`` (backend wave3-adapters: preprocessing belongs in the model). Two nodes are
+``[H, W, C]`` (preprocessing belongs in the model, CONTRACTS.md 2.4). Two nodes are
 prepended, Transpose (HWC -> CHW) and Reshape to ``[1, 3, 32, 32]``; the ExampleModel graph and
 weights are unchanged.
 

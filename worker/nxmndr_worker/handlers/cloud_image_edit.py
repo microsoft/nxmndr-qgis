@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Quick Labels cloud helpers (plan chunk 5): image edit and cloud model listing.
+"""Quick Labels cloud helpers: image edit and cloud model listing.
 
 Registered keys:
 

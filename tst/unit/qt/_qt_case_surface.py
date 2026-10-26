@@ -1,10 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The plugin's reachable surface equals docs/rebuild/UI_SURFACE.md (CONTRACTS.md decision 45).
+"""The plugin's reachable surface equals docs/rebuild/UI_SURFACE.md.
 
-Runs in QGIS's own Python (test_qt_cases.py). SurfaceGateTest builds the plugin with a
-minimal QgisInterface and opens every surface it can open offline: the Model Browser, the
+UI_SURFACE.md is the table of every entry point and the tests that prove it. Runs in
+QGIS's own Python (test_qt_cases.py). SurfaceGateTest builds the plugin with a minimal
+QgisInterface and opens every surface it can open offline: the Model Browser, the
 inference view of a local ONNX model chosen on its Local tab (with the SAM Prompts toolbar
 that view adds), Quick Labels and Settings. It checks that the Models menu actions and the
 docks equal the table's kept rows, that every located row matches the screen (kept
@@ -231,7 +232,7 @@ def _text_of(obj):
 
 
 class SurfaceGateTest(unittest.TestCase):
-    """docs/rebuild/UI_SURFACE.md against the running plugin (CONTRACTS.md decision 45)."""
+    """docs/rebuild/UI_SURFACE.md against the running plugin."""
 
     @classmethod
     def setUpClass(cls):
@@ -716,7 +717,7 @@ class ViewLinkTest(unittest.TestCase):
 
 
 class ChipSizeLockTest(unittest.TestCase):
-    """The inference view's chip size follows the class picked on the Local tab (CONTRACTS.md decision 50):
+    """The inference view's chip size follows the class picked on the Local tab:
     a catalog class that takes one chip size only sets it and locks the spin box with a note, and the
     job runs that size; another class (Back, then that class) opens the view unlocked."""
 

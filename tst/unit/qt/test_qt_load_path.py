@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The plugin-load path imports nothing forbidden (plan item 19, CONTRACTS.md 1.4).
+"""The plugin-load path imports nothing forbidden (CONTRACTS.md 1.4).
 
 Runs ``_qt_load_probe.py`` in QGIS's own Python (``arch -arm64
 /Applications/QGIS.app/Contents/MacOS/python`` on macOS): the staged plugin package
@@ -72,7 +72,7 @@ def test_load_path_imports_nothing_forbidden(python, tmp_path):
     assert "Models" in result["phases"]["initGui"]["menus"]
     assert result["phases"]["initGui"]["menu_actions"] == ["Browse models", "Quick Labels", "Settings..."]  # no Debug mode
     assert "Models" not in result["phases"]["unload"]["menus"]
-    # Settings opens without the worker runtime (plan chunk 6 Done).
+    # Settings opens without the worker runtime.
     assert result["phases"]["settings"]["dialogs"] == ["PluginSettingsDialog"]
     assert not result["grpc_loaded_after_phases"]
     # The shared host-deps directory, when installed, is appended after the host's entries.

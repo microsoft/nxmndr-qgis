@@ -129,7 +129,7 @@ class JobEventGuardTest(unittest.TestCase):
 
 
 class OutputProgressEventTest(unittest.TestCase):
-    """output_progress (CONTRACTS.md 2.7, decision 51): one raster output and a JSON message."""
+    """output_progress (CONTRACTS.md 2.7): one raster output and a JSON message."""
 
     def event(self, message, role="prediction"):
         return JobEvent(job_id="j", seq=3, kind="output_progress", message=json.dumps(message),

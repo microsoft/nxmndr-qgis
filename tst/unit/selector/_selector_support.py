@@ -1,17 +1,17 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared helpers for the selector tests (chunk 4). Standard library only at import.
+"""Shared helpers for the selector tests. Standard library only at import.
 
 Registers the plugin's ``src/`` as package ``nxmndr_qgis`` without running
 ``src/__init__.py`` (it builds the whole UI), and ``nxmndr_qgis.widgets`` without
-running ``src/widgets/__init__.py`` (owner 6: it imports Quick Labels, whose PIL and
-cv2 imports fail in a pristine QGIS until their owners make them lazy). The chunk-4
-modules then resolve their relative imports exactly as inside QGIS.
+running ``src/widgets/__init__.py``, so a test loads only the widget modules it
+imports. The selector modules then resolve their relative imports exactly as inside
+QGIS.
 
 Qt tests need ``qgis.PyQt`` and run under QGIS's Python (offscreen). The widgets import
 ``qgis_logging``, whose ``core`` package imports ``nxmndr.session_protocol`` at load
-(chunk 3, CONTRACTS.md 1.4), so they also need the nxmndr-wire wheel in the host-deps
+(CONTRACTS.md 1.4), so they also need the nxmndr-wire wheel in the host-deps
 directory (``NXMNDR_HOST_DEPS_DIR``). ``tst/integration/selector`` sets both up. Set
 ``NXMNDR_SELECTOR_REQUIRE_QT=1`` to turn those skips into failures.
 """
@@ -43,7 +43,7 @@ _register(PKG, SRC)
 _register(f"{PKG}.widgets", os.path.join(SRC, "widgets"))
 
 # The Qt binding, not find_spec("qgis"): a venv can see the qgis package through a Debian image's
-# PYTHONPATH without PyQt (ci-linux-smoke interface [4]).
+# PYTHONPATH without PyQt.
 try:
     import qgis.PyQt.QtCore  # noqa: F401
 
@@ -56,8 +56,8 @@ if IN_QGIS_PYTHON:
 
     host_deps.activate()
 
-# Every chunk-4 module (OWNERSHIP.md rows with owner 4).
-CHUNK4_MODULES = (
+# Every selector module (OWNERSHIP.md rows with key 4, the selector area).
+SELECTOR_MODULES = (
     "nxmndr_qgis.model_selection",
     "nxmndr_qgis.model_registry",
     "nxmndr_qgis.widgets.model_class_selector",
@@ -75,18 +75,18 @@ CHUNK4_MODULES = (
 )
 
 
-def chunk4_files():
-    """The ``src/`` files OWNERSHIP.md assigns to chunk 4."""
+def selector_files():
+    """The ``src/`` files OWNERSHIP.md assigns to the selector area (key 4)."""
 
     import re
 
     with open(os.path.join(REPO_ROOT, "docs", "rebuild", "OWNERSHIP.md"), encoding="utf-8") as fh:
         rows = re.findall(r"^\| `(src/[^`]+\.py)` \| 4 \|", fh.read(), re.M)
-    assert rows, "no chunk-4 rows found in OWNERSHIP.md"
+    assert rows, "no selector-area (key 4) rows found in OWNERSHIP.md"
     return set(rows)
 
 
-# Chunk-4 modules that import no Qt (testable in any Python).
+# Selector modules that import no Qt (testable in any Python).
 PURE_MODULES = (
     "nxmndr_qgis.model_selection",
     "nxmndr_qgis.model_registry",

@@ -54,7 +54,7 @@ OUTPUT_METADATA_KEYS = (
 )
 JOB_EVENT_KINDS = ("started", "progress", "tile_state", "output_progress", "result", "error", "cancelled")
 TERMINAL_JOB_EVENT_KINDS = frozenset({"result", "error", "cancelled"})
-# output_progress (CONTRACTS.md 2.7, decision 51): the raster output a written tile went to,
+# output_progress (CONTRACTS.md 2.7): the raster output a written tile went to,
 # keyed by the output's role; ``message`` is a JSON object whose ``kind`` follows the role.
 OUTPUT_PROGRESS_KINDS = {"prediction": ("labels", "values"), "instances": ("instances",), "confidence": ("confidence",)}
 # Bound on ``label_values`` in an output_progress message, so the event stays small; the
@@ -455,7 +455,7 @@ class JobEvent:
 
 
 def _check_output_progress(outputs: Tuple[OutputRef, ...], message: str, where: str) -> None:
-    """One raster OutputRef and a JSON message ``{"kind", "tiles_written", ...}`` (decision 51)."""
+    """One raster OutputRef and a JSON message ``{"kind", "tiles_written", ...}`` (CONTRACTS.md 2.7)."""
 
     if len(outputs) != 1 or outputs[0].role not in OUTPUT_PROGRESS_KINDS:
         raise ContractError(f"{where}: output_progress carries one prediction, instances or confidence output")

@@ -9,9 +9,9 @@ behind each entry. Nothing here imports the packages it names.
 
 from __future__ import annotations
 
-# Exactly what the QGIS interpreter gains, pinned per lane. Only the macOS arm64
-# QGIS 3.44.9 lane is verified; other lanes use the same pins until chunk 7
-# records wheel availability for their Python.
+# Exactly what the QGIS interpreter gains, the same pins on every lane. Verified on
+# macOS arm64 QGIS 3.44.9 and on the two Linux lanes of CONTRACTS.md 1.3; QGIS 3.40
+# and Windows are unverified.
 HOST_REQUIREMENTS = (
     ("grpcio", "1.78.0"),
     ("protobuf", "6.33.6"),
@@ -29,7 +29,7 @@ HOST_REQUIREMENT_FLOORS = (
     ("protobuf", ">=6.31.1,<7"),
 )
 # The nxmndr modules the host may import (lazily). Everything else in nxmndr is
-# worker-only. nxmndr.tensor_bundle is the PIL-free home chunk 1 creates for
+# worker-only. nxmndr.tensor_bundle is the PIL-free home of
 # pack_tensor_bundle / unpack_tensor_bundle. The Hugging Face Hub search helpers and
 # the model-file constants joined the nxmndr-wire wheel at backend c104653.
 HOST_WIRE_MODULES = (
@@ -52,7 +52,7 @@ LOAD_PATH_ALLOWED_THIRD_PARTY = ("qgis", "numpy", "osgeo", "requests", "urllib3"
 # Never imported on the plugin-load path. grpc/protobuf/nxmndr are imported lazily
 # at first inference use so a missing host runtime cannot block plugin load.
 # PIL/cv2/skimage/rasterio may only be imported lazily behind an availability
-# guard (feature degrades) until their owners move or replace them.
+# guard (the feature degrades without them).
 LOAD_PATH_FORBIDDEN = (
     "grpc",
     "google.protobuf",
@@ -79,7 +79,7 @@ HOST_FORBIDDEN = (
     "nxmndr.inference.image_utils",
 )
 
-# Asserted absent from sys.modules after a complete tiled run (plan chunk 7).
+# Asserted absent from sys.modules after a complete tiled run.
 FORBIDDEN_AFTER_TILED_RUN = HOST_FORBIDDEN + ("rasterio", "PIL", "cv2")
 
 # Runtime firewall (CONTRACTS.md 1.4). "PyQt5" and "PyQt6" in LOAD_PATH_FORBIDDEN are

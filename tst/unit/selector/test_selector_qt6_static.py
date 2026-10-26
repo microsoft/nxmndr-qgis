@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Static Qt6 audit of the chunk-4 files (plan chunk 4 owns the Qt migration in its files).
+"""Static Qt6 audit of the selector files (the ``src/`` files OWNERSHIP.md assigns to key 4).
 
 PyQt6 (QGIS 4) has no unscoped enum members (``Qt.AlignLeft``) and no ``exec_()``.
 The scoped forms (``Qt.AlignmentFlag.AlignLeft``, ``exec()``) also work in PyQt5
@@ -15,7 +15,7 @@ import unittest
 
 import _selector_support as support
 
-# Qt classes whose enum members the chunk-4 widgets use.
+# Qt classes whose enum members the selector widgets use.
 QT_ENUM_OWNERS = {
     "Qt", "QSizePolicy", "QComboBox", "QMessageBox", "QScrollArea", "QFrame", "QEvent", "QPainter",
     "QDialog", "QDialogButtonBox", "QAbstractItemView", "QHeaderView", "QLineEdit", "QProgressBar",
@@ -45,7 +45,7 @@ def _violations(path):
 class Qt6StaticTest(unittest.TestCase):
     def test_no_unscoped_enums_or_exec_underscore(self):
         report = {}
-        for rel in sorted(support.chunk4_files()):
+        for rel in sorted(support.selector_files()):
             found = _violations(os.path.join(support.REPO_ROOT, rel))
             if found:
                 report[rel] = found

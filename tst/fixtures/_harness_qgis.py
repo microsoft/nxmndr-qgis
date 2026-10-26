@@ -11,18 +11,18 @@ PYQGIS_STARTUP. The driver records facts in ``RUN_DIR/result.json``; tests asser
 
 Profiles: every run gets a fresh profile ``RUN_DIR/profiles/profiles/harness`` (``profile=ISOLATED``,
 the default). ``write_isolated_profile`` writes the keychain lines into its QGIS3.ini and QGIS4.ini
-before QGIS first starts (plan revisions 7 and 8: without them QGIS 3.44 stores a random master
-password in the login keychain and hangs offscreen). A scenario that needs the authentication system sets the
-known test master password itself (``pyqgis_driver.scenario_auth_master_password``). The user's
+before QGIS first starts (without them QGIS 3.44 stores a random master password in the login
+keychain and hangs offscreen). A scenario that needs the authentication system sets the known test
+master password itself (``pyqgis_driver.scenario_auth_master_password``). The user's
 existing ``blank`` profile remains a documented fallback (``profile="blank"``).
 
-Start mode (rebuild-wave5-code-review.md W6; pyqgis_driver module docstring): ``driver_mode``
-``sync`` runs the scenarios inside the startup script (QGIS 3), ``deferred`` from QGIS's event
-loop after its startup (QGIS 4, whose startup crashes when a layer is added earlier), ``auto``
-(default, or ``NXMNDR_TEST_QGIS_DRIVER_MODE`` / ``--qgis-driver-mode``) picks deferred for
-QGIS 4 and later. A deferred run starts QGIS with ``--noplugins``: in sync mode QGIS never
-reaches its plugin loading, so a deferred run loads no plugin either. ``RUN_MODES`` keeps each
-run's requested and recorded mode for the session manifest.
+Start mode (pyqgis_driver module docstring): ``driver_mode`` ``sync`` runs the scenarios inside the
+startup script (QGIS 3), ``deferred`` from QGIS's event loop after its startup (QGIS 4, whose
+startup crashes when a layer is added earlier), ``auto`` (default, or
+``NXMNDR_TEST_QGIS_DRIVER_MODE`` / ``--qgis-driver-mode``) picks deferred for QGIS 4 and later. A
+deferred run starts QGIS with ``--noplugins``: in sync mode QGIS never reaches its plugin loading,
+so a deferred run loads no plugin either. ``RUN_MODES`` keeps each run's requested and recorded
+mode for the session manifest.
 """
 
 from __future__ import annotations
@@ -52,17 +52,17 @@ MACOS_QGIS = "/Applications/QGIS.app/Contents/MacOS/QGIS"
 PLUGIN_PACKAGE = "nxmndr_qgis"
 ISOLATED = "isolated"  # profile sentinel: a fresh profile inside the run directory
 ISOLATED_PROFILE_NAME = "harness"
-# QGIS 3.44 reads these at startup and at the first setMasterPassword (plan revision 7).
+# QGIS 3.44 reads these at startup and at the first setMasterPassword.
 KEYCHAIN_LINES = hygiene.KEYCHAIN_LINES
 # QSettings folder of a profile: organization domain on macOS, organization name elsewhere
-# (Linux QGIS/ verified on 3.44.15 and 4.2.3, ci-linux-smoke facts [4], [9]).
+# (Linux QGIS/ verified on 3.44.15 and 4.2.3).
 PROFILE_INI_DIRS = ("qgis.org", "QGIS")
 # The settings file inside it is <QgsApplication::QGIS_APPLICATION_NAME>.ini: QGIS3 on 3.x, QGIS4 on
-# 4.x (@final-4_2_3; verified on Linux, ci-linux-smoke interface [1]). Both are written.
+# 4.x (@final-4_2_3; verified on Linux). Both are written.
 PROFILE_INI_APPS = ("QGIS3", "QGIS4")
-# The NumPy each lane's QGIS build ships (rebuild-wave5-code-review.md W6): the declared expectation by
-# QGIS major version, and the exact version measured on each verified lane (HARNESS.md section 2: QGIS
-# 3.44.9 on macOS and 3.44.15 in qgis/qgis ltr-noble ship 1.26.4; QGIS 4.2.3 in 4.2.3-trixie ships 2.2.4).
+# The NumPy each lane's QGIS build ships: the declared expectation by QGIS major version, and the
+# exact version measured on each verified lane (HARNESS.md section 2: QGIS 3.44.9 on macOS and
+# 3.44.15 in qgis/qgis ltr-noble ship 1.26.4; QGIS 4.2.3 in 4.2.3-trixie ships 2.2.4).
 HOST_NUMPY_BY_QGIS_MAJOR = {3: "1.", 4: "2."}
 HOST_NUMPY_MEASURED = {(3, 44, 9): "1.26.4", (3, 44, 15): "1.26.4", (4, 2, 3): "2.2.4"}
 DRIVER_MODES = ("auto", "sync", "deferred")
@@ -236,9 +236,9 @@ def stage_plugin(plugins_dir: str, package: str = PLUGIN_PACKAGE, src: str | Non
     """Copy the plugin source into ``plugins_dir/package`` the way an installed plugin looks.
 
     A copy, not a symlink, so QGIS never writes into the worktree. The root ``metadata.txt``
-    is added when the package has none (chunk 8 moves it into the package). The source is
-    ``src``, else ``NXMNDR_TEST_PLUGIN_SRC`` (another plugin tree: a candidate patch, an
-    unpacked release), else this repository's ``src/``.
+    is added when the package has none (the release zip, ``scripts/build_plugin_zip.py``, adds it
+    the same way). The source is ``src``, else ``NXMNDR_TEST_PLUGIN_SRC`` (another plugin tree: a
+    candidate patch, an unpacked release), else this repository's ``src/``.
     """
 
     src = src or os.environ.get("NXMNDR_TEST_PLUGIN_SRC") or SRC
@@ -254,8 +254,8 @@ def build_plugin_zip(zip_path: str, package: str = PLUGIN_PACKAGE, src: str | No
     """The packaged plugin: ``<package>/`` with the plugin sources and ``metadata.txt`` at its root.
 
     The layout QGIS's plugin installer expects (a zip whose single top-level folder is the plugin
-    package). Bytecode caches are left out. Chunk 8 owns the release packaging; this is the
-    harness's own build of the same tree for the install test.
+    package). Bytecode caches are left out. ``scripts/build_plugin_zip.py`` builds the release
+    archive; this is the harness's own build of the same tree for the install test.
     """
 
     import zipfile
@@ -368,7 +368,7 @@ def run_qgis(
     ``profile=ISOLATED`` (default) creates a fresh profile in ``run_dir``; any other name uses
     that existing profile under ``profiles_path`` (QGIS's own location when None), e.g. the
     ``blank`` fallback. ``scenario_modules``: files whose ``SCENARIOS`` dict the driver adds
-    to its own before running (the extension hook for feature chunks). ``driver``: another
+    to its own before running (the extension hook for feature tests). ``driver``: another
     PYQGIS_STARTUP script (HARNESS_DRIVER); prefer ``scenario_modules``. ``artifacts_dir``:
     where scenarios save snapshots worth keeping (default ``run_dir/artifacts``).
     ``before_launch(profile_dir)``: called after the profile exists and before QGIS starts.

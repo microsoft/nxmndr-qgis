@@ -4,15 +4,19 @@
 """Release check: simulate a user install from scratch, then drive it in headless QGIS (macOS).
 
     python tst/release/_release_install_sim.py --scratch <new dir> --backend <backend checkout>/nxmndr \\
-        [--ref <commit>] [--base-python <CPython 3.12>] [--worker-python <existing worker env python>]
+        [--ref <commit>] [--base-python <CPython 3.12>] [--worker-python <existing worker env python>] \\
+        [--wire-python <builder with the recorded setuptools>]
 
 Steps, all inside ``--scratch`` except reading this checkout, the backend commit and QGIS.app:
 
 1. build the plugin zip (scripts/build_plugin_zip.py);
 2. create an isolated QGIS profile whose QGIS3.ini carries the keychain lines, QGIS's
    own network switched off and the plugin enabled, and unpack the zip into it;
-3. install the host packages and the nxmndr-wire wheel with scripts/install_host_deps.py
-   (QGIS's own Python) into a scratch NXMNDR_HOST_DEPS_DIR;
+3. build the nxmndr-wire wheel from the backend commit (scripts/refresh_wire_wheel.py,
+   ``--wire-python`` as the builder, requirements-host.txt unchanged) and install the host
+   packages and that wheel with scripts/install_host_deps.py ``--wire-wheel`` (QGIS's own
+   Python) into a scratch NXMNDR_HOST_DEPS_DIR; the installer refuses the wheel unless its
+   sha256 is the recorded one, so this step also checks that the release asset reproduces;
 4. create the worker environment from the lock with the installed plugin's
    worker/install_worker_env.py and a ``git archive`` of the backend commit (skipped when
    ``--worker-python`` names an existing one);
@@ -50,7 +54,7 @@ QGIS_BIN = os.path.join(QGIS_APP, "Contents", "MacOS", "QGIS")
 QGIS_PYTHON = os.path.join(QGIS_APP, "Contents", "MacOS", "python")
 PROFILE = "release"
 PROFILE_LINES = (
-    # Keychain guard (plan revision 7; [auth] is the key QGIS 3.44.9 reads for the helper).
+    # Keychain guard ([auth] is the key QGIS 3.44.9 reads for the helper).
     "[authentication]", "generate-random-password-for-keychain=false", "use_password_helper=false", "",
     "[auth]", "use_password_helper=false", "",
     # QGIS's own startup network use off (news feed, version check, plugin repository check).
@@ -119,6 +123,8 @@ def main(argv=None) -> int:
     parser.add_argument("--base-python", default=sys.executable, help="CPython 3.12 for the worker environment")
     parser.add_argument("--export-python", default=sys.executable, help="a Python with torch and onnx for the model")
     parser.add_argument("--worker-python", default="", help="reuse this worker environment instead of building one")
+    parser.add_argument("--wire-python", default=sys.executable,
+                        help="builder of the nxmndr-wire wheel (needs the setuptools refresh_wire_wheel.py pins)")
     parser.add_argument("--timeout", type=int, default=600, help="seconds per QGIS start (bound only)")
     args = parser.parse_args(argv)
 
@@ -153,9 +159,14 @@ def main(argv=None) -> int:
         zf.extractall(plugins)
     plugin_dir = os.path.join(plugins, "nxmndr_qgis")
 
-    # 3. host packages and the wire wheel, with QGIS's own Python
+    # 3. the wire wheel from the backend commit, then the host packages with QGIS's own Python
+    sys.path.insert(0, os.path.join(REPO, "scripts"))
+    import refresh_wire_wheel
+
+    wire = refresh_wire_wheel.build(args.backend, args.ref, args.wire_python, os.path.join(scratch, "wire"))
+    summary["wire_wheel"] = {"sha256": wire["sha256"], "builder_setuptools": wire["builder_setuptools"]}
     host_deps = os.path.join(scratch, "host-deps", "cpython-312-darwin")
-    run(arm64([QGIS_PYTHON, "-B", os.path.join(REPO, "scripts", "install_host_deps.py")]),
+    run(arm64([QGIS_PYTHON, "-B", os.path.join(REPO, "scripts", "install_host_deps.py"), "--wire-wheel", wire["path"]]),
         os.path.join(logs, "install_host_deps.log"), env=dict(env, NXMNDR_HOST_DEPS_DIR=host_deps), timeout=900)
 
     # 4. worker environment from the lock, through the installed plugin's installer

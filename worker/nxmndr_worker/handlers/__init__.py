@@ -16,8 +16,8 @@ Registry keys are the JobRequest operation (``model_catalog``,
 ``processing_helper:<options["helper"]>``.
 
 Modules in this package are discovered at worker start: each module that defines
-``register(registry)`` is imported and called. Owners add their module here
-(for example chunk 5's ``cloud*.py``); a module that fails to import is logged
+``register(registry)`` is imported and called. New handlers add their module here
+(for example ``cloud_image_edit.py``); a module that fails to import is logged
 and skipped, so one missing optional dependency cannot stop the worker.
 """
 

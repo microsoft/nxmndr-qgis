@@ -3,7 +3,7 @@
 
 """Run cloud helper jobs on the worker without blocking QGIS (standard library only).
 
-The worker supervisor (``runtime.WorkerSupervisor``, chunk 2) belongs to the plugin; this
+The worker supervisor (``runtime.WorkerSupervisor``) belongs to the plugin; this
 runner gets it from a provider callable and never stops it. ``submit`` starts the worker
 when it is idle, waits for ``ready`` by polling on the supervisor's scheduler (Qt timers
 in QGIS), then sends the job. Every run ends with exactly one terminal

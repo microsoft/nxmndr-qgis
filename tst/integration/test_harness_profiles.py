@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Isolated QGIS profiles: fresh per run, never touching the login keychain (plan revision 7).
+"""Isolated QGIS profiles: fresh per run, never touching the login keychain.
 
 For a profile whose ``qgis-auth.db`` has no master-password hash, QGIS 3.44 writes a random
 master password into the login keychain at startup and, under the offscreen platform, then

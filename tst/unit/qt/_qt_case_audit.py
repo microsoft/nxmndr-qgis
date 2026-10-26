@@ -1,11 +1,11 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Qt5/Qt6 static audit of every file chunk 6 owns (plan chunk 6 Done: no direct PyQt import).
+"""Qt5/Qt6 static audit of the plugin's Qt UI files: no direct PyQt import, no Qt5-only construct.
 
 Runs in QGIS's own Python (test_qt_cases.py), because the audit resolves names against
-the installed bindings. The owned-file list is read from docs/rebuild/OWNERSHIP.md, so
-a new chunk-6 file is audited as soon as its row exists.
+the installed bindings. The file list is the docs/rebuild/OWNERSHIP.md rows with key 6
+(area qt-ui), so a new file of that area is audited as soon as its row exists.
 """
 
 import os
@@ -34,7 +34,9 @@ class OwnedFilesAuditTest(unittest.TestCase):
         files = owned_files()
         self.assertIn("src/ui.py", files)
         self.assertIn("src/widgets/tiling.py", files)
-        self.assertGreaterEqual(len(files), 14)  # 18 until rebuild/ui-readiness deleted 4 (UI_SURFACE.md)
+        # 18 before the segmentation panel's 3 files and src/debug_state.py were deleted
+        # (UI_SURFACE.md).
+        self.assertGreaterEqual(len(files), 14)
 
     def test_owned_files_have_no_qt5_only_constructs(self):
         report = {}

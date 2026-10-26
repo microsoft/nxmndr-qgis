@@ -3,10 +3,11 @@
 
 """Scripted fake tile stream and producer-side state tracker (test support, standard library only).
 
-Stands in for chunk 3's client -> state tracker until the real gRPC path drives the overlay
-(chunk 7). ``FakeTileStream`` implements the runner protocol of
-``InferenceController.start_job``: ``start(emit)`` returns at once and a thread plays a
-script of submissions and responses; ``cancel()`` cancels like a user would.
+Stands in for the pipeline's client -> state tracker (the real gRPC path drives the overlay
+in tst/integration/required/test_required_scenarios.py). ``FakeTileStream`` implements
+the runner protocol of ``InferenceController.start_job``: ``start(emit)`` returns at once
+and a thread plays a script of submissions and responses; ``cancel()`` cancels like a user
+would.
 ``ProducerTracker`` applies the producer rules of CONTRACTS.md 2.7: pending at start,
 ``in_flight`` when submission starts, ``ok`` only after a response is decoded, validated
 and written, ``error`` for an error response or a failed decode, ``cancelled`` for every

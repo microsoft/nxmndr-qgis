@@ -3,7 +3,7 @@
 
 """Runtime settings: which Python runs the worker and how it is started (standard library only).
 
-This is the interface the Settings dialog's Runtime section (chunk 5) binds to.
+This is the interface the Settings dialog's Runtime section binds to.
 Values are plain data; ``load``/``save`` take the settings accessors so this
 module never imports qgis. Keys live under the plugin's existing prefix
 ``plugins/nxmndr``.
