@@ -23,8 +23,8 @@ pip checks that sha256 when scripts/install_host_deps.py installs the line. This
    bytes) and ``SOURCE_DATE_EPOCH`` fixed at 1980-01-01, the earliest zip date, then
    rewrites the zip entries with fixed permissions (0644; RECORD 0664, as the wheel
    writer stamps it) and a Unix creator, which setuptools otherwise takes from the
-   file system (umask, Python version, Windows); so the bytes depend only on the wire
-   sources and not on the machine or the commit that holds them;
+   file system (umask, Python version); so the bytes do not depend on those or on the
+   commit that holds the sources. Windows (CRLF METADATA) and zlib-ng builds still differ;
 3. writes the wheel to ``--out`` (default build/wire/) and, unless ``--no-write``, the
    url and sha256 line of requirements-host.txt, then prints the gh command that
    publishes the release.

@@ -122,7 +122,7 @@ QGIS would write a random master password into the login keychain and hang offsc
     if [ "$DISPLAY_MODE" = "xvfb" ]; then
       # Our own Xvfb rather than xvfb-run: xvfb-run signals its server at exit without waiting for it,
       # so the server outlived the run and the stray-process check stopped it after 38 tests
-      # (qgis-headless run 36401732142, ltr-noble). -displayfd picks a free display without -a's race.
+      # (ltr-noble image). -displayfd picks a free display without -a's race.
       command -v Xvfb >/dev/null || die "HARNESS_DISPLAY=xvfb but Xvfb is not installed"
       rm -f "$RUN_DIR/xvfb.display"
       Xvfb -displayfd 3 -screen 0 1280x1024x24 -nolisten tcp 3>"$RUN_DIR/xvfb.display" >"$RUN_DIR/xvfb.log" 2>&1 &

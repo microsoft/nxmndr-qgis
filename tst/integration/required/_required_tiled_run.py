@@ -63,8 +63,8 @@ def run(h, *, package, plugin, params):
         # This runs inside PYQGIS_STARTUP, i.e. inside QgisApp's constructor (loadPythonSupport,
         # qgisapp.cpp:1654 @final-4_2_3). On QGIS 4.2.3 the application project's layersAdded reaches
         # QgisApp::showMapCanvas (connected at :1163), which calls mWelcomeScreen->hideScene() (:14924)
-        # before the welcome screen exists (created at :2079): SIGSEGV in addMapLayer (qgis-headless
-        # run 36405313096, faulthandler stack). QGIS 3.44's showMapCanvas does not touch it (:14494
+        # before the welcome screen exists (created at :2079): SIGSEGV in addMapLayer (seen in a
+        # faulthandler stack). QGIS 3.44's showMapCanvas does not touch it (:14494
         # @final-3_44_9). On QGIS 4 the same attach code therefore runs against a standalone project;
         # after startup (a running QGIS) the application project is safe.
         project = QgsProject.instance() if Qgis.versionInt() < 40000 else QgsProject()

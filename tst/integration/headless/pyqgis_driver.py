@@ -547,7 +547,7 @@ def scenario_canvas(h, params):
 
 def _enum_int(value) -> int:
     """A Qt enum value as an int: PyQt5 enums are ints, PyQt6 enums are Python enums (``.value``);
-    int() of a PyQt6 QNetworkReply.NetworkError raised TypeError on QGIS 4.2.3 (run 36401732142)."""
+    int() of a PyQt6 QNetworkReply.NetworkError raised TypeError on QGIS 4.2.3."""
 
     return int(getattr(value, "value", value))
 
@@ -960,7 +960,7 @@ def main():
         job = json.load(fh)
     _state["job"] = job
     _state["run_dir"] = job["run_dir"]
-    # A native crash (QGIS 4.2.3 died on signal 11 in run 36401732142's tiled firewall run) leaves no
+    # A native crash (QGIS 4.2.3 once died on signal 11 in the tiled firewall run) leaves no
     # result.json and no Python traceback; faulthandler writes every thread's Python stack to
     # RUN_DIR/faulthandler.log first, then chains to QGIS's own crash handler.
     import faulthandler
