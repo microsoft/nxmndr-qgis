@@ -114,8 +114,8 @@ KEYCHAIN_REQUIRED = (
 # built from QgsNewsFeedParser.keyForFeed) stops it; app/news-feed/items/<feed>/disabled and
 # core/NewsFeed/<feed>/disabled do not. The version check (qgis/checkVersion, default true in
 # a fresh profile) is off too.
-# Two more, for QGIS's own startup once a deferred driver start lets it finish (qgis-headless
-# runs 36433346678 to 36438228993): QGIS 4.2.3 fetches https://feed.qgis.org/ unless its
+# Two more, for QGIS's own startup once a deferred driver start lets it finish, seen on the
+# Linux CI images: QGIS 4.2.3 fetches https://feed.qgis.org/ unless its
 # settings-tree entry app/news-feed/items/<feed>/disabled is true (the 3.44 key above is not read there), and
 # both Linux images download Open Sans from https://github.com/google/fonts unless fonts/downloadMissingFonts
 # (QgsSettingsTree, default true) is false. They belong in the profile itself: QGIS 4.2.3 did not read them

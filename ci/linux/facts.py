@@ -96,8 +96,8 @@ def os_release():
 
 
 # Strings in the QGIS libraries around these needles: which settings keys can switch off QGIS's own
-# startup network use once a deferred driver start lets that startup run (qgis-headless run
-# 36433346678: https://github.com on both images, https://feed.qgis.org on QGIS 4.2.3).
+# startup network use once a deferred driver start lets that startup run
+# (https://github.com on both Linux images, https://feed.qgis.org on QGIS 4.2.3).
 STRING_NEEDLES = ("feed.qgis.org", "news-feed", "newsfeed", "NewsFeed", "github.com/google/fonts",
                   "downloadMissingFonts", "/disabled")
 STRING_LIMIT = 40  # per library and needle, to keep the log readable
