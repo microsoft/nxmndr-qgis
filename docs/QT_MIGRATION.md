@@ -1,12 +1,12 @@
-# Qt5/Qt6 migration recipe for plugin owners
+# Qt5/Qt6 compatibility rules
 
-Owner: the qt-ui area (`OWNERSHIP.md`). Every `PyQt5` import is rewritten to `qgis.PyQt`. This recipe is for the remaining Qt5-only constructs. Each area applies it to the files it owns; `scripts/release_check.py` runs the repository-wide check as a merge gate.
+Owner: the qt-ui area (`OWNERSHIP.md`). Plugin code imports Qt only through `qgis.PyQt`. These rules cover the other constructs that work only in Qt5. `scripts/release_check.py` runs the repository-wide check as a release gate.
 
 ## Evidence and status
 
-- **Verified** on pristine QGIS 3.44.9 (Qt 5.15.18, PyQt 5.15.10, macOS arm64), 2026-09-27: every "both" form below resolves and has the same value as the Qt5 form; `QDialog.exec` exists; `QDialog.DialogCode.Accepted == 1`; `QgsField("a", QMetaType.Type.Int)` builds an integer field; the QGIS shim `qgis/PyQt/QtGui.py` re-exports `QAction` from `QtWidgets` when `QT_VERSION < 0x060000`, and `qgis/PyQt/QtWidgets.py` carries the matching Qt6 block (`from PyQt6.QtGui import QAction ...`), so `from qgis.PyQt.QtGui import QAction` is valid in both generations.
-- **Source for the Qt6 rules:** the QGIS wiki guide linked from the QGIS 4.0 changelog, "Plugin migration to be compatible with Qt5 and Qt6" (https://github.com/qgis/QGIS/wiki/Plugin-migration-to-be-compatible-with-Qt5-and-Qt6, read 2026-09-27): scoped enums, `QAction` moved to `QtGui`, and the metadata rule quoted in "Supported QGIS versions" below.
-- **Not verified here:** none of the checks above ran on Qt6; no QGIS 4 host exists on this machine. The harness's Qt6 lane (QGIS 4.2.3 with PyQt 6.9.0) runs `tst/unit/qt` and `tst/integration/qt` inside the full suite (`docs/HARNESS.md` section 2).
+- **Qt5:** on QGIS 3.44.9 (Qt 5.15.18, PyQt 5.15.10), every "both" form below resolves and has the same value as the Qt5 form. `from qgis.PyQt.QtGui import QAction` is valid in both generations: on Qt5 the QGIS shim `qgis/PyQt/QtGui.py` re-exports `QAction` from `QtWidgets`.
+- **Source for the Qt6 rules:** the QGIS wiki guide linked from the QGIS 4.0 changelog, "Plugin migration to be compatible with Qt5 and Qt6" (https://github.com/qgis/QGIS/wiki/Plugin-migration-to-be-compatible-with-Qt5-and-Qt6): scoped enums, `QAction` moved to `QtGui`, and the metadata rule quoted in "Supported QGIS versions" below.
+- **Qt6:** the Qt6 lane (QGIS 4.2.3, Qt 6.8.2, PyQt 6.9.0) runs `tst/unit/qt` and `tst/integration/qt` in CI, inside the full suite (`docs/HARNESS.md` section 2).
 
 ## Rules
 
@@ -45,7 +45,7 @@ Owner: the qt-ui area (`OWNERSHIP.md`). Every `PyQt5` import is rewritten to `qg
 5. **Check boxes.** `stateChanged(int)` compared with `Qt.Checked` is never true in PyQt6 (an int does not equal an enum member there). Connect `toggled(bool)` instead, or read `isChecked()`.
 6. **Mouse positions.** In a map tool use `QgsMapMouseEvent.originalMapPoint()` (map units) or `originalPixelPoint()`, not `toMapCoordinates(event.pos())`. For a plain `QMouseEvent` use `qt_compat.mouse_event_point(event)` (`position().toPoint()` in Qt6, `pos()` in Qt5).
 7. **Field types.** `QgsField(name, QVariant.Int)` becomes `QgsField(name, QMetaType.Type.Int)` (`QMetaType` from `qgis.PyQt.QtCore`); `QVariant.String` is `QMetaType.Type.QString`, `QVariant.LongLong` is `QMetaType.Type.LongLong`, `QVariant.Double` and `QVariant.Bool` are `QMetaType.Type.Double` and `QMetaType.Type.Bool`. On 3.44.9 each gives a field of the same `type()` as the `QVariant` form.
-8. **Image buffers.** Take the format as `QImage.Format.Format_RGBA8888`; read pixels with `ptr = img.constBits(); ptr.setsize(img.sizeInBytes())` and `numpy.frombuffer(ptr, numpy.uint8)`. The harness's `qimage_to_array` does this on Qt5; on Qt6 it is inferred, not run.
+8. **Image buffers.** Take the format as `QImage.Format.Format_RGBA8888`; read pixels with `ptr = img.constBits(); ptr.setsize(img.sizeInBytes())` and `numpy.frombuffer(ptr, numpy.uint8)`. The harness's `qimage_to_array` does this; it runs on the Qt5 and the Qt6 lanes.
 9. **Threads.** Only the main thread creates or changes layers, `QgsProject`, widgets and canvas items. Cross-thread results arrive through a signal connected with `Qt.ConnectionType.QueuedConnection` to a slot of a `QObject` that lives on the main thread. `qt_compat.is_main_thread()` checks it.
 10. **Deleted wrappers.** After unload a Python wrapper can outlive its C++ object. Guard late callbacks with `qt_compat.is_deleted(obj)`.
 
@@ -59,31 +59,13 @@ arch -arm64 /Applications/QGIS.app/Contents/MacOS/python -B tst/unit/qt/_qt_audi
 
 It prints `direct-binding`, `exec_`, `unscoped-enum`, `unknown-attribute` and `qvariant-type` findings per line and exits 1 when there is any. `tst/unit/qt/_qt_case_audit.py` runs it over every file `OWNERSHIP.md` lists for the qt-ui area. Rules 3, 5, 6, 8 and 9 need a reading of the code; the audit cannot decide them.
 
-## Findings of the first audit in files other areas own
-
-**Status:** every finding below is fixed. `tst/unit/qt/_qt_audit.py` exits 0 over every `src/` file with QGIS 3.44.9's bindings, and exited 0 over the 87 `src/` files of that tree with QGIS-LTR 3.40.5's bindings; `scripts/release_check.py --qgis-python <QGIS python>` runs it as the repository-wide merge gate beside the `(from|import) PyQt[56]` grep. The table records the first audit, before the fixes; its line numbers refer to that code, and `src/widgets/segmentation/` and `src/widgets/azure/azure_aifoundry_widget.py` no longer exist (`UI_SURFACE.md`).
-
-| Area | File | Findings |
-|---|---|---|
-| runtime | `src/runtime/qt.py` | 178: `loop.exec_` as a fallback after `getattr(loop, "exec", None)`; harmless, `exec` exists in PyQt5 5.15 |
-| pipeline | `src/widgets/inference_job.py` | 486 `QgsMapLayer.RasterLayer`; 797 `QgsRasterBandStats.Max`, `.Min` |
-| pipeline | `src/widgets/inference_worker.py` | 95 `QgsTask.CanCancel`; 147 `QgsMapLayer.RasterLayer`; 934 `QgsContrastEnhancement.StretchToMinimumMaximum`; 1528, 1593 `QgsVectorFileWriter.NoError`; 1481, 1713, 1714 `QVariant.String`/`Double` field types |
-| pipeline | `src/widgets/quick_labels_raster.py` | 170, 172 `QVariant.LongLong`/`Int` field types; 217 `QgsVectorFileWriter.CreateOrOverwriteFile`; 226 `QgsVectorFileWriter.NoError` |
-| pipeline | `src/widgets/segmentation/snic_segmenter.py` | 289-291 `QVariant.Int`/`Double`/`Bool` field types |
-| selector | `src/widgets/azure/azure_aifoundry_widget.py` | 355 `Qt.AlignCenter`; 610-611 `QSizePolicy`, `QComboBox` size policy; 721-728 `QMessageBox.Information`, `.ActionRole`, `.Ok`; 729 `exec_()` |
-| selector | `src/widgets/huggingface/huggingface.py` | 307 `Qt.AlignLeft`; 311 `Qt.ScrollBarAlwaysOff`; 317 `QSizePolicy` |
-| selector | `src/widgets/model_class_selector.py` | 25-26 `QSizePolicy`, `QComboBox` size policy |
-| selector | `src/widgets/previous_models_widget.py` | 39, 59, 66, 158 `QSizePolicy`; 54, 147 `Qt.AlignLeft`/`AlignCenter`; 58 `Qt.ScrollBarAlwaysOff`; 60 `QScrollArea.NoFrame` |
-| selector | `src/widgets/search_result.py` | 16 findings: `Qt.WA_StyledBackground`, `Qt.PointingHandCursor`, `Qt.WA_Hover`, `QSizePolicy`, `Qt.LeftButton`, `QEvent` types (lines 60-206) |
-| cloud | `src/widgets/azure/azure_login_dialog.py` | 149, 157 `Qt.RichText`; 159, 165 `Qt.TextBrowserInteraction`, `TextSelectableBy*`; 169 `QDialogButtonBox.Close` |
-| cloud | `src/widgets/plugin_settings_dialog.py` | 77 `QDialogButtonBox.Ok`/`Cancel`; 693, 704 `QFileDialog.ShowDirsOnly` |
-| cloud | `src/widgets/quick_labels_widget.py` | 120, 125 `Qt.Checked` (rule 5; fixed with `toggled(bool)`); 307, 319 `QgsMapLayerProxyModel.RasterLayer`/`VectorLayer`; 420 `QSizePolicy`; 439 `Qt.AlignCenter` |
+With QGIS 3.44.9's bindings, the audit exits 0 over every `src/` file. `scripts/release_check.py --qgis-python <QGIS python>` runs it over every `src/` file as a release gate, beside the `(from|import) PyQt[56]` grep.
 
 ## Supported QGIS versions (decision)
 
 `qgisMinimumVersion=3.40`, `qgisMaximumVersion=4.99`.
 
-- **Why 3.40.** It is the oldest QGIS in the harness's target matrix (QGIS 3.40.x Qt5, 3.44.x Qt5, 4.latest Qt6, macOS arm64 3.44.x). 3.22 is not kept only because the old metadata had it, and no lane tests anything older than 3.40, so nothing older is advertised. The code uses scoped QGIS enums (`Qgis.GeometryType`, `Qgis.LayerType`, `Qgis.LayerFilter`, `Qgis.MessageLevel`) and `QgsField(name, QMetaType.Type)`. All resolve on 3.44.9. The QGIS 3.40 API reference lists `Qgis.GeometryType` and `Qgis.LayerFilter`; the others were not confirmed for 3.40 (the reference page was read only in part). A 3.40 lane would be the proof, and none runs (no official QGIS 3.40 image; `HARNESS.md` section 2). With QGIS-LTR 3.40.5's own bindings (the x86_64 macOS bundle on the development machine, Python 3.9.5, Qt 5.15.2), the audit resolves every scoped name used in `src/` (`Qgis.LayerType`, `Qgis.LayerFilter`, `QgsRasterBandStats.Stats`, `QMetaType.Type` and the Qt enums), and every `src/` file compiles under its Python 3.9. That build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin, so the plugin never ran on 3.40.
+- **Why 3.40.** It is the oldest QGIS whose bindings the code was checked against (QGIS-LTR 3.40.5, below). Nothing older was checked, so nothing older is advertised. The code uses scoped QGIS enums (`Qgis.GeometryType`, `Qgis.LayerType`, `Qgis.LayerFilter`, `Qgis.MessageLevel`) and `QgsField(name, QMetaType.Type)`. All resolve on 3.44.9. With QGIS-LTR 3.40.5's own bindings (macOS x86_64, Python 3.9.5, Qt 5.15.2), the audit resolved every scoped name used in `src/`, and every `src/` file compiled under its Python 3.9. No lane runs QGIS 3.40: there is no official QGIS 3.40 image, and the QGIS-LTR 3.40.5 macOS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts (`HARNESS.md` section 2). The plugin has not run on 3.40, so the 3.40 claim is untested.
 - **Why 4.99.** The QGIS wiki guide: "If your plugin targets more than one major QGIS version (e.g. both QGIS 3 and 4), you must explicitly set `qgisMaximumVersion` in `metadata.txt`, for example: `qgisMaximumVersion=4.99`". The same guide says `supportsQt6=True` is no longer needed, so it is not added.
-- **Cost.** Users of QGIS 3.22 to 3.38 no longer see the plugin in the plugin manager. 3.40 and the 4.x releases other than 4.2.3 are the claim of this decision, not tested facts (the tested lanes: `HARNESS.md` section 2).
+- **Cost.** Users of QGIS 3.22 to 3.38, which the earlier plugin (commit 83a4d91) advertised, do not see the plugin in the plugin manager. 3.40 and the 4.x releases other than 4.2.3 are the claim of this decision, not tested facts (the tested lanes: `HARNESS.md` section 2).
 - **Where it is recorded.** Here, and in `metadata.txt`.

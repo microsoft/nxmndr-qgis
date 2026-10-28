@@ -5,11 +5,9 @@ Contracts: `docs/CONTRACTS.md`.
 ## Rules
 
 1. Every `src/**/*.py` file has exactly one row. Rows for other paths name an existing file or directory; a row for a file inside a listed directory is more specific and wins.
-2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it stays only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). A future maintainer needs only the area name. Keys and areas: `0` contracts (contracts, fixtures, the `scripts/check_*.py` checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
+2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it stays only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). Apart from that, only the area name matters. Keys and areas: `0` contracts (contracts, fixtures, the `scripts/check_*.py` checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
 3. A change in another area's file goes through that area's owner.
-4. A new `src/` file gets its row in the same commit. Check: `python scripts/check_ownership.py` (standard library only); it exits 1 on an unowned or double-owned `src/**/*.py` file, an unknown key, a key and area that disagree, or a row for a missing path.
-
-Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, cloud 12, qt-ui 14. The segmentation package (`src/widgets/segmentation/`, 4 files: the panel is not loaded), the Azure AI Foundry model-source tab (`src/widgets/azure/azure_aifoundry_widget.py`: the server cannot run its selections) and Debug mode's flag (`src/debug_state.py`) are deleted; `docs/UI_SURFACE.md` says why.
+4. A new `src/` file gets its row in the same commit. Check: `python scripts/check_ownership.py` (standard library only); it exits 1 on an unowned or double-owned `src/**/*.py` file, an unknown key, a key and area that disagree, or a row for a missing path. It also prints the number of `src/` files per area.
 
 ## Ownership table
 
@@ -22,7 +20,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/cloud/jobs.py` | 5 | cloud | `cloud_image_edit` and cloud `model_catalog` helper JobRequests |
 | `src/cloud/providers.py` | 5 | cloud | Quick Labels cloud settings snapshot; OpenAI/Azure identity independent of direct/proxy; `ProviderConfig` v1 |
 | `src/cloud/runner.py` | 5 | cloud | runs cloud helper jobs on the worker supervisor without blocking QGIS |
-| `src/contracts/__init__.py` | 0 | contracts | frozen v1 contract exports (stdlib only) |
+| `src/contracts/__init__.py` | 0 | contracts | v1 contract exports (stdlib only) |
 | `src/contracts/common.py` | 0 | contracts | contract validation helpers, `ContractError` |
 | `src/contracts/fixtures/__init__.py` | 0 | contracts | loader for the JSON contract fixtures |
 | `src/contracts/host.py` | 0 | contracts | host dependency pins and import-firewall lists |
@@ -30,28 +28,28 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/contracts/selection.py` | 0 | contracts | ModelSelection v1, ProviderConfig v1 |
 | `src/contracts/tiles.py` | 0 | contracts | TileManifest v1, tile states, stream context keys, SAM option codec |
 | `src/contracts/worker.py` | 0 | contracts | process-control NDJSON messages |
-| `src/controller.py` | 6 | qt-ui | legacy view controller (local / Hugging Face view switching) |
+| `src/controller.py` | 6 | qt-ui | view controller (local / Hugging Face view switching); no module imports it |
 | `src/core/__init__.py` | 3 | pipeline | core package exports (QGIS-free inference helpers) |
-| `src/core/adapters.py` | 3 | pipeline | QGIS layer to raster source; becomes the `RasterSourceAdapter` |
+| `src/core/adapters.py` | 3 | pipeline | `RasterSourceAdapter` and `GdalRasterAdapter`: read one tile's chip from the job's input raster |
 | `src/core/decode.py` | 3 | pipeline | decode StreamPredict responses into chip-grid arrays (all result families; host NumPy only) |
 | `src/core/logging.py` | 3 | pipeline | QGIS-free logger helper used by core |
-| `src/core/protocol.py` | 3 | pipeline | re-export of `nxmndr.session_protocol` and `RasterSource`; must leave the load path |
-| `src/core/status.py` | 3 | pipeline | tile-state producer guard; extend with job/session identity |
+| `src/core/protocol.py` | 3 | pipeline | lazy re-export of `nxmndr.session_protocol` names and an unused `RasterSource`; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
+| `src/core/status.py` | 3 | pipeline | producer-side tile state for one job and its session (`TileStateTracker`): validated transitions, job events in order |
 | `src/core/tiling.py` | 3 | pipeline | windowed tile iterator and assembler (bounded, incremental, halo-correct) |
 | `src/host_deps.py` | 2 | runtime | host-dependency directory: locate, append to sys.path, status |
-| `src/inference/__init__.py` | 3 | pipeline | inference package exports; make import-safe |
-| `src/inference/backends.py` | 3 | pipeline | legacy local and remote backends; replaced by the streaming client path |
-| `src/inference/capture_io.py` | 3 | pipeline | capture IO placeholder |
-| `src/inference/contracts.py` | 3 | pipeline | legacy `InferenceRequest` dataclasses; superseded by `contracts.JobRequest` |
+| `src/inference/__init__.py` | 3 | pipeline | inference package; imports nothing at load time |
+| `src/inference/backends.py` | 3 | pipeline | empty module: the in-QGIS backends are removed and every job runs over the gRPC stream; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
+| `src/inference/capture_io.py` | 3 | pipeline | empty module (docstring only); no module imports it |
+| `src/inference/contracts.py` | 3 | pipeline | unused `InferenceRequest` dataclasses (jobs use `contracts.JobRequest`); no module imports it |
 | `src/inference/io.py` | 3 | pipeline | prediction raster writer; layers attach on the main thread only |
 | `src/inference/orchestrator.py` | 3 | pipeline | tiled inference orchestration |
 | `src/inference/prompts.py` | 3 | pipeline | SAM prompt mapping into each tile's chip pixels, with the per-tile selection and empty-tile policy |
-| `src/inference/remote_runner.py` | 3 | pipeline | remote runner placeholder |
-| `src/inference/session.py` | 3 | pipeline | client tile pool and session primitives |
-| `src/inference/session_client.py` | 3 | pipeline | removed HTTP session client; retire after parity |
+| `src/inference/remote_runner.py` | 3 | pipeline | empty module (docstring only); no module imports it |
+| `src/inference/session.py` | 3 | pipeline | empty module: the client tile pool is removed and one bounded stream per job carries the tiles; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
+| `src/inference/session_client.py` | 3 | pipeline | empty module: the HTTP session client is removed and there is no HTTP fallback; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
 | `src/inference/streaming.py` | 3 | pipeline | one tiled gRPC session (Capabilities gate, OpenSession, one StreamPredict, CloseSession, CancelSession) |
 | `src/inference/tiling.py` | 3 | pipeline | tiling parameter parsing and resolution |
-| `src/model_registry.py` | 4 | selector | persistent previous-model registry; allowlisted, secret-free serialization; `ModelUsageRegistryMixin` (registry helpers from the inference view split) |
+| `src/model_registry.py` | 4 | selector | persistent previous-model registry; allowlisted, secret-free serialization; `ModelUsageRegistryMixin` |
 | `src/model_selection.py` | 4 | selector | selection normalization; emits `ModelSelection` v1 |
 | `src/model_catalog.json` | 4 | selector | the Local tab's model classes before a local worker is ready: the catalog names the locked worker serves, with their constructor arguments (frozen by `worker/freeze_model_catalog.py`) |
 | `src/plugin_settings.py` | 5 | cloud | persistent settings keys and migration |
@@ -76,18 +74,18 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `src/widgets/canvas.py` | 3 | pipeline | canvas capture, capture extent, georeferenced capture write |
 | `src/widgets/geo_sam_prompt_toolbar.py` | 6 | qt-ui | SAM text-prompt toolbar UI |
 | `src/widgets/huggingface/__init__.py` | 4 | selector | Hugging Face package exports |
-| `src/widgets/huggingface/hf_runtime.py` | 4 | selector | Hugging Face token and spec helpers; become pure `ModelSelection` data |
+| `src/widgets/huggingface/hf_runtime.py` | 4 | selector | Hugging Face token helpers and source normalization |
 | `src/widgets/huggingface/huggingface.py` | 4 | selector | Hugging Face search result list and search manager |
 | `src/widgets/huggingface/huggingface_login_dialog.py` | 4 | selector | Hugging Face token dialog |
 | `src/widgets/huggingface/huggingface_widget.py` | 4 | selector | Hugging Face model-source tab |
-| `src/widgets/huggingface/search.py` | 4 | selector | HTTP-only Hugging Face Hub search (requests), a port of the backend's `nxmndr/huggingface/search.py`; the nxmndr-wire wheel now ships that module for the host (CONTRACTS.md 1.5), so this port can delegate to it |
-| `src/widgets/inference_controller.py` | 6 | qt-ui | controller relaying job events to widgets (event signatures agreed with the pipeline area) |
-| `src/widgets/inference_job.py` | 3 | pipeline | inference job logic split out of the view: tiling values, capture, run settings, request building (`InferenceJobMixin`) |
+| `src/widgets/huggingface/search.py` | 4 | selector | HTTP-only Hugging Face Hub search (requests), a port of the backend's `nxmndr/huggingface/search.py`; the nxmndr-wire wheel also ships that module for the host (CONTRACTS.md 1.5) |
+| `src/widgets/inference_controller.py` | 6 | qt-ui | controller relaying job events to widgets |
+| `src/widgets/inference_job.py` | 3 | pipeline | the inference view's job logic: tiling values, capture, run settings, request building (`InferenceJobMixin`) |
 | `src/widgets/inference_widget.py` | 6 | qt-ui | inference view: model card, tiling and band-mapping controls, overlay presentation, run/cancel UI |
-| `src/widgets/inference_worker.py` | 3 | pipeline | legacy inference task worker; project mutation off the worker thread |
+| `src/widgets/inference_worker.py` | 3 | pipeline | Qt side of a tiled job: `JobRunner` on the main thread and the QGIS task that runs the job, which never touches the project |
 | `src/widgets/local_widget.py` | 4 | selector | local-file model-source tab |
 | `src/widgets/model_class_selector.py` | 4 | selector | model class combo: type to filter, offered classes only, constructor-argument fields |
-| `src/widgets/model_source_selector.py` | 4 | selector | canonical model source selector (upstream merge) |
+| `src/widgets/model_source_selector.py` | 4 | selector | model-source selector (Saved, Hugging Face and Local tabs); each selection leaves as one `model_selected(dict)` that carries a `ModelSelection` v1 |
 | `src/widgets/openai_login_dialog.py` | 5 | cloud | OpenAI API key dialog for the Authentication tab (credential acquisition) |
 | `src/widgets/plugin_settings_dialog.py` | 5 | cloud | settings dialog, including the Runtime section built on the runtime area's interface |
 | `src/widgets/previous_models_widget.py` | 4 | selector | previous-models tab |
@@ -107,7 +105,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `docs/CONTRACTS.md` | 0 | contracts | contracts and design decisions |
 | `docs/HARNESS.md` | 7 | harness | how to run the lanes, the isolated-profile and matched-worker rules, adding a scenario |
 | `docs/OWNERSHIP.md` | 0 | contracts | this table |
-| `docs/QT_MIGRATION.md` | 6 | qt-ui | Qt5/Qt6 migration recipe and the supported-version decision |
+| `docs/QT_MIGRATION.md` | 6 | qt-ui | Qt5/Qt6 compatibility rules and the supported-version decision |
 | `docs/UI_SURFACE.md` | 6 | qt-ui | every user-reachable entry point with its status and proof; `tst/unit/qt/_qt_case_surface.py` checks its locators against the running plugin |
 | `metadata.txt` | 8 | release | QGIS plugin metadata (version range 3.40 to 4.99); the zip puts it at the package root |
 | `pyproject.toml` | 8 | release | QGIS-side dependency metadata (host packages only) and pytest configuration |
@@ -118,7 +116,7 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `scripts/check_ownership.py` | 0 | contracts | check for this table |
 | `scripts/install_host_deps.py` | 2 | runtime | host-dependency installer (QGIS's own pip, --target, outside the bundle) |
 | `scripts/refresh_wire_wheel.py` | 8 | release | builds the nxmndr-wire wheel from a backend commit, writes its url and sha256 line in requirements-host.txt, prints the release command |
-| `scripts/release_check.py` | 8 | release | release gates: wire wheel provenance (tag, url and sha256 checked against a rebuild, sha256 against the published asset) and backend commit, no tracked binaries, metadata, host manifests, Qt imports, NumPy shims, UI placeholder text, Qt audit, zip |
+| `scripts/release_check.py` | 8 | release | release gates: wire wheel provenance (tag, url and sha256 checked against a fresh build, sha256 against the published asset) and backend commit, no tracked binaries, metadata, host manifests, Qt imports, NumPy shims, UI placeholder text, Qt audit, zip |
 | `src/contracts/fixtures/` | 0 | contracts | JSON contract fixtures |
 | `tst/` | 7 | harness | the test tree and its harness-wide rules (matched worker, environment scrub, isolated profiles, stray-process check); the more specific rows below keep the area test files with their areas |
 | `tst/conftest.py` | 7 | harness | root pytest configuration |
@@ -136,6 +134,6 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `worker/nxmndr_worker/handlers/cloud_image_edit.py` | 5 | cloud | Quick Labels cloud image-edit and cloud model-catalog helpers |
 <!-- ownership-table:end -->
 
-**`tst/`.** The harness owns `tst/` as a whole; the area rows (`tst/unit/<area>/`, the selector wrapper) keep those test files with their areas. The harness may apply a harness-wide rule to an area's test file and names the file in its commit (for example, no dev-venv fallback in `tst/unit/cloud/test_cloud_worker_process.py`); any other change there goes through the area (rule 3).
+**`tst/`.** The harness owns `tst/` as a whole; the area rows (`tst/unit/<area>/`, the selector wrapper) keep those test files with their areas. Harness-wide rules apply to every test file (for example, no dev-venv fallback in `tst/unit/cloud/test_cloud_worker_process.py`); any other change there goes through the area (rule 3).
 
 `tst/` has no `__init__.py` files; name test modules `test_<area>_*.py` and helper modules `_<area>_*.py` so pytest's default import mode does not collide on basenames.

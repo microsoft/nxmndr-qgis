@@ -371,7 +371,7 @@ jobs:
 
       - name: Harness, export and host-deps environments
         # Profiles need no GUI step any more: the harness creates a fresh profile per QGIS run with the
-        # keychain and offline lines written before launch (HARNESS.md "Isolated profiles").
+        # keychain and offline lines written before launch (docs/HARNESS.md section 3).
         run: |
           python -m venv "$RUNNER_TEMP/harness"
           "$RUNNER_TEMP/harness/bin/python" -m pip install "pytest==9.0.2" "$GITHUB_WORKSPACE/backend/nxmndr[dev]"
