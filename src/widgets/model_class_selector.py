@@ -23,7 +23,7 @@ from ..model_selection import (
     offered_model_classes,
 )
 
-# The combo offers the model classes the backend serves on the rebuilt pipeline
+# The combo offers the model classes the backend serves
 # (model_selection.offered_model_classes: Ultralytics YOLO and the PyTorch model catalog,
 # or the ready worker's share of them) after a first item that means no class, for an
 # ONNX file. Items show class_label ("torchvision / resnet50"); their data is the canonical

@@ -173,8 +173,8 @@ def test_the_constructor_fields_reach_the_server(catalog_run):
 
 
 def test_a_refused_load_shows_the_servers_one_line_reason_once(catalog_run):
-    """The server refuses the unet's load with INVALID_ARGUMENT and one line (backend ed31585); the
-    wire client does not retry it, and the view's status line shows that line once."""
+    """The server refuses the unet's load with INVALID_ARGUMENT and one line; the wire client
+    does not retry it, and the view's status line shows that line once."""
 
     rec = catalog_run["data"]["unet_wrong_classes"]
     weights = catalog_run["env"]["unet_weights"]
@@ -200,7 +200,6 @@ def test_the_worker_ran_the_jobs_and_qgis_loaded_no_ml_runtime(catalog_run):
     assert stats["pid"] == data["worker"]["pid"]
     calls = stats["rpc_calls"]
     # three jobs streamed (resnet18, unet, vit_b_16); the refused load never streamed. Its OpenSession
-    # fails with INVALID_ARGUMENT, which the wire client does not retry, so 3 + 1 (with
-    # backend f566fb7's INTERNAL it was retried: 3 attempts).
+    # fails with INVALID_ARGUMENT, which the wire client does not retry, so 3 + 1.
     assert (calls.get("Predict", 0), calls["StreamPredict"], calls["CloseSession"]) == (0, 3, 3), calls
     assert calls["OpenSession"] == 4, calls

@@ -32,8 +32,8 @@ def python(request):
 def test_qt_case_module(python, module, tmp_path, record_property):
     env = {
         # A CPython that starts under -E -s (the stub worker in _qt_case_ui); QGIS's cannot.
-        "C6_STUB_PYTHON": sys.executable,
-        "C6_ARTIFACT_DIR": str(tmp_path),
+        "NXMNDR_TEST_STUB_PYTHON": sys.executable,
+        "NXMNDR_TEST_ARTIFACT_DIR": str(tmp_path),
     }
     proc, result = run_qgis_python(python, [os.path.join(HERE, "_qt_run_cases.py"), module], env=env, timeout=900)
     assert result is not None, describe(proc)

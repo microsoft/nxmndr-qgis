@@ -1,12 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Shared Hugging Face runtime helpers for widgets/workers.
-
-The artifact spec builder that lived here (``build_hf_spec``, which imported
-``nxmndr.models`` into QGIS) is replaced by the pure-data
-``model_selection.hf_artifact_spec``.
-"""
+"""Shared Hugging Face runtime helpers for widgets/workers."""
 
 from __future__ import annotations
 

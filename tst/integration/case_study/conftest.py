@@ -70,7 +70,7 @@ def case_study_env(request, tmp_path_factory, qgis_bin, matched_worker, host_dep
         server.stop()
 
 
-# Catalog models (test_case_study_catalog.py). Researcher dials, fixed for determinism: the seeds
+# Catalog models (test_case_study_catalog.py), fixed for determinism: the seeds
 # give random weights whose resnet18 answers 3 classes over the 4 chips (the test requires > 1) and
 # whose unet answers all 3 classes; 64-pixel chips on 128 x 128 rasters (4 tiles each). vit_b_16
 # takes 224 x 224 chips only: a 448 x 448 raster of tinted chips (4 tiles), its

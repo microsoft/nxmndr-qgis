@@ -122,7 +122,7 @@ class CloudHandlerTest(unittest.TestCase):
         registry = HandlerRegistry()
         handler.register(registry)
         self.assertIs(registry.get("cloud_image_edit"), handler.image_edit)
-        # Keyed apart from a future ML model catalog.
+        # The cloud catalog has its own key; plain model_catalog is not registered.
         self.assertIs(registry.get("model_catalog:cloud"), handler.model_catalog)
         self.assertIsNone(registry.get("model_catalog"))
 

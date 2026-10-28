@@ -131,7 +131,7 @@ class Plugin:
     """The plugin UI on a minimal QgisInterface, with a memory credential vault."""
 
     def __init__(self):
-        self.tmp = tempfile.mkdtemp(prefix="c6-surface-")
+        self.tmp = tempfile.mkdtemp(prefix="nxmndr-qt-surface-")
         self.window = QMainWindow()
         self.canvas = QgsMapCanvas(self.window)
         self.canvas.resize(300, 300)
@@ -615,8 +615,7 @@ class ViewLinkTest(unittest.TestCase):
     def test_band_choices_are_disabled_with_the_reason_when_the_job_runs_on_the_map_as_drawn(self):
         # A rendered input holds the bands the layer's symbology draws, so no band choice can reach the job:
         # the selectors are disabled with the reason under them, the job takes no band mapping, and the
-        # choice applies again once the input is read from the file. Before, the selectors stayed enabled
-        # and the job dropped the choice without a word.
+        # choice applies again once the input is read from the file.
         combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
         note = self.view.band_mapping_note
         for combo, band in zip(combos, (3, 2, 1)):
@@ -651,7 +650,7 @@ class ViewLinkTest(unittest.TestCase):
         # A SAM-style model on an 8-bit raster reads the file when the job reads three bands. With every band
         # at its default on a 4-band raster it runs on the map as drawn and the note says so; the selectors
         # stay enabled, since a choice makes the job read the file. A chosen band the layer lacks stops the
-        # run with the reason; before, the job ran on the map as drawn and dropped the choice.
+        # run with the reason.
         combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
         note = self.view.band_mapping_note
         self.view.sam_style_checkbox.setChecked(True)

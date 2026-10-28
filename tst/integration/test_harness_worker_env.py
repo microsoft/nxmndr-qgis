@@ -3,11 +3,11 @@
 
 """The matched worker rule: every worker or server in required tests runs the backend commit under test.
 
-The dev venv's nxmndr is an editable install of another checkout (the primary backend, at the
-pre-rebuild baseline), so a worker started from it runs old server code while the tests claim
-to test ``--backend-root``. ``_harness_worker_env`` builds the worker environment from a
-``git archive`` of that commit and ``_harness_plugin`` accepts an explicit
-``NXMNDR_TEST_WORKER_PYTHON`` only when its installed nxmndr equals the commit file by file.
+The dev venv's nxmndr can be an editable install of another checkout, so a worker started
+from it runs other server code while the tests claim to test ``--backend-root``.
+``_harness_worker_env`` builds the worker environment from a ``git archive`` of that commit
+and ``_harness_plugin`` accepts an explicit ``NXMNDR_TEST_WORKER_PYTHON`` only when its
+installed nxmndr equals the commit file by file.
 """
 
 import json
@@ -61,7 +61,7 @@ def test_an_interpreter_with_other_nxmndr_code_is_refused(matched_worker, tmp_pa
 
 
 def test_the_dev_interpreter_is_refused_when_it_carries_another_nxmndr(matched_worker, request):
-    """This interpreter (the dev venv on the development Mac) is never accepted unless it matches."""
+    """This interpreter (the dev venv) is never accepted unless it matches."""
 
     probe = subprocess.run([sys.executable, "-E", "-s", "-B", "-c", "import nxmndr"], capture_output=True)
     if probe.returncode != 0:

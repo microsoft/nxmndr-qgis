@@ -27,8 +27,8 @@ from ..runtime.supervisor import FAILED, READY
 
 log = logging.getLogger("nxmndr.cloud")
 
-# Researcher dial: how often a run waiting for the worker checks its state. Short
-# enough that a ready worker is used at once, long enough to cost nothing.
+# How often a run waiting for the worker checks its state. Short enough that a ready
+# worker is used at once, long enough to cost nothing.
 READY_POLL_S = 0.1
 WORKER_UNAVAILABLE = "worker_unavailable"
 NOT_CONFIGURED_MESSAGE = (

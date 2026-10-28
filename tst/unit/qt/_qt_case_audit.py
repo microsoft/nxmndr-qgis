@@ -34,8 +34,6 @@ class OwnedFilesAuditTest(unittest.TestCase):
         files = owned_files()
         self.assertIn("src/ui.py", files)
         self.assertIn("src/widgets/tiling.py", files)
-        # 18 before the segmentation panel's 3 files and src/debug_state.py were deleted
-        # (UI_SURFACE.md).
         self.assertGreaterEqual(len(files), 14)
 
     def test_owned_files_have_no_qt5_only_constructs(self):

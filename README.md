@@ -24,13 +24,13 @@ Details: `docs/CONTRACTS.md`.
 > "A module that was compiled using NumPy 1.x cannot be run in NumPy 2.x" at every start.
 > Model code runs in the worker environment instead.
 >
-> `requirements.txt` and `pyproject.toml` now list only the host packages (they include
+> `requirements.txt` and `pyproject.toml` list only the host packages (they include
 > `requirements-host.txt`). Install those only with `scripts/install_host_deps.py`; do not
 > `pip install -r requirements.txt` into QGIS's Python, because that writes into the QGIS
-> application and replaces QGIS's own `typing_extensions`. Before this rebuild,
-> `requirements.txt` installed the full nxmndr backend: if you ran it, or the old
+> application and replaces QGIS's own `typing_extensions`. In earlier versions of the
+> plugin, `requirements.txt` installed the full nxmndr backend: if you ran it, or the old
 > Settings > Library "Install nxmndr library" button, see
-> [Upgrading from the pre-rebuild plugin](#upgrading-from-the-pre-rebuild-plugin).
+> [Upgrading from an earlier version](#upgrading-from-an-earlier-version).
 
 ## Installation
 
@@ -326,18 +326,17 @@ A script that needs the authentication database then sets a known master passwor
 
 | QGIS | Platform | Qt / Python | What ran | Result |
 |---|---|---|---|---|
-| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `e160567`, lock `macos-arm64-cp312`; plugin `767dcc2`, 2026-10-13), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 458 passed, 151 skipped, 0 failed (148 subtests) at `767dcc2`; earlier 449 / 148 / 0 at the merged release (backend `2969d93`) and 433 / 139 / 0 in each of three runs on 2026-09-30 |
+| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `e160567`, lock `macos-arm64-cp312`; plugin `767dcc2`, 2026-10-13), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python. The QGIS GUI on macOS (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 458 passed, 151 skipped, 0 failed (148 subtests) |
 | 3.40.5 LTR | macOS, x86_64 bundle under Rosetta | Qt 5.15.2, Python 3.9.5 | the Qt5/Qt6 audit resolves every `src/` name against its bindings; every `src/` file compiles under its Python 3.9; `scripts/install_host_deps.py` installs the four host packages for it (cp39). A headless start was tried: this QGIS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin | static checks passed; the plugin never ran |
 | 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (plugin `13465c1`, 2026-10-13): the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 454 passed, 155 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
 | 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 453 passed, 156 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
-| any | Windows | | nothing: no Windows machine (the smoke lane is written, not executed). Open risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
+| any | Windows | | nothing: the Windows smoke lane (`ci/lane_windows_smoke.ps1`) has not run. A risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
 
 ## Unsupported combinations
 
 - **Interactive segmentation** (SLIC superpixels or a model decoder on cached embeddings,
-  Geo-SAM style prompting in a separate panel): not in this release. Where the panel's
-  embeddings come from is an open design question (`docs/OPEN_QUESTIONS.md`); SAM
-  prompts work in the inference view.
+  Geo-SAM style prompting in a separate panel): the plugin has no such panel (see
+  [Future plans](#future-plans)). SAM prompts work in the inference view.
 - **Local model files on a remote provider.** The server receives the file's path, not
   the file, so the path must exist on the server (for example shared storage). Hugging Face
   models work on remote servers.
@@ -370,13 +369,33 @@ A script that needs the authentication database then sets a known master passwor
   for instance models, so Return embeddings is off for them.
 - **YOLO detection thresholds are fixed.** Every local YOLO job sends `conf` 0.1 (the
   paper's DelineateAnything run), `iou` 0.7 and `max_det` 300 (Ultralytics' defaults); the
-  plugin has no control to change them, and the pre-rebuild `model_info` settings are not read.
+  plugin has no control to change them, and the `model_info` settings of earlier versions are not read.
 - **Overlapping tiles.** Stride must equal the output window; a chip larger than its
   window gives context without overlapping writes.
 - **QGIS under Rosetta with an arm64 worker** (for example the x86_64 QGIS-LTR 3.40.5 app on
   Apple silicon): untested; the worker is started with QGIS's architecture.
 
-## Upgrading from the pre-rebuild plugin
+## Future plans
+
+- **Interactive segmentation panel.** SLIC superpixels, a model decoder on cached
+  embeddings and Geo-SAM style prompts in a separate panel. The open design question is
+  where its embeddings come from: the earlier panel read one embedding file for the whole
+  canvas extent, but a tiled job writes one file per tile. One option is a host-side mosaic
+  of the per-tile files, built from the job manifest's tile windows (it needs each model's
+  stride and a rule for tile borders). The other is a viewport embedding job (one tile the
+  size of the viewport, or a worker helper). SLIC needs scikit-image, which QGIS does not
+  ship, so it would run in the worker or use another implementation.
+- **Object detection and embedding generation in the inference view.** The pipeline
+  already writes detections (a GeoPackage) and per-tile embeddings. The view would offer
+  each task only for the model classes that run it, each with an end-to-end test, and
+  refuse other combinations before the job starts.
+- **More test lanes.** QGIS 3.40, the minimum in `metadata.txt`: there is no official
+  `qgis/qgis` 3.40 image, and the macOS QGIS-LTR 3.40.5 bundle does not start headless.
+  Windows (OSGeo4W): the lane needs a pinned package set, and a check that a job can
+  finalize its output while its layer is open. macOS on a GitHub runner: the lane needs a
+  pinned QGIS 3.44 installer. The workflow has a dispatch-only job for each of the three.
+
+## Upgrading from an earlier version
 
 - If the old Settings > Library button or the old `requirements.txt` put nxmndr into
   QGIS's Python, remove it with that Python (`<QGIS python> -m pip uninstall nxmndr`).
@@ -442,7 +461,8 @@ nxmndr-qgis/
 ├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check,
 │                           # third_party_licenses, check_host_imports, check_ownership
 ├── src/                    # the plugin package (classFactory in __init__.py)
-├── worker/                 # the worker package, its lock and install_worker_env.py
+├── worker/                 # the worker package, its locks and install_worker_env.py
+├── ci/                     # CI lane scripts (.github/workflows/qgis-headless.yml runs them)
 ├── docs/                   # contracts, test harness, UI surface, file ownership, Qt5/Qt6 rules
 └── tst/                    # tests
 ```

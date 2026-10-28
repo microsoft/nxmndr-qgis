@@ -24,7 +24,7 @@ name: qgis-headless
 on:
   workflow_dispatch: {}
   push:
-    branches: ['main', 'rebuild/**']
+    branches: ['main']
   pull_request:
     branches: ['main']
 
@@ -132,7 +132,7 @@ jobs:
           - lane: 4.2.3-trixie
             image: qgis/qgis@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877
             lock: linux-x86_64-cp313
-            # full contains unit; its QGIS runs start deferred on QGIS 4 (docs/HARNESS.md section 2)
+            # full contains unit; its QGIS runs start deferred on QGIS 4 (docs/HARNESS.md section 1)
             stages: boot runtime-qt full
     env:
       LANE: ${{ matrix.lane }}
@@ -370,7 +370,7 @@ jobs:
           python-version: "3.12"
 
       - name: Harness, export and host-deps environments
-        # Profiles need no GUI step any more: the harness creates a fresh profile per QGIS run with the
+        # Profiles need no GUI step: the harness creates a fresh profile per QGIS run with the
         # keychain and offline lines written before launch (docs/HARNESS.md section 3).
         run: |
           python -m venv "$RUNNER_TEMP/harness"

@@ -32,7 +32,7 @@ EventSink = Callable[[JobEvent], None]
 class TileStateTracker:
     """Validates, deduplicates and publishes tile states for one job."""
 
-    # Frozen transition table (CONTRACTS.md 2.7, contracts.TILE_TRANSITIONS). Kept
+    # Fixed transition table (CONTRACTS.md 2.7, contracts.TILE_TRANSITIONS). Kept
     # verbatim here because tst/unit/contracts checks this file against the contract.
     _allowed = {
         "pending": {"pending", "in_flight", "cancelled", "error", "ok"},

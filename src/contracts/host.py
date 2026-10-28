@@ -30,8 +30,8 @@ HOST_REQUIREMENT_FLOORS = (
 )
 # The nxmndr modules the host may import (lazily). Everything else in nxmndr is
 # worker-only. nxmndr.tensor_bundle is the PIL-free home of
-# pack_tensor_bundle / unpack_tensor_bundle. The Hugging Face Hub search helpers and
-# the model-file constants joined the nxmndr-wire wheel at backend c104653.
+# pack_tensor_bundle / unpack_tensor_bundle. The nxmndr-wire wheel also carries the
+# Hugging Face Hub search helpers and the model-file constants.
 HOST_WIRE_MODULES = (
     "nxmndr",
     "nxmndr.session_protocol",

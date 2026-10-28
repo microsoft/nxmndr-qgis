@@ -1,12 +1,13 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""JSON contract fixtures shared by every chunk.
+"""JSON contract fixtures shared by the plugin's tests and the backend's.
 
 Each file holds ``{"valid": [...], "invalid": [{"reason": ..., "payload": ...}]}``
 except where noted in its ``"about"`` field. Valid payloads are canonical: they
-equal ``Contract.from_dict(p).to_dict()``. Backend chunks copy these files
-verbatim, recording the plugin commit they came from.
+equal ``Contract.from_dict(p).to_dict()``. The backend copies the fixtures it tests
+verbatim and pins each copy's SHA-256 (backend
+``nxmndr/tst/fixtures/contracts/PROVENANCE.md``).
 """
 
 from __future__ import annotations

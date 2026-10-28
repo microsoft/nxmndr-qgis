@@ -10,7 +10,7 @@ Never imported by pytest or QGIS: it imports torch. The fixture in
         --out <dir> --seed 0 --result <dir>/tiny_model.json
 
 The backend's ``export(target_dir, seed=None)`` (``tst/example_model/modeling_exampleconv.py``,
-backend 872efc1) calls ``torch.manual_seed(seed)`` before it builds the model. This
+backend 2969d93) calls ``torch.manual_seed(seed)`` before it builds the model. This
 wrapper copies the module into ``<out>/module`` (so nothing is written into the backend
 checkout), calls ``export(target, seed=seed)`` twice and checks that the two exports carry
 identical weights.

@@ -5,8 +5,10 @@
 
 PyQt6 (QGIS 4) has no unscoped enum members (``Qt.AlignLeft``) and no ``exec_()``.
 The scoped forms (``Qt.AlignmentFlag.AlignLeft``, ``exec()``) also work in PyQt5
-5.15, so the files use them in both generations. QGIS 4 is not installed on the
-development machine; this audit and the PyQt5 widget tests are the evidence.
+5.15, so the files use them in both generations. The selector widget tests run under
+QGIS's Python on macOS (PyQt5) only; on QGIS 4 the selector runs inside QGIS in the
+model_browser scenario (``tst/integration/required``), and this audit checks the Qt6 forms
+statically.
 """
 
 import ast

@@ -40,8 +40,8 @@ from .common import (
 TILE_STATES = ("pending", "in_flight", "ok", "error", "cancelled")
 TERMINAL_TILE_STATES = frozenset({"ok", "error", "cancelled"})
 
-# Copied verbatim from the plugin's core/status.py TileStatusGuard._allowed
-# (baseline 8ef099e). Same-state entries are legal but carry no new information.
+# core/status.py TileStateTracker._allowed holds the same table and asserts that the two
+# are equal. Same-state entries are legal but carry no new information.
 TILE_TRANSITIONS: Mapping[str, frozenset] = {
     "pending": frozenset({"pending", "in_flight", "cancelled", "error", "ok"}),
     "in_flight": frozenset({"in_flight", "ok", "error", "cancelled"}),
@@ -68,7 +68,7 @@ STREAM_CONTEXT_VERSION = "1"
 
 CONTEXT_SESSION_ID = "session_id"
 CONTEXT_TILE_ID = "tile_id"
-# Read by the pre-rebuild server from the first message; reserved, v1 hosts never send it.
+# Read by earlier nxmndr servers from the first message; reserved, v1 hosts never send it.
 CONTEXT_BATCH_SIZE = "batch_size"
 RESERVED_CONTEXT_KEYS = (CONTEXT_SESSION_ID, CONTEXT_TILE_ID, CONTEXT_BATCH_SIZE)
 TILE_OPTION_PREFIX = "opt."

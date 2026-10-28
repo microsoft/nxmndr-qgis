@@ -131,8 +131,8 @@ def main(argv=None) -> int:
     print("installed   : " + ", ".join(f"{n}=={v}" for n, v in pins.items()))
 
     # The directory is appended to sys.path, so an nxmndr installed in QGIS's own Python
-    # (the pre-rebuild Settings > Library button ran `pip install -e <nxmndr>` there)
-    # would be imported instead of nxmndr-wire. find_spec locates without importing.
+    # (the Settings > Library button of earlier plugin versions ran `pip install -e <nxmndr>`
+    # there) would be imported instead of nxmndr-wire. find_spec locates without importing.
     probe = ("import sys, importlib.util; sys.path.append(%r); "
              "print(importlib.util.find_spec('nxmndr').origin)" % target)
     found_at = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True).stdout.strip()

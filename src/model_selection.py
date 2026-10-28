@@ -34,13 +34,13 @@ from .contracts.common import SECRET_KEY_MARKERS
 SELECTION_KEY = "model_selection"
 
 # Canonical ``model_class`` of Ultralytics YOLO checkpoints. Resolvers match on this
-# literal (inference/backends.py, the worker).
+# literal (inference/orchestrator.py, the worker).
 ULTRALYTICS_YOLO = "ultralytics_yolo"
 # ``model_class`` of "Other (torch.load)": the checkpoint is a whole pickled model.
 OTHER_MODEL_CLASS = "other"
 
-# Instance model classes the Local tab offers: those with a passing end-to-end test on the
-# rebuilt pipeline (the case study's DelineateAnything run). An ONNX file needs no class.
+# Instance model classes the Local tab offers: those with a passing end-to-end test (the
+# case study's DelineateAnything run). An ONNX file needs no class.
 LOCAL_MODEL_CLASSES = (ULTRALYTICS_YOLO,)
 # Capability key under which a server lists the model classes it loads as instance models
 # (comma-separated; empty when the adapter's package is missing). Backend
@@ -415,10 +415,9 @@ def selection_payload(
 ) -> Dict[str, Any]:
     """The ``model_selected(dict)`` payload: allowlisted legacy fields plus the contract.
 
-    Existing consumers (workflow manager, inference view, legacy task) keep reading the
-    legacy fields during the transition; new consumers read
-    ``ModelSelection.from_dict(payload[SELECTION_KEY])``. The result is plain JSON with
-    no callables and no credentials.
+    Existing consumers (workflow manager, inference view) read the legacy fields; new
+    consumers read ``ModelSelection.from_dict(payload[SELECTION_KEY])``. The result is
+    plain JSON with no callables and no credentials.
     """
 
     out = sanitize_payload(model_info)
@@ -445,11 +444,12 @@ def shown_task_label(label: Any) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class HfArtifactSpec:
-    """Hugging Face artifact reference for the legacy in-host loader (transition only).
+    """Hugging Face artifact reference.
 
-    Pure data. Its field names are the attributes ``inference/backends.py``
-    ``LocalInferenceBackend.load_model`` reads. It carries no token: credentials are
-    resolved just before use, never stored in a selection (CONTRACTS.md 4).
+    Pure data. As ``model_info["model_spec"]`` it makes
+    ``provider_registry.build_provider_options`` offer the remote providers. It carries no
+    token: credentials are resolved just before use, never stored in a selection
+    (CONTRACTS.md 4).
     """
 
     repo_id: str
@@ -575,7 +575,7 @@ def offered_model_classes(capabilities: Optional[Mapping[str, Any]] = None) -> T
 
 
 def unserved_reason(selection: ModelSelection, catalog_classes: Optional[Iterable[str]] = None) -> str:
-    """Why the rebuilt pipeline cannot run ``selection``, or "" when it can.
+    """Why the pipeline cannot run ``selection``, or "" when it can.
 
     Served: a Hugging Face model, an ONNX file without a model class, and a PyTorch
     checkpoint with the Ultralytics YOLO class or a served catalog class
@@ -628,13 +628,13 @@ def _is_loadable_local_artifact(path: str, model_class: Any) -> bool:
 def prepare_model_info(
     model_info: Mapping[str, Any], settings: Optional[Any] = None
 ) -> Dict[str, Any]:
-    """Return ``model_info`` enriched for the legacy inference view (transition).
+    """Return ``model_info`` enriched for the inference view.
 
     Adds the local cache directory from settings, expands an existing local path and
     points an existing local model file at the local provider, attaches the canonical
     selection under ``SELECTION_KEY`` and adds provider options. For a Hugging Face
     selection it sets ``model_spec`` to an ``HfArtifactSpec``, the key
-    ``inference/backends.py`` reads.
+    ``provider_registry.build_provider_options`` reads.
     """
 
     from .provider_registry import build_provider_options

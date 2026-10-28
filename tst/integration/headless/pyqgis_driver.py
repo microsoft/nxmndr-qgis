@@ -18,15 +18,8 @@ with the main window shown queues them, whichever comes first. QGIS 4.2.3 crashe
 layer is added to ``QgsProject.instance()`` before its welcome screen exists (HARNESS.md section 6).
 ``result.json`` records the mode under ``driver_mode``.
 
-Provenance: the QGIS mechanics are ported from the offscreen case-study driver
-``nxmndr-qgis/dev/pyqgis_case_study.py`` (gitignored ``dev/``, 599 lines, read 2026-09-27):
-incremental log and result file, ``os._exit`` in ``finally``, the offscreen canvas rules
-(NoFrame plus a zero-border stylesheet, no preview jobs, sequential rendering, device pixel
-ratio 1, ``grab()`` size equal to the map output size), ``render_canvas``,
-``qimage_to_array``, ``render_job``, the fake iface with a real ``QMainWindow``, the
-modal-dialog stub and the QGIS message-log sink. Its scenario content (Bing capture, cloud
-and GPU paths) is ported separately, onto the rebuilt plugin, in
-``tst/integration/case_study/`` (a scenario module for this driver).
+The case-study scenarios are in ``tst/integration/case_study/`` (a scenario module for this
+driver).
 
 Job file (JSON): ``run_dir``, ``settings_dir``, ``tmp_dir``, ``artifacts_dir`` (snapshots a
 test keeps on failure), ``profile_dir``, ``harness_lib`` (directory appended to sys.path;
@@ -48,7 +41,7 @@ import traceback
 T0 = time.time()
 DRIVER_VERSION = 3  # 2: scenario_modules hook, call and wire_client scenarios, artifacts_dir; 3: deferred start
 DRIVER_MODES = ("auto", "sync", "deferred")
-# Deferred start (researcher dials). DEFERRED_POLL_MS: how often the startup script looks for
+# Deferred start. DEFERRED_POLL_MS: how often the startup script looks for
 # qgis.utils.iface; 100 ms is the release install driver's poll (tst/release/_release_install_driver.py).
 # DEFERRED_START_SHARE: the share of the job's timeout_s a deferred start may take before the driver
 # records the stuck startup and exits, leaving the rest to the scenarios (default timeout_s 180).
@@ -831,9 +824,8 @@ def scenario_call(h, params):
 def scenario_wire_client(h, params):
     """The nxmndr-wire client inside QGIS against a loopback worker service.
 
-    Ported from two scratch probes (wire_probe.py, host_probe.py). ``NXMNDR_HOST_DEPS_DIR``
-    comes from the job environment (the runner's ``env -i`` allowlist drops it);
-    ``host_deps_py`` is the plugin's ``src/host_deps.py``.
+    ``NXMNDR_HOST_DEPS_DIR`` comes from the job environment (the runner's ``env -i``
+    allowlist drops it); ``host_deps_py`` is the plugin's ``src/host_deps.py``.
     Host NumPy 1.x talks to the worker's NumPy 2.x over real gRPC: ListModels, Capabilities,
     and, when the worker runs the backend doubles, a YOLO and a SAM session over StreamPredict.
     """

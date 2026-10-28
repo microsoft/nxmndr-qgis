@@ -16,7 +16,7 @@ from typing import Sequence
 
 from ..contracts import InputDescriptor, JobRequest, ProviderConfig
 
-DEFAULT_EDIT_SIZE = "1024x1024"  # the size the baseline images/edits call requested
+DEFAULT_EDIT_SIZE = "1024x1024"  # the size earlier plugin versions requested
 
 
 def _job_id(prefix: str) -> str:

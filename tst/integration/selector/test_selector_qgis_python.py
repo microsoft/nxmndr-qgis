@@ -10,7 +10,8 @@ Qt-related may skip. The widgets need ``nxmndr.session_protocol`` (``core/`` imp
 at load), so the nxmndr-wire wheel is built from ``--backend-root`` and installed with
 QGIS's pip into a temporary host-deps directory (``--target``, ``--no-deps``,
 ``--only-binary=:all:``; CONTRACTS.md 1.3 and 1.5). Nothing is written into QGIS.app or
-the shared host-deps directory. macOS only for now.
+the shared host-deps directory. macOS only: on Linux the selector runs inside QGIS in the
+model_browser scenario (``tst/integration/required``).
 """
 
 import os

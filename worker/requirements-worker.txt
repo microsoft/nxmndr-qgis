@@ -1,8 +1,8 @@
 # Worker dependency manifest: what the isolated worker environment needs.
 #
 # Separate from the plugin's manifests: requirements-host.txt (the only packages QGIS's
-# Python gains: grpcio, protobuf) and the legacy requirements.txt. Nothing listed here is
-# ever installed into QGIS.
+# Python gains: grpcio, protobuf, typing-extensions and nxmndr-wire) and requirements.txt,
+# which includes it. Nothing listed here is ever installed into QGIS.
 #
 # Root requirement only. nxmndr/pyproject.toml pins its own direct dependencies (NumPy 2,
 # torch, torchvision, onnxruntime, transformers, grpcio, protobuf, Pillow, scikit-image),
@@ -19,7 +19,7 @@ nxmndr[server,geo]==0.2.0
 # OpenCV; alignment is on by default). The GUI build, not opencv-python-headless:
 # ultralytics (below) declares opencv-python, and the two distributions install the same
 # cv2 package, so only one of them may be in the environment. Same version the helper
-# was verified with (opencv-python 5.0.0.93 in the development environment).
+# was verified with.
 opencv-python==5.0.0.93
 # Local YOLO instance segmentation (DelineateAnything), one of the paper's three
 # workflows: the backend's ultralytics_yolo adapter imports it lazily at model load, and

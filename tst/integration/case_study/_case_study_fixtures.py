@@ -3,9 +3,8 @@
 
 """Synthetic imagery and expected values for the case-study tests (pytest side, NumPy only).
 
-Replaces the original harness's Bing capture (``fetch_bing_capture`` of backend 09d33bb
-``examples/case_study_harness.py``, later moved out of the backend repository: a
-1024 x 1024 EPSG:3857 image at ``DEFAULT_EXTENT``) with a seeded raster of recognizable
+Replaces the original harness's Bing capture (a 1024 x 1024 EPSG:3857 image at
+``DEFAULT_EXTENT``) with a seeded raster of recognizable
 agricultural-style parcels: band 1 holds the parcel ID (1..N, 0 on the 2-pixel boundaries
 between parcels), band 2 the column and band 3 the row (coordinate bands, modulo 256). The
 backend's YOLO double makes one instance per distinct non-zero value of band 1 in a chip, so
@@ -16,7 +15,7 @@ from __future__ import annotations
 
 import numpy as np
 
-# Researcher dials, fixed for determinism (any values work; the assertions derive from them):
+# Fixed for determinism (any values work; the assertions derive from them):
 CASE_STUDY_SEED = 20260927  # parcel layout
 PARCEL_MAX_SIDE = 220  # parcels are split until no side exceeds this (about 30-60 parcels)
 TINY_SEED = 7  # the tiny ONNX model's float input

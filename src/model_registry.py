@@ -428,7 +428,7 @@ class ModelRegistry:
 
 
 class ModelUsageRegistryMixin:
-    """Usage recording of ``InferenceWidget`` (moved out of the inference view at da59c95).
+    """Usage recording of ``InferenceWidget``.
 
     One allowlisted path: the view's ``model_info`` plus the run's task label is
     normalized into a ``ModelSelection`` and stored with

@@ -285,7 +285,7 @@ class PreviousModelsWidget(QWidget):
 
     @staticmethod
     def _is_served(entry: Dict[str, object]) -> bool:
-        """Whether the entry's selection runs on the rebuilt pipeline (model_selection.unserved_reason).
+        """Whether the pipeline can run the entry's selection (model_selection.unserved_reason).
 
         Entries saved by earlier plugin versions can name paths the server refuses (a
         torchvision class, a whole pickled model); they stay in the registry but are not listed.

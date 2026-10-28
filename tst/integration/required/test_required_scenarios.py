@@ -4,8 +4,7 @@
 """Required scenarios beyond the case study, inside QGIS.app (see _required_scenarios.py).
 
 Servers are the matched backend commit in the matched worker environment (loopback, the backend's
-doubles); the QGIS host gets the wire client from ``host_deps_dir``. Researcher dials are named
-where they are defined, with the value observed on the development Mac.
+doubles); the QGIS host gets the wire client from ``host_deps_dir``.
 """
 
 import json
@@ -24,7 +23,7 @@ SCENARIOS = os.path.join(HERE, "_required_scenarios.py")
 CASE_STUDY_DIR = os.path.join(os.path.dirname(HERE), "case_study")
 SAM_DOUBLE_REPO = "nxmndr-test/sam3-double"
 TILES = ["r0_c0", "r0_c1", "r1_c0", "r1_c1"]
-# Researcher dials (bounds, not tuned values):
+# Bounds, not tuned values:
 MEMORY_FRACTION = 0.25  # traced host memory peak must stay below this share of the raster's bytes
 MAX_TICK_GAP_S = 0.5  # the main thread's 20 ms timer may not stall longer while a job runs
 CANCEL_BOUND_S = 5.0  # cancel() to the terminal event during host processing

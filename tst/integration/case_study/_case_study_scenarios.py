@@ -3,15 +3,11 @@
 
 """Case-study scenarios for the headless driver: the paper's three workflows inside QGIS.app.
 
-Loaded through the driver's ``scenario_modules`` hook. Ported from the offscreen case-study
-driver ``nxmndr-qgis/dev/pyqgis_case_study.py`` (QGIS mechanics: offscreen 1024 canvas, capture
-modes, panels, manifest) and the backend harness ``examples/case_study_harness.py`` of backend
-09d33bb, later moved out of the backend repository
-(scenario structure and values: the Figure-4 extent ``DEFAULT_EXTENT`` in EPSG:3857, the
-``CAPTURE_SIZE`` 1024 capture, ``CHIP_SIZE`` 512 chips, the three paths gpt / sam3 / dam),
-both Copyright (c) Microsoft Corporation, MIT License. What changed, deliberately: the original
-harness runs without QGIS, calls SAM with one unary Predict per chip and runs YOLO in process;
-here every path is the rebuilt plugin's production code:
+Loaded through the driver's ``scenario_modules`` hook. The scenario structure and values (the
+Figure-4 extent ``DEFAULT_EXTENT`` in EPSG:3857, the ``CAPTURE_SIZE`` 1024 capture, ``CHIP_SIZE``
+512 chips, the three paths gpt / sam3 / dam) follow the original case-study harness. That harness
+runs without QGIS, calls SAM with one unary Predict per chip and runs YOLO in process; here every
+path is the plugin's production code:
 
 - input: a seeded GeoTIFF at the original extent (no Bing); the job builder
   (``InferenceJobMixin.build_job_request``, capture mode ``center_1024``) reads it natively;
@@ -33,8 +29,7 @@ import os
 import sys
 import time
 
-# Provenance: backend 09d33bb examples/case_study_harness.py (later moved out of the backend
-# repository) DEFAULT_EXTENT, CAPTURE_SIZE, CHIP_SIZE.
+# The original case-study harness's DEFAULT_EXTENT, CAPTURE_SIZE, CHIP_SIZE.
 EXTENT = (2238831.0, -4063768.0, 2248162.0, -4054438.0)
 SIZE = 1024
 CHIP = 512
@@ -462,7 +457,7 @@ def quick_labels_step(h, pkg, params, *, layer, canvas, supervisor, arrays_dir):
 
     out["answer_rgb_npy"] = os.path.join(arrays_dir, "quick_labels_answer_rgb.npy")
     np.save(out["answer_rgb_npy"], h.qimage_to_array(QImage.fromData(answer_png))[..., :3])
-    out["pil_loaded"] = "PIL" in sys.modules  # Quick Labels' host path is Pillow- and rasterio-free (0d3fc57)
+    out["pil_loaded"] = "PIL" in sys.modules  # Quick Labels' host path is Pillow- and rasterio-free
     out["rasterio_loaded"] = "rasterio" in sys.modules
     for lyr in new:
         rec = layer_record(lyr, arrays_dir, "quick_labels")

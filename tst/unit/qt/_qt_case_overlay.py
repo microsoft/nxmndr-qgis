@@ -556,9 +556,10 @@ class WriteFailureOverlayTest(OverlayTestCase):
         srs = osr.SpatialReference()
         srs.ImportFromEPSG(3857)
         desc = sup.descriptor(4, 2, gt=(0.0, 1.0, 0.0, 2.0, 0.0, -1.0), crs=srs.ExportToWkt())
-        out_dir = os.path.join(os.environ.get("C6_ARTIFACT_DIR") or tempfile.mkdtemp(prefix="c6-w1-"), "w1-out")
-        req = sup.request(desc, sup.tiling(2), output_dir=out_dir, job_id="job-w1-overlay")
-        m = sup.build_manifest(req, session_id="sess-w1")
+        out_dir = os.path.join(os.environ.get("NXMNDR_TEST_ARTIFACT_DIR") or tempfile.mkdtemp(prefix="nxmndr-qt-transactional-"),
+                               "transactional-out")
+        req = sup.request(desc, sup.tiling(2), output_dir=out_dir, job_id="job-transactional-overlay")
+        m = sup.build_manifest(req, session_id="sess-transactional")
         outputs = OutputSet(req, m, raster_writer=sup.faulty(GdalRasterWriter, fail_write={"confidence": ["r0_c0"]}))
 
         class Runner:
@@ -631,7 +632,7 @@ class CompletionTest(unittest.TestCase):
         controller.finished.connect(layers.append)
         self.addCleanup(controller.shutdown)
         m = manifest("job-out")
-        path = os.path.join(os.environ.get("C6_ARTIFACT_DIR") or tempfile.mkdtemp(prefix="c6-out-"), "job-out-prediction.tif")
+        path = os.path.join(os.environ.get("NXMNDR_TEST_ARTIFACT_DIR") or tempfile.mkdtemp(prefix="nxmndr-qt-out-"), "job-out-prediction.tif")
 
         class Runner:
             def start(self, emit):

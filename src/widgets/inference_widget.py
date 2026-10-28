@@ -246,7 +246,7 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
     back_requested = pyqtSignal()
     registry_updated = pyqtSignal()
 
-    # Researcher dial: reload and repaint the result layers of a running job at most every
+    # Reload and repaint the result layers of a running job at most every
     # 200 ms. A human notices tiles arriving on the scale of
     # hundreds of milliseconds, and a repaint of a large raster costs tens of milliseconds;
     # one flush applies the latest state of every output marked since the previous one.

@@ -36,7 +36,7 @@ def setUpModule():
     global SETTINGS_DIR, APP
     if not HAVE_QGIS:
         return
-    SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-c5-ql-")
+    SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-cloud-ql-")
     support.ensure_proj_data()
     support.isolate_qsettings(SETTINGS_DIR)
     support.bare_subpackage("widgets")
@@ -90,7 +90,7 @@ class QuickLabelsCloudTest(unittest.TestCase):
 
         self.ql_mod = quick_labels_widget
         self.cloud_mod = quick_labels_cloud
-        self.tmp = Path(tempfile.mkdtemp(prefix="nxmndr-c5-ql-run-"))
+        self.tmp = Path(tempfile.mkdtemp(prefix="nxmndr-cloud-ql-run-"))
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.vault = support.fake_auth_vault()
         self.settings = plugin_settings.PluginSettings(credential_vault=self.vault)

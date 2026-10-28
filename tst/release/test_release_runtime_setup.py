@@ -83,7 +83,7 @@ def test_worker_refuses_a_backend_without_create_server():
     finally:
         sys.path.remove(worker)
     old_server = types.ModuleType("nxmndr.server.server")
-    old_server.InferenceService = object  # what the pre-rebuild backend offers
+    old_server.InferenceService = object  # what an older backend offers
     inference = types.ModuleType("nxmndr.inference")
     inference.inference_pb2 = types.ModuleType("nxmndr.inference.inference_pb2")
     inference.inference_pb2_grpc = types.ModuleType("nxmndr.inference.inference_pb2_grpc")
@@ -96,7 +96,7 @@ def test_worker_refuses_a_backend_without_create_server():
                "nxmndr.inference.inference_pb2_grpc": inference.inference_pb2_grpc,
                "nxmndr.server": server_pkg, "nxmndr.server.server": old_server}
     with mock.patch.dict(sys.modules, modules):
-        with pytest.raises(ServiceStartError, match="predates the rebuilt backend"):
+        with pytest.raises(ServiceStartError, match="older than the matched backend"):
             NxmndrService().start()
 
 

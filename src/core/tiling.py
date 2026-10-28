@@ -55,7 +55,7 @@ def crop_to_dest(tile: TileSpec, tiling: TilingSpec, prediction):
 
 # GDAL metadata item that marks a GeoTIFF still being written; finalize removes it.
 PARTIAL_KEY = "NXMNDR_PARTIAL"
-# Researcher dial: the largest GeoTIFF block aligned with the written windows. GeoTIFF
+# The largest GeoTIFF block aligned with the written windows. GeoTIFF
 # blocks must be multiples of 16; a block of one window means a reader never sees a
 # half-written block, because each tile's write covers whole blocks only. 2048 bounds
 # the block (and the block cache entry) at 2048 x 2048 pixels; beyond it, or for a

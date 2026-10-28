@@ -21,7 +21,7 @@ Hygiene, for every test in ``tst/``:
   any test fail the session.
 - A function imported from the backend's ``remote_test_utils`` under a test-like name is a
   collection error (see ``pytest_pycollect_makeitem``). The backend renamed
-  its helper ``start_test_server`` (872efc1); the guard stays for older checkouts.
+  its helper ``start_test_server`` (2969d93); the guard stays for older checkouts.
 
 Matched worker: the backend's streaming contract tests and the plugin's headless tests must
 both run against the same backend commit. At configure time, before test
@@ -381,10 +381,10 @@ def _from_trap_module(obj) -> bool:
 def pytest_pycollect_makeitem(collector, name, obj):
     """Refuse to collect a test-named helper of the backend's ``remote_test_utils``.
 
-    Backends before 872efc1 define ``test_server``, a helper that starts a real gRPC server
+    Backends before 2969d93 define ``test_server``, a helper that starts a real gRPC server
     on every interface, named like a test. It escapes collection in the backend only
     because its file name matches no pytest pattern; importing the name into a collected
-    module makes pytest run it. From 872efc1 the helper is ``start_test_server`` (loopback
+    module makes pytest run it. From 2969d93 the helper is ``start_test_server`` (loopback
     only), which pytest does not collect. For an older checkout, import the module and
     alias the function: ``import remote_test_utils as rtu; start_backend_server = rtu.test_server``.
     """

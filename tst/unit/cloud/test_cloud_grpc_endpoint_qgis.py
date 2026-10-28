@@ -28,7 +28,7 @@ SETTINGS_DIR = None
 def setUpModule():
     global SETTINGS_DIR
     if HAVE_QGIS:
-        SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-c5-grpc-endpoint-")
+        SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-cloud-grpc-endpoint-")
         support.isolate_qsettings(SETTINGS_DIR)
 
 

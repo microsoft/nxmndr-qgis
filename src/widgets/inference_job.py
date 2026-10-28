@@ -58,9 +58,9 @@ from ..model_selection import ULTRALYTICS_YOLO, normalize_selection
 from .inference_worker import DEFAULT_TASK, normalize_task
 from . import canvas
 
-# The remote-call default of the earlier inference/backends.py (DEFAULT_REMOTE_TIMEOUT_SECONDS),
-# kept as ProviderConfig.timeout_s: provider_config() takes the caller's (the field has no
-# default, CONTRACTS.md section 4) and no setting holds one for tiled inference.
+# ProviderConfig.timeout_s of tiled inference: provider_config() takes the caller's (the
+# field has no default, CONTRACTS.md section 4) and no setting holds one. 120 s is the
+# remote-call default of earlier plugin versions.
 DEFAULT_PROVIDER_TIMEOUT_S = 120.0
 CENTER_WINDOW_PX = 1024  # the "center_1024" capture mode's size
 # Detection options of every ultralytics_yolo job, the defaults of the backend's YOLO adapter
