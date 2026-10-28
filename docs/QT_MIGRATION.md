@@ -6,7 +6,7 @@ Owner: the qt-ui area (`OWNERSHIP.md`). Every `PyQt5` import is rewritten to `qg
 
 - **Verified** on pristine QGIS 3.44.9 (Qt 5.15.18, PyQt 5.15.10, macOS arm64), 2026-09-27: every "both" form below resolves and has the same value as the Qt5 form; `QDialog.exec` exists; `QDialog.DialogCode.Accepted == 1`; `QgsField("a", QMetaType.Type.Int)` builds an integer field; the QGIS shim `qgis/PyQt/QtGui.py` re-exports `QAction` from `QtWidgets` when `QT_VERSION < 0x060000`, and `qgis/PyQt/QtWidgets.py` carries the matching Qt6 block (`from PyQt6.QtGui import QAction ...`), so `from qgis.PyQt.QtGui import QAction` is valid in both generations.
 - **Source for the Qt6 rules:** the QGIS wiki guide linked from the QGIS 4.0 changelog, "Plugin migration to be compatible with Qt5 and Qt6" (https://github.com/qgis/QGIS/wiki/Plugin-migration-to-be-compatible-with-Qt5-and-Qt6, read 2026-09-27): scoped enums, `QAction` moved to `QtGui`, and the metadata rule quoted in "Supported QGIS versions" below.
-- **Not verified here:** none of the checks above ran on Qt6; no QGIS 4 host exists on this machine. The harness's Qt6 lane (QGIS 4.2.3 with PyQt 6.9.0) runs `tst/unit/qt` and `tst/integration/qt` inside the full suite (`docs/rebuild/HARNESS.md` section 2).
+- **Not verified here:** none of the checks above ran on Qt6; no QGIS 4 host exists on this machine. The harness's Qt6 lane (QGIS 4.2.3 with PyQt 6.9.0) runs `tst/unit/qt` and `tst/integration/qt` inside the full suite (`docs/HARNESS.md` section 2).
 
 ## Rules
 

@@ -18,7 +18,7 @@ Provenance:
 | Saved tab when a registry exists | upstream; the local default registry makes it unconditional |
 | Default registry from settings; settings passed to the Hugging Face tab; local and Hugging Face selections saved to the registry; tab activation and deactivation hooks; cleanup on close; tab order and labels | local baseline |
 | One normalization; hooks only for the tabs that change | this merge |
-| No Azure AI Foundry tab: the server cannot run its selections (no model format); the Local tab's model classes follow the ready worker's Capabilities | ``docs/rebuild/UI_SURFACE.md`` |
+| No Azure AI Foundry tab: the server cannot run its selections (no model format); the Local tab's model classes follow the ready worker's Capabilities | ``docs/UI_SURFACE.md`` |
 """
 
 from __future__ import annotations

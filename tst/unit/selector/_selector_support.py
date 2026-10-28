@@ -80,7 +80,7 @@ def selector_files():
 
     import re
 
-    with open(os.path.join(REPO_ROOT, "docs", "rebuild", "OWNERSHIP.md"), encoding="utf-8") as fh:
+    with open(os.path.join(REPO_ROOT, "docs", "OWNERSHIP.md"), encoding="utf-8") as fh:
         rows = re.findall(r"^\| `(src/[^`]+\.py)` \| 4 \|", fh.read(), re.M)
     assert rows, "no selector-area (key 4) rows found in OWNERSHIP.md"
     return set(rows)

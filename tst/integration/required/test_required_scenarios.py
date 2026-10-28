@@ -187,7 +187,7 @@ def test_browse_select_and_restore_models(required_env, request):
     run = _run(env, request.config, [{"name": "model_browser", **_params(
         env, onnx_model=env["models"]["float32"], yolo_checkpoint=env["yolo_checkpoint"])}], "browser")
     data = run.scenario("model_browser")
-    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]  # docs/rebuild/UI_SURFACE.md, Model Browser
+    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]  # docs/UI_SURFACE.md, Model Browser
     # no local worker is ready here: the list frozen from the locked worker (src/model_catalog.json)
     with open(os.path.join(_harness_qgis.REPO_ROOT, "src", "model_catalog.json"), encoding="utf-8") as fh:
         catalog = [entry["name"].replace(":", " / ", 1) for entry in json.load(fh)["classes"]]

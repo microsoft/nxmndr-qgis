@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The plugin's reachable surface equals docs/rebuild/UI_SURFACE.md.
+"""The plugin's reachable surface equals docs/UI_SURFACE.md.
 
 UI_SURFACE.md is the table of every entry point and the tests that prove it. Runs in
 QGIS's own Python (test_qt_cases.py). SurfaceGateTest builds the plugin with a minimal
@@ -74,7 +74,7 @@ from nxmndr_qgis.widgets import plugin_settings_dialog  # noqa: E402
 
 gdal.UseExceptions()
 
-TABLE = os.path.join(REPO_ROOT, "docs", "rebuild", "UI_SURFACE.md")
+TABLE = os.path.join(REPO_ROOT, "docs", "UI_SURFACE.md")
 STATUSES = ("kept", "removed", "hidden until ready")
 ROW = re.compile(r"^\|(?P<entry>.+?)\|\s*(?P<status>kept|removed|hidden until ready)\s*\|(?P<proof>.*)\|\s*$")
 LOCATOR = re.compile(r"`(?P<kind>menu|dock|tab|toolbar|action|button|checkbox|radio|option):(?P<text>[^`]+)`")
@@ -232,7 +232,7 @@ def _text_of(obj):
 
 
 class SurfaceGateTest(unittest.TestCase):
-    """docs/rebuild/UI_SURFACE.md against the running plugin."""
+    """docs/UI_SURFACE.md against the running plugin."""
 
     @classmethod
     def setUpClass(cls):

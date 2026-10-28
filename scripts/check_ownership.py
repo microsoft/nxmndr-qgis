@@ -7,7 +7,7 @@
 Reads only the rows between the ownership-table markers (| path | key | area | ...).
 Also fails on an unknown key, a key whose area name disagrees, and a row for a
 path that does not exist (rows outside src/ may name directories). Standard library
-only. Usage: python docs/rebuild/check_ownership.py [repo_root]
+only. Usage: python scripts/check_ownership.py [repo_root]
 """
 
 from __future__ import annotations
@@ -51,7 +51,7 @@ def table_rows(doc_path):
 
 
 def check(repo_root):
-    doc = os.path.join(repo_root, "docs", "rebuild", "OWNERSHIP.md")
+    doc = os.path.join(repo_root, "docs", "OWNERSHIP.md")
     rows = table_rows(doc)
     files = source_files(repo_root)
     owners = collections.defaultdict(list)
@@ -77,7 +77,7 @@ def check(repo_root):
 
 
 def main(argv):
-    repo_root = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(__file__), "..", ".."))
+    repo_root = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
     files, rows, errors = check(repo_root)
     counts = collections.Counter(owner for path, owner, _area in rows if path in files)
     print(f"{len(files)} source files, {len(rows)} table rows")

@@ -210,7 +210,7 @@ class PayloadSerializationTest(unittest.TestCase):
 
 
 class ServedSelectionTest(unittest.TestCase):
-    """unserved_reason: the paths the pipeline runs (docs/rebuild/UI_SURFACE.md, Model Browser)."""
+    """unserved_reason: the paths the pipeline runs (docs/UI_SURFACE.md, Model Browser)."""
 
     def test_served_paths(self):
         for payload in ({"source": "local", "path": "/m/tiny.onnx"},

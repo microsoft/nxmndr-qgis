@@ -4,7 +4,7 @@
 """Selector modules import without ML packages.
 
 The selector modules are the ``src/`` files OWNERSHIP.md assigns to the selector area
-(key 4). Static: ``docs/rebuild/check_host_imports.py`` reports no forbidden import in a
+(key 4). Static: ``scripts/check_host_imports.py`` reports no forbidden import in a
 selector file. Runtime: a fresh interpreter imports the modules and ``sys.modules`` is
 inspected. The Qt-free modules run in any Python; in the dev venv, where torchvision is
 installed, that shows they do not import it. All selector modules run under QGIS's
@@ -21,7 +21,7 @@ import _selector_support as support
 
 QT_SKIP_REASON = support.qt_skip_reason()
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHECKER = os.path.join(support.REPO_ROOT, "docs", "rebuild", "check_host_imports.py")
+CHECKER = os.path.join(support.REPO_ROOT, "scripts", "check_host_imports.py")
 
 # Modules outside the selector area that selector modules import. Their imports are
 # attributed to their own areas (core/ reaches nxmndr.session_protocol and rasterio through

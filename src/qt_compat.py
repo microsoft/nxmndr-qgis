@@ -6,7 +6,7 @@
 Only what cannot be written once for both generations through ``qgis.PyQt``. Scoped
 enums (``Qt.AlignmentFlag.AlignTop``), ``exec()`` and ``from qgis.PyQt.QtGui import
 QAction`` work unchanged on PyQt5 5.15 and PyQt6 and need no helper; see
-docs/rebuild/QT_MIGRATION.md.
+docs/QT_MIGRATION.md.
 """
 
 from __future__ import annotations

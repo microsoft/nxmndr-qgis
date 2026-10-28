@@ -3,7 +3,7 @@
 
 """Versioned v1 contracts of the nxmndr QGIS plugin (standard library only).
 
-Spec: docs/rebuild/CONTRACTS.md. This package must import under a pristine QGIS
+Spec: docs/CONTRACTS.md. This package must import under a pristine QGIS
 Python with nothing beyond the standard library: no numpy, qgis, PyQt or nxmndr.
 A contract changes only with a VERSION bump, updated fixtures and an updated spec.
 """

@@ -9,7 +9,7 @@ QGIS plugin ("Anaximander") that runs geospatial deep-learning models from QGIS:
 - **Remote compute.** Any nxmndr server of the matched version that QGIS can reach over gRPC.
 - **Protocol.** Local and remote tiled jobs use the same stream: `Capabilities`, `OpenSession`, one bidirectional `StreamPredict` for the whole job, `CloseSession`; cancelling sends `CancelSession` and cancels the stream. Tiles never travel over HTTP or over the worker's control channel.
 
-Details: `docs/rebuild/CONTRACTS.md`.
+Details: `docs/CONTRACTS.md`.
 
 ## Requirements
 
@@ -196,7 +196,7 @@ group's toggle shows or hides the preview grid only. Before a job, the preview g
 outlines the tiles the next run would submit with the view as it is now (layer, capture
 area, chip size, stride, band choices and SAM-style model).
 
-Every entry point, and the test that proves its path, is listed in `docs/rebuild/UI_SURFACE.md`.
+Every entry point, and the test that proves its path, is listed in `docs/UI_SURFACE.md`.
 
 ### Compute providers
 
@@ -326,17 +326,17 @@ A script that needs the authentication database then sets a known master passwor
 
 | QGIS | Platform | Qt / Python | What ran | Result |
 |---|---|---|---|---|
-| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `e160567`, lock `macos-arm64-cp312`; plugin `767dcc2`, 2026-10-13), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/rebuild/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 458 passed, 151 skipped, 0 failed (148 subtests) at `767dcc2`; earlier 449 / 148 / 0 at the merged release (backend `2969d93`) and 433 / 139 / 0 in each of three runs on 2026-09-30 |
+| 3.44.9 | macOS 26 arm64 | Qt 5.15.18, Python 3.12.11, NumPy 1.26.4 | the plugin test suite with the matched worker (backend `e160567`, lock `macos-arm64-cp312`; plugin `767dcc2`, 2026-10-13), including the release install simulation (`tst/release/_release_install_sim.py`: zip install through QGIS's plugin loader, host dependencies, worker from the lock, local and remote tiled jobs, cancel, settings persisted across restarts, unload) and the bounded-memory gate under QGIS's Python; earlier (2026-09-30) also with every QGIS run started after QGIS's startup (the QGIS 4 start mode, `docs/HARNESS.md` section 1) and `ci/lane_macos.sh`. The real GUI on this machine (UI theme Blend of Gray, Retina) ran the Hugging Face to remote GPU path against a server on a V100 host through an SSH tunnel | passed: 458 passed, 151 skipped, 0 failed (148 subtests) at `767dcc2`; earlier 449 / 148 / 0 at the merged release (backend `2969d93`) and 433 / 139 / 0 in each of three runs on 2026-09-30 |
 | 3.40.5 LTR | macOS, x86_64 bundle under Rosetta | Qt 5.15.2, Python 3.9.5 | the Qt5/Qt6 audit resolves every `src/` name against its bindings; every `src/` file compiles under its Python 3.9; `scripts/install_host_deps.py` installs the four host packages for it (cp39). A headless start was tried: this QGIS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin | static checks passed; the plugin never ran |
 | 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (plugin `13465c1`, 2026-10-13): the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 454 passed, 155 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
-| 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/rebuild/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 453 passed, 156 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
+| 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 453 passed, 156 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
 | any | Windows | | nothing: no Windows machine (the smoke lane is written, not executed). Open risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
 
 ## Unsupported combinations
 
 - **Interactive segmentation** (SLIC superpixels or a model decoder on cached embeddings,
   Geo-SAM style prompting in a separate panel): not in this release. Where the panel's
-  embeddings come from is an open design question (`docs/rebuild/OPEN_QUESTIONS.md`); SAM
+  embeddings come from is an open design question (`docs/OPEN_QUESTIONS.md`); SAM
   prompts work in the inference view.
 - **Local model files on a remote provider.** The server receives the file's path, not
   the file, so the path must exist on the server (for example shared storage). Hugging Face
@@ -347,7 +347,7 @@ A script that needs the authentication database then sets a known master passwor
   class) and `.pt` or `.pth` checkpoints with a class from its list; saved models of other
   kinds are not listed. Use ONNX or Hugging Face models.
   Torchvision detection, video, optical-flow and quantized models, and torchgeo models whose
-  forward needs more than one image, are not in the list (`docs/rebuild/CONTRACTS.md`,
+  forward needs more than one image, are not in the list (`docs/CONTRACTS.md`,
   section 8, item 47).
 - **Azure AI Foundry deployments as models.** The server cannot run them (a deployment has
   no model format), so the Model Browser has no Azure AI Foundry tab. The Azure AI Foundry
@@ -439,10 +439,11 @@ change to the wire client comes with a backend version bump. Then:
 nxmndr-qgis/
 ├── metadata.txt            # QGIS plugin metadata (the zip puts it in the package)
 ├── requirements-host.txt   # the only packages QGIS's Python gains (nxmndr-wire by release url and sha256)
-├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check
+├── scripts/                # install_host_deps, build_plugin_zip, refresh_wire_wheel, release_check,
+│                           # third_party_licenses, check_host_imports, check_ownership
 ├── src/                    # the plugin package (classFactory in __init__.py)
 ├── worker/                 # the worker package, its lock and install_worker_env.py
-├── docs/rebuild/           # contracts, ownership, cutover, open questions
+├── docs/                   # contracts, test harness, UI surface, file ownership, Qt5/Qt6 rules
 └── tst/                    # tests
 ```
 

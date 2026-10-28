@@ -1,15 +1,15 @@
 # nxmndr QGIS plugin: file ownership by maintenance area
 
-Contracts: `docs/rebuild/CONTRACTS.md`.
+Contracts: `docs/CONTRACTS.md`.
 
 ## Rules
 
 1. Every `src/**/*.py` file has exactly one row. Rows for other paths name an existing file or directory; a row for a file inside a listed directory is more specific and wins.
-2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it stays only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). A future maintainer needs only the area name. Keys and areas: `0` contracts (contracts, fixtures, the `docs/rebuild/` checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
+2. The **Area** column is the owner. The numeric **Key** column is the area's identifier: it stays only because two test helpers select rows by it (`tst/unit/selector/_selector_support.py` rows with key `4`, `tst/unit/qt/_qt_case_audit.py` rows with key `6`). A future maintainer needs only the area name. Keys and areas: `0` contracts (contracts, fixtures, the `scripts/check_*.py` checks), `2` runtime (worker process, worker environment, host dependencies), `3` pipeline (QGIS raster pipeline, streaming client, outputs), `4` selector (model sources and selection), `5` cloud (Quick Labels cloud settings, credentials, worker cloud helpers), `6` qt-ui (plugin UI, Qt5/Qt6 compatibility, overlay), `7` harness (headless QGIS tests and CI), `8` release (packaging, dependency manifests, README, release checks).
 3. A change in another area's file goes through that area's owner.
-4. A new `src/` file gets its row in the same commit. Check: `python docs/rebuild/check_ownership.py` (standard library only); it exits 1 on an unowned or double-owned `src/**/*.py` file, an unknown key, a key and area that disagree, or a row for a missing path.
+4. A new `src/` file gets its row in the same commit. Check: `python scripts/check_ownership.py` (standard library only); it exits 1 on an unowned or double-owned `src/**/*.py` file, an unknown key, a key and area that disagree, or a row for a missing path.
 
-Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, cloud 12, qt-ui 14. The segmentation package (`src/widgets/segmentation/`, 4 files: the panel is not loaded), the Azure AI Foundry model-source tab (`src/widgets/azure/azure_aifoundry_widget.py`: the server cannot run its selections) and Debug mode's flag (`src/debug_state.py`) are deleted; `docs/rebuild/UI_SURFACE.md` says why.
+Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, cloud 12, qt-ui 14. The segmentation package (`src/widgets/segmentation/`, 4 files: the panel is not loaded), the Azure AI Foundry model-source tab (`src/widgets/azure/azure_aifoundry_widget.py`: the server cannot run its selections) and Debug mode's flag (`src/debug_state.py`) are deleted; `docs/UI_SURFACE.md` says why.
 
 ## Ownership table
 
@@ -104,19 +104,18 @@ Counts: 82 `src/` files: contracts 8, runtime 11, pipeline 23, selector 14, clou
 | `.gitignore` | 8 | release | repository ignore rules |
 | `README.md` | 8 | release | user documentation: install, runtime setup, providers, credentials, tested versions, unsupported combinations |
 | `SECURITY.md` | 8 | release | security policy (Microsoft template) |
-| `docs/rebuild/CONTRACTS.md` | 0 | contracts | contracts and design decisions |
-| `docs/rebuild/HARNESS.md` | 7 | harness | how to run the lanes, the isolated-profile and matched-worker rules, adding a scenario |
-| `docs/rebuild/OPEN_QUESTIONS.md` | 8 | release | design questions left open on purpose |
-| `docs/rebuild/OWNERSHIP.md` | 0 | contracts | this table |
-| `docs/rebuild/QT_MIGRATION.md` | 6 | qt-ui | Qt5/Qt6 migration recipe and the supported-version decision |
-| `docs/rebuild/UI_SURFACE.md` | 6 | qt-ui | every user-reachable entry point with its status and proof; `tst/unit/qt/_qt_case_surface.py` checks its locators against the running plugin |
-| `docs/rebuild/check_host_imports.py` | 0 | contracts | static plugin-load-path import check |
-| `docs/rebuild/check_ownership.py` | 0 | contracts | check for this table |
+| `docs/CONTRACTS.md` | 0 | contracts | contracts and design decisions |
+| `docs/HARNESS.md` | 7 | harness | how to run the lanes, the isolated-profile and matched-worker rules, adding a scenario |
+| `docs/OWNERSHIP.md` | 0 | contracts | this table |
+| `docs/QT_MIGRATION.md` | 6 | qt-ui | Qt5/Qt6 migration recipe and the supported-version decision |
+| `docs/UI_SURFACE.md` | 6 | qt-ui | every user-reachable entry point with its status and proof; `tst/unit/qt/_qt_case_surface.py` checks its locators against the running plugin |
 | `metadata.txt` | 8 | release | QGIS plugin metadata (version range 3.40 to 4.99); the zip puts it at the package root |
 | `pyproject.toml` | 8 | release | QGIS-side dependency metadata (host packages only) and pytest configuration |
 | `requirements-host.txt` | 8 | release | the host packages QGIS's Python gains; the installer adds the nxmndr-wire release asset |
 | `requirements.txt` | 8 | release | QGIS-side requirements: includes requirements-host.txt |
 | `scripts/build_plugin_zip.py` | 8 | release | installable plugin zip (src/ + metadata.txt + worker/) |
+| `scripts/check_host_imports.py` | 0 | contracts | static plugin-load-path import check |
+| `scripts/check_ownership.py` | 0 | contracts | check for this table |
 | `scripts/install_host_deps.py` | 2 | runtime | host-dependency installer (QGIS's own pip, --target, outside the bundle) |
 | `scripts/refresh_wire_wheel.py` | 8 | release | builds the nxmndr-wire wheel from a backend commit, writes its url and sha256 line in requirements-host.txt, prints the release command |
 | `scripts/release_check.py` | 8 | release | release gates: wire wheel provenance (tag, url and sha256 checked against a rebuild, sha256 against the published asset) and backend commit, no tracked binaries, metadata, host manifests, Qt imports, NumPy shims, UI placeholder text, Qt audit, zip |

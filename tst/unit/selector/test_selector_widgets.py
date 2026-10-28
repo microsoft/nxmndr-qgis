@@ -154,7 +154,7 @@ class EverySourceEmitsOnceTest(SelectorTestCase):
         self.assertEqual([e["key"] for e in self.registry.list_models("huggingface")], ["org/model-1"])
 
     def test_next_and_previous_page_the_results(self):
-        # docs/rebuild/UI_SURFACE.md, Hugging Face tab: 15 results per page, one more requested to see a next page.
+        # docs/UI_SURFACE.md, Hugging Face tab: 15 results per page, one more requested to see a next page.
         selector, _ = self.make_selector()
         hf = selector.hf_widget
 
@@ -201,7 +201,7 @@ class EverySourceEmitsOnceTest(SelectorTestCase):
 
 
 class LocalTabTest(SelectorTestCase):
-    """docs/rebuild/UI_SURFACE.md, Model Browser: the Local tab offers and accepts only served paths."""
+    """docs/UI_SURFACE.md, Model Browser: the Local tab offers and accepts only served paths."""
 
     def test_a_pytorch_checkpoint_needs_a_model_class(self):
         selector, emitted = self.make_selector()

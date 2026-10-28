@@ -3,7 +3,7 @@
 
 """Host dependency contract v1 as data, for installers and import-firewall tests.
 
-See docs/rebuild/CONTRACTS.md section "Host dependency contract" for the evidence
+See docs/CONTRACTS.md section "Host dependency contract" for the evidence
 behind each entry. Nothing here imports the packages it names.
 """
 
@@ -83,7 +83,7 @@ HOST_FORBIDDEN = (
 FORBIDDEN_AFTER_TILED_RUN = HOST_FORBIDDEN + ("rasterio", "PIL", "cv2")
 
 # Runtime firewall (CONTRACTS.md 1.4). "PyQt5" and "PyQt6" in LOAD_PATH_FORBIDDEN are
-# a static-import rule, checked by docs/rebuild/check_host_imports.py. At runtime the
+# a static-import rule, checked by scripts/check_host_imports.py. At runtime the
 # host's own binding is already in sys.modules (qgis.PyQt imports it; QGIS 3.44.9
 # loads PyQt5 and 12 submodules before any plugin code runs), so the runtime lists
 # exempt the host binding and keep the other one forbidden. numpy is on no list:

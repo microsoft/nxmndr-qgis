@@ -642,7 +642,7 @@ def scenario_import_firewall(h, params):
     The host's own Qt binding is exempt at runtime: ``qgis.PyQt`` is implemented by
     importing it (QGIS 3: PyQt5 and a dozen submodules are in sys.modules before any plugin
     code runs, observed 2026-09-27), so sys.modules cannot tell a direct ``PyQt5`` import
-    from the shim. The direct-import rule is static (docs/rebuild/check_host_imports.py).
+    from the shim. The direct-import rule is static (scripts/check_host_imports.py).
     At runtime the other binding is forbidden: no PyQt5 in a Qt6 host, no PyQt6 in a Qt5 one.
     numpy needs no exemption: it is not on the lists, and ``import qgis.PyQt.QtCore`` already
     loads the host's numpy (QGIS 3.44.9), so the baseline shows it loaded.

@@ -37,7 +37,7 @@ Checks, each printed as PASS, FAIL, WARN or SKIP (exit status 1 on any FAIL):
   constructors and of Qt's text, tooltip, title, item and tab setters, and the module string
   constants they name) announces missing function: "coming soon", "under development",
   "not implemented", "TODO", "placeholder", "unavailable", "not yet" and the like; message
-  boxes are held to the first group only (docs/rebuild/UI_SURFACE.md). tst/unit/qt/_qt_case_surface.py applies the same patterns
+  boxes are held to the first group only (docs/UI_SURFACE.md). tst/unit/qt/_qt_case_surface.py applies the same patterns
   to the text of the running plugin.
 - ``plugin-zip``: with ``--zip``, the archive holds one plugin package with its
   metadata.txt, the canonical model selector and the worker installer, and no caches.

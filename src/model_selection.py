@@ -581,7 +581,7 @@ def unserved_reason(selection: ModelSelection, catalog_classes: Optional[Iterabl
     checkpoint with the Ultralytics YOLO class or a served catalog class
     (``catalog_classes``, default ``catalog_model_classes()``; the Local tab passes the
     classes it offers). Anything else reaches a path the server refuses or that has no
-    end-to-end test (docs/rebuild/UI_SURFACE.md).
+    end-to-end test (docs/UI_SURFACE.md).
     """
 
     fmt, model_class = selection.format, selection.model_class

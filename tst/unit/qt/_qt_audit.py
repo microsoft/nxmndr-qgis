@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Static Qt5/Qt6 audit of plugin source files (recipe in docs/rebuild/QT_MIGRATION.md).
+"""Static Qt5/Qt6 audit of plugin source files (recipe in docs/QT_MIGRATION.md).
 
 Run it with QGIS's own Python, because it resolves names against the installed Qt and
 QGIS bindings::

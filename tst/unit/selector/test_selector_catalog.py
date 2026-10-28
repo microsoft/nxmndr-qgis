@@ -28,7 +28,7 @@ search = support.import_search_module()
 
 
 class LocalModelClassesTest(unittest.TestCase):
-    """docs/rebuild/UI_SURFACE.md, Model Browser: the Local tab offers the classes the backend serves."""
+    """docs/UI_SURFACE.md, Model Browser: the Local tab offers the classes the backend serves."""
 
     def test_without_a_ready_worker_yolo_and_the_frozen_catalog_are_offered(self):
         self.assertEqual(LOCAL_MODEL_CLASSES, (ULTRALYTICS_YOLO,))

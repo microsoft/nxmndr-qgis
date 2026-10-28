@@ -42,7 +42,7 @@ $env:NXMNDR_HOST_DEPS_DIR = (Join-Path (Resolve-Path $Artifacts) "host-deps")
 $Wheel = (Get-ChildItem (Join-Path $WireDir "nxmndr_wire-*.whl") | Select-Object -First 1).FullName
 & $QgisPython.FullName scripts\install_host_deps.py --wire-wheel $Wheel
 if ($LASTEXITCODE -ne 0) { throw "install_host_deps.py failed" }
-& $QgisPython.FullName -B docs\rebuild\check_host_imports.py
+& $QgisPython.FullName -B scripts\check_host_imports.py
 if ($LASTEXITCODE -ne 0) { throw "forbidden imports on the plugin load path" }
 Remove-Item Env:\NXMNDR_HOST_DEPS_DIR
 

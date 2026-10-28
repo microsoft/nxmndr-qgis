@@ -4,7 +4,7 @@
 """Qt5/Qt6 static audit of the plugin's Qt UI files: no direct PyQt import, no Qt5-only construct.
 
 Runs in QGIS's own Python (test_qt_cases.py), because the audit resolves names against
-the installed bindings. The file list is the docs/rebuild/OWNERSHIP.md rows with key 6
+the installed bindings. The file list is the docs/OWNERSHIP.md rows with key 6
 (area qt-ui), so a new file of that area is audited as soon as its row exists.
 """
 
@@ -15,7 +15,7 @@ import unittest
 from _qt_audit import audit_file, audit_source
 from _qt_support import REPO_ROOT
 
-OWNERSHIP = os.path.join(REPO_ROOT, "docs", "rebuild", "OWNERSHIP.md")
+OWNERSHIP = os.path.join(REPO_ROOT, "docs", "OWNERSHIP.md")
 ROW = re.compile(r"^\|\s*`(?P<path>src/[^`]+\.py)`\s*\|\s*(?P<owner>[^|\s]+)\s*\|")
 
 

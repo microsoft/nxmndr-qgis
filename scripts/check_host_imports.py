@@ -14,7 +14,7 @@ unlisted / FORBIDDEN against ``contracts.host``. Then lists imports anywhere und
 bodies) of ``contracts.host.HOST_FORBIDDEN``. Exit status 1 if either list has a
 forbidden entry.
 
-Standard library only. Usage: python docs/rebuild/check_host_imports.py [repo_root]
+Standard library only. Usage: python scripts/check_host_imports.py [repo_root]
 This is a static check; the runtime firewall test (import the plugin inside QGIS
 and inspect sys.modules) is tst/integration/test_harness_import_firewall.py.
 """
@@ -131,7 +131,7 @@ def anywhere(repo_root, forbidden, forbidden_loaded):
 
 
 def main(argv):
-    repo_root = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(__file__), "..", ".."))
+    repo_root = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
     sys.path.insert(0, os.path.join(repo_root, "src"))
     from contracts.host import HOST_FORBIDDEN, LOAD_PATH_ALLOWED_THIRD_PARTY, LOAD_PATH_FORBIDDEN, forbidden_loaded
 
