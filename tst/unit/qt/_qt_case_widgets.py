@@ -5,8 +5,8 @@
 
 Runs in QGIS's own Python (test_qt_cases.py). Covers what constructs on a pristine
 QGIS: the SAM toolbar and its map tools (QgsMapMouseEvent.originalMapPoint in place of
-toMapCoordinates(event.pos())) and the Geo-SAM text prompt toolbar. The inference view
-is constructed in _qt_case_view.py.
+toMapCoordinates(event.pos())) and the Quick Labels panel. The inference view is
+constructed in _qt_case_view.py.
 """
 
 import unittest
@@ -25,7 +25,6 @@ from qgis.gui import QgisInterface, QgsMapCanvas, QgsMapMouseEvent  # noqa: E402
 from qgis.PyQt.QtCore import QEvent, QPoint, Qt  # noqa: E402
 from qgis.PyQt.QtWidgets import QApplication, QMainWindow  # noqa: E402
 
-from nxmndr_qgis.widgets.geo_sam_prompt_toolbar import GeoSamPromptToolbar  # noqa: E402
 from nxmndr_qgis.widgets.sam_toolbar import SAMToolbar  # noqa: E402
 
 
@@ -88,10 +87,6 @@ class SamToolbarTest(unittest.TestCase):
 
 
 class PanelsConstructTest(unittest.TestCase):
-    def test_geo_sam_prompt_toolbar(self):
-        toolbar = GeoSamPromptToolbar()
-        self.assertEqual(toolbar.text_prompt.count(), 4)
-
     def test_quick_labels_panel_constructs_without_pil_cv2_rasterio_or_nxmndr(self):
         # Pristine QGIS ships no PIL or cv2 (an import would fail here), and rasterio and
         # nxmndr must not load either.

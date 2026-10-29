@@ -28,25 +28,17 @@ Contracts: `docs/CONTRACTS.md`.
 | `src/contracts/selection.py` | 0 | contracts | ModelSelection v1, ProviderConfig v1 |
 | `src/contracts/tiles.py` | 0 | contracts | TileManifest v1, tile states, stream context keys, SAM option codec |
 | `src/contracts/worker.py` | 0 | contracts | process-control NDJSON messages |
-| `src/controller.py` | 6 | qt-ui | view controller (local / Hugging Face view switching); no module imports it |
 | `src/core/__init__.py` | 3 | pipeline | core package exports (QGIS-free inference helpers) |
 | `src/core/adapters.py` | 3 | pipeline | `RasterSourceAdapter` and `GdalRasterAdapter`: read one tile's chip from the job's input raster |
 | `src/core/decode.py` | 3 | pipeline | decode StreamPredict responses into chip-grid arrays (all result families; host NumPy only) |
 | `src/core/logging.py` | 3 | pipeline | QGIS-free logger helper used by core |
-| `src/core/protocol.py` | 3 | pipeline | lazy re-export of `nxmndr.session_protocol` names and an unused `RasterSource`; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
 | `src/core/status.py` | 3 | pipeline | producer-side tile state for one job and its session (`TileStateTracker`): validated transitions, job events in order |
 | `src/core/tiling.py` | 3 | pipeline | windowed tile iterator and assembler (bounded, incremental, halo-correct) |
 | `src/host_deps.py` | 2 | runtime | host-dependency directory: locate, append to sys.path, status |
 | `src/inference/__init__.py` | 3 | pipeline | inference package; imports nothing at load time |
-| `src/inference/backends.py` | 3 | pipeline | empty module: the in-QGIS backends are removed and every job runs over the gRPC stream; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
-| `src/inference/capture_io.py` | 3 | pipeline | empty module (docstring only); no module imports it |
-| `src/inference/contracts.py` | 3 | pipeline | unused `InferenceRequest` dataclasses (jobs use `contracts.JobRequest`); no module imports it |
 | `src/inference/io.py` | 3 | pipeline | prediction raster writer; layers attach on the main thread only |
 | `src/inference/orchestrator.py` | 3 | pipeline | tiled inference orchestration |
 | `src/inference/prompts.py` | 3 | pipeline | SAM prompt mapping into each tile's chip pixels, with the per-tile selection and empty-tile policy |
-| `src/inference/remote_runner.py` | 3 | pipeline | empty module (docstring only); no module imports it |
-| `src/inference/session.py` | 3 | pipeline | empty module: the client tile pool is removed and one bounded stream per job carries the tiles; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
-| `src/inference/session_client.py` | 3 | pipeline | empty module: the HTTP session client is removed and there is no HTTP fallback; only `tst/unit/pipeline/test_pipeline_imports.py` imports it |
 | `src/inference/streaming.py` | 3 | pipeline | one tiled gRPC session (Capabilities gate, OpenSession, one StreamPredict, CloseSession, CancelSession) |
 | `src/inference/tiling.py` | 3 | pipeline | tiling parameter parsing and resolution |
 | `src/model_registry.py` | 4 | selector | persistent previous-model registry; allowlisted, secret-free serialization; `ModelUsageRegistryMixin` |
@@ -72,7 +64,6 @@ Contracts: `docs/CONTRACTS.md`.
 | `src/widgets/azure/__init__.py` | 4 | selector | Azure package exports (the sign-in dialog) |
 | `src/widgets/azure/azure_login_dialog.py` | 5 | cloud | Azure device-code sign-in dialog (credential acquisition) |
 | `src/widgets/canvas.py` | 3 | pipeline | canvas capture, capture extent, georeferenced capture write |
-| `src/widgets/geo_sam_prompt_toolbar.py` | 6 | qt-ui | SAM text-prompt toolbar UI |
 | `src/widgets/huggingface/__init__.py` | 4 | selector | Hugging Face package exports |
 | `src/widgets/huggingface/hf_runtime.py` | 4 | selector | Hugging Face token helpers and source normalization |
 | `src/widgets/huggingface/huggingface.py` | 4 | selector | Hugging Face search result list and search manager |

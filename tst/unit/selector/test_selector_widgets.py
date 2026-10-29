@@ -416,7 +416,7 @@ class PreparedSpecHandoffTest(SelectorTestCase):
         selection = normalize_selection(payload)
         info = prepare_model_info({**payload, SELECTION_KEY: selection.to_dict()}, settings=self.settings)
         spec = info["model_spec"]
-        # The predicate inference/backends.py LocalInferenceBackend.load_model uses.
+        # A dataclass with a repo_id: the spec prepare_model_info builds for a Hugging Face selection.
         self.assertTrue(dataclasses.is_dataclass(spec) and getattr(spec, "repo_id", None))
         self.assertEqual((spec.repo_id, spec.filename, spec.revision, spec.cache_dir),
                          ("org/m", "model.safetensors", "v1", "/settings/cache"))

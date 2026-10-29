@@ -34,7 +34,7 @@ class OwnedFilesAuditTest(unittest.TestCase):
         files = owned_files()
         self.assertIn("src/ui.py", files)
         self.assertIn("src/widgets/tiling.py", files)
-        self.assertGreaterEqual(len(files), 14)
+        self.assertGreaterEqual(len(files), 12)
 
     def test_owned_files_have_no_qt5_only_constructs(self):
         report = {}
