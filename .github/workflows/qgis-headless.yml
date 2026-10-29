@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 #
 # Headless QGIS lanes for the nxmndr QGIS plugin. How to run each lane
-# locally, what each image verifies, the isolated-profile and matched-worker rules: docs/HARNESS.md.
+# locally and the matched-worker rule: README, Running the tests.
 #
 # Lanes:
 #   ltr-noble      qgis/qgis:ltr-noble, digest-pinned: QGIS 3.44.15, Qt5, Ubuntu 24.04, Python 3.12, NumPy 1.26.4
@@ -129,7 +129,8 @@ jobs:
           - lane: 4.2.3-trixie
             image: qgis/qgis@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877
             lock: linux-x86_64-cp313
-            # full contains unit; its QGIS runs start deferred on QGIS 4 (docs/HARNESS.md section 1)
+            # full contains unit; its QGIS runs start deferred: QGIS 4.2.3 crashes when a layer is
+            # added before its welcome screen exists
             stages: boot runtime-qt full
     env:
       LANE: ${{ matrix.lane }}

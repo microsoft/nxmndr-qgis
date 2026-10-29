@@ -203,7 +203,7 @@ def test_local_delineate_anything_through_selector_and_managed_worker(case_study
 
     ids = _ids_across_tiles(case_study["array"]("delineate_anything"), rank)
     per_tile = sum(len(np.unique(fields[rs, cs][fields[rs, cs] != 0])) for _, rs, cs in fx.tile_windows(1024, 1024, 512))
-    assert len(ids) == per_tile  # no cross-tile reconciliation (YOLO keeps full-chip instances, CONTRACTS.md 2.2)
+    assert len(ids) == per_tile  # no cross-tile reconciliation (YOLO keeps full-chip instances)
     worker = case_study["data"]["worker"]
     assert worker["state"] == "ready" and worker["capabilities"]["instance_model_classes"] == "ultralytics_yolo"
     assert case_study["data"]["worker_stop"] == {"stopped": True, "final_state": "idle"}

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Static Qt5/Qt6 audit of plugin source files (recipe in docs/QT_MIGRATION.md).
+"""Static Qt5/Qt6 audit of plugin source files.
 
 Run it with QGIS's own Python, because it resolves names against the installed Qt and
 QGIS bindings::
@@ -21,8 +21,9 @@ It reports, per file and line:
   this host at all, in neither form;
 - ``qvariant-type``: ``QVariant.<Type>`` (field types are ``QMetaType.Type`` in Qt6).
 
-Mouse-event positions (``event.pos()``) and QAction's module cannot be decided
-statically in every case; the recipe covers them. Exit status 1 when anything is found.
+Mouse-event positions (``event.pos()``: use ``qt_compat.mouse_event_point``) and QAction's
+module (take it from ``qgis.PyQt.QtGui``) cannot be decided statically in every case. Exit
+status 1 when anything is found.
 
 The labels do not depend on the binding: the same source gives the same findings under
 PyQt5 (QGIS 3) and PyQt6 (QGIS 4). For the examples in ``_qt_case_audit.AuditToolTest``:

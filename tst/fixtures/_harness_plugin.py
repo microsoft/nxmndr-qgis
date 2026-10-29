@@ -285,7 +285,7 @@ def _no_stray_processes(request):
 
     import _harness_servers as servers
 
-    if sys.platform == "win32":  # no ps; the Windows smoke lane does not claim this check
+    if sys.platform == "win32":  # no ps on Windows
         return
     base = str(request.config._tmp_path_factory.getbasetemp())
     strays = find_strays({base, os.path.realpath(base)}, servers.LIVE_PIDS)

@@ -42,6 +42,7 @@ TERMINAL_TILE_STATES = frozenset({"ok", "error", "cancelled"})
 
 # core/status.py TileStateTracker._allowed holds the same table and asserts that the two
 # are equal. Same-state entries are legal but carry no new information.
+# pending -> ok is legal, but the producer still passes through in_flight.
 TILE_TRANSITIONS: Mapping[str, frozenset] = {
     "pending": frozenset({"pending", "in_flight", "cancelled", "error", "ok"}),
     "in_flight": frozenset({"in_flight", "ok", "error", "cancelled"}),
@@ -278,6 +279,8 @@ META_RESULT_TYPE = "result_type"
 ERROR_SCOPES = ("tile", "stream")
 PAYLOAD_FORMATS = ("raw", "npz")
 RESULT_TYPES = ("segmentation_mask", "bounding_boxes", "embeddings", "raw")
+# The v1 server never sends backpressure or resource_exhausted: the host's max_inflight
+# window bounds the stream. Both stay in the vocabulary; a host handles them like any other code.
 ERROR_CODES = (
     "missing_tile_id",
     "duplicate_tile_id",

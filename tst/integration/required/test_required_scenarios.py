@@ -186,7 +186,7 @@ def test_browse_select_and_restore_models(required_env, request):
     run = _run(env, request.config, [{"name": "model_browser", **_params(
         env, onnx_model=env["models"]["float32"], yolo_checkpoint=env["yolo_checkpoint"])}], "browser")
     data = run.scenario("model_browser")
-    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]  # docs/UI_SURFACE.md, Model Browser
+    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]
     # no local worker is ready here: the list frozen from the locked worker (src/model_catalog.json)
     with open(os.path.join(_harness_qgis.REPO_ROOT, "src", "model_catalog.json"), encoding="utf-8") as fh:
         catalog = [entry["name"].replace(":", " / ", 1) for entry in json.load(fh)["classes"]]
@@ -241,7 +241,7 @@ def test_packaged_plugin_installs_and_loads_through_the_qgis_plugin_path(require
     data = run.scenario("plugin_package")
     # sync start: QGIS has not filled qgis.utils.plugin_paths yet and the scenario sets the profile's
     # directory; deferred start (QGIS 4): QGIS filled it at startup, the profile's directory first, then
-    # its own python/plugins (HARNESS.md section 1, start modes)
+    # its own python/plugins
     if run.result["driver_mode"]["deferred"]:
         assert data["plugin_paths_at_startup"] == data["plugin_paths"], data
         assert data["plugin_paths"][0] == data["home_plugins_path"] and len(data["plugin_paths"]) == 2, data

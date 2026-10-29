@@ -99,7 +99,7 @@ class QuickLabelsWidget(QuickLabelsCloudMixin, QuickLabelsRasterMixin, QWidget):
         """Load persisted quick label preferences and wire change handlers."""
 
         self._apply_quick_label_settings_to_ui()
-        # toggled(bool): stateChanged(int) never equals Qt.Checked in PyQt6 (QT_MIGRATION rule 5).
+        # toggled(bool): stateChanged(int) never equals Qt.Checked in PyQt6.
         self.alignment_checkbox.toggled.connect(
             self._handle_alignment_checkbox_changed
         )

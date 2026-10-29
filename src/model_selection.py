@@ -9,10 +9,10 @@ maps the legacy payload shapes (``source`` ``hf``/``local``/``url``/``azure_foun
 remote-registry entries) onto the frozen vocabulary; the worker resolves constructors
 and ML specs from the resulting pure data.
 
-Load-path rule (CONTRACTS.md 1.4): this module imports only the standard library and
-``contracts`` at module scope. It never imports torchvision, ultralytics or
-``nxmndr.models``. ``provider_registry`` (Qt) is imported lazily by
-``prepare_model_info``.
+Load-path rule (tst/unit/selector/test_selector_imports.py checks it): this module
+imports only the standard library and ``contracts`` at module scope. It never imports
+torchvision, ultralytics or ``nxmndr.models``. ``provider_registry`` (Qt) is imported
+lazily by ``prepare_model_info``.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ LOCAL_MODEL_CLASSES = (ULTRALYTICS_YOLO,)
 # ``InferenceService.Capabilities``.
 INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 
-# The PyTorch model catalog (backend ``nxmndr.models.catalog``; CONTRACTS.md 2.8).
+# The PyTorch model catalog (backend ``nxmndr.models.catalog``).
 # A PyTorch ``model_class`` of the form ``torchvision:<name>`` or ``torchgeo:<name>`` is
 # built by that family's ``get_model(name)`` in the server's PyTorch worker. A server lists
 # the names it serves under this capability key (comma-separated, ordered by family, then
@@ -55,7 +55,7 @@ INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 PYTORCH_MODEL_CLASSES_CAPABILITY = "pytorch_model_classes"
 # The served catalog names whose model takes one square chip size only, as
 # ``<name>=<pixels>``, comma-separated, in the order of ``pytorch_model_classes``; a chip of
-# another size fails its tile (backend ``catalog.list_input_sizes``; CONTRACTS.md 2.8). The
+# another size fails its tile (backend ``catalog.list_input_sizes``). The
 # inference view sets and locks its chip size from it.
 PYTORCH_MODEL_INPUT_SIZES_CAPABILITY = "pytorch_model_input_sizes"
 CATALOG_FAMILIES = ("torchvision", "torchgeo")
@@ -448,8 +448,7 @@ class HfArtifactSpec:
 
     Pure data. As ``model_info["model_spec"]`` it makes
     ``provider_registry.build_provider_options`` offer the remote providers. It carries no
-    token: credentials are resolved just before use, never stored in a selection
-    (CONTRACTS.md 4).
+    token: credentials are resolved just before use, never stored in a selection.
     """
 
     repo_id: str
@@ -581,7 +580,7 @@ def unserved_reason(selection: ModelSelection, catalog_classes: Optional[Iterabl
     checkpoint with the Ultralytics YOLO class or a served catalog class
     (``catalog_classes``, default ``catalog_model_classes()``; the Local tab passes the
     classes it offers). Anything else reaches a path the server refuses or that has no
-    end-to-end test (docs/UI_SURFACE.md).
+    end-to-end test.
     """
 
     fmt, model_class = selection.format, selection.model_class

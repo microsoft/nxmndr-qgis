@@ -16,13 +16,13 @@ mask waits for the response. So host memory is about ``window`` chips plus the
 writers' own buffers, whatever the raster size. The same window is passed to the
 wire client, which enforces it too.
 
-Tile states (CONTRACTS.md 2.7) go through ``core.status.TileStateTracker``:
+Tile states go through ``core.status.TileStateTracker``:
 ``pending`` at start, ``in_flight`` when the tile's first message is about to be
 sent, ``ok`` after its result is decoded, validated and written, ``error`` for a
 tile-scope server error or a host failure, ``cancelled`` for user cancellation and
 for tiles skipped by the prompt policy. Events are published as they happen.
 After each tile that was written, one ``output_progress`` event per raster output
-names the file and what it holds so far (CONTRACTS.md 2.7): the
+names the file and what it holds so far: the
 GeoTIFFs live at their final path from the first tile on, so the main thread can
 show them while the job runs.
 
@@ -40,7 +40,7 @@ ends ``error`` and deletes partial outputs; a stream that completes ends
 the outputs and counted in the message, and ``error`` otherwise (``no_result``; the
 message counts the failed tiles and gives the first failed tile's reason).
 
-A tile is ``ok`` only when every output took it (CONTRACTS.md 2.7). When
+A tile is ``ok`` only when every output took it. When
 one writer fails, ``OutputSet.write`` invalidates the tile in every output it
 touched and the tile is ``error`` (``write_failed``); when that invalidation fails
 too, the outputs cannot be trusted and the job ends ``error`` (``write_failed``)
@@ -66,7 +66,7 @@ from .prompts import has_geometry, plan_tile_prompts
 
 @dataclass(frozen=True)
 class StreamLimits:
-    """Negotiated at OpenSession (CONTRACTS.md 2.8)."""
+    """Negotiated at OpenSession."""
 
     max_inflight: int
     chunk_bytes: int
@@ -148,7 +148,8 @@ class JobControl:
         """Mark the job cancelled and end its active stream at once; any thread, no network wait.
 
         The job's own thread then publishes the terminal event and sends CancelSession and
-        CloseSession, in that order; the cancelling thread sends no session RPC (CONTRACTS.md 7).
+        CloseSession, in that order; the cancelling thread sends no session RPC. A CancelSession
+        from this thread could reach the server after CloseSession and end the session ``closed``.
         """
 
         with self._lock:
@@ -404,7 +405,7 @@ class _Cancelled(Exception):
 
 
 def build_manifest(request: JobRequest, *, session_id: str) -> TileManifest:
-    """The authoritative tile manifest of a tiled request (CONTRACTS.md 2.2)."""
+    """The authoritative tile manifest of a tiled request."""
 
     inp = request.input
     return TileManifest.build(

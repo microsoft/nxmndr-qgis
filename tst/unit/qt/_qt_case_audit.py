@@ -1,44 +1,41 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Qt5/Qt6 static audit of the plugin's Qt UI files: no direct PyQt import, no Qt5-only construct.
+"""Qt5/Qt6 static audit of the plugin's source files: no direct PyQt import, no Qt5-only construct.
 
 Runs in QGIS's own Python (test_qt_cases.py), because the audit resolves names against
-the installed bindings. The file list is the docs/OWNERSHIP.md rows of area qt-ui,
-so a new file of that area is audited as soon as its row exists.
+the installed bindings. The file list is every src/**/*.py file, so a new file is audited
+as soon as it exists.
 """
 
 import os
-import re
 import unittest
 
 from _qt_audit import audit_file, audit_source
 from _qt_support import REPO_ROOT
 
-OWNERSHIP = os.path.join(REPO_ROOT, "docs", "OWNERSHIP.md")
-ROW = re.compile(r"^\|\s*`(?P<path>src/[^`]+\.py)`\s*\|\s*(?P<area>[^|\s]+)\s*\|")
 
-
-def owned_files(area="qt-ui"):
+def source_files():
     paths = []
-    with open(OWNERSHIP, encoding="utf-8") as fh:
-        for line in fh:
-            match = ROW.match(line.strip())
-            if match and match.group("area") == area:
-                paths.append(match.group("path"))
+    for base, dirs, files in os.walk(os.path.join(REPO_ROOT, "src")):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for name in sorted(files):
+            if name.endswith(".py"):
+                paths.append(os.path.relpath(os.path.join(base, name), REPO_ROOT).replace(os.sep, "/"))
     return paths
 
 
-class OwnedFilesAuditTest(unittest.TestCase):
-    def test_owned_files_are_listed(self):
-        files = owned_files()
+class SourceFilesAuditTest(unittest.TestCase):
+    def test_source_files_are_listed(self):
+        files = source_files()
         self.assertIn("src/ui.py", files)
         self.assertIn("src/widgets/tiling.py", files)
+        self.assertIn("src/contracts/host.py", files)  # not only the Qt UI files
         self.assertGreaterEqual(len(files), 12)
 
-    def test_owned_files_have_no_qt5_only_constructs(self):
+    def test_source_files_have_no_qt5_only_constructs(self):
         report = {}
-        for path in owned_files():
+        for path in source_files():
             findings = audit_file(os.path.join(REPO_ROOT, path))
             if findings:
                 report[path] = findings

@@ -5,5 +5,5 @@
 
 Import the submodules directly (``inference.orchestrator``, ``inference.streaming``,
 ``inference.io``). This package imports nothing at load time, so it stays off the
-plugin-load path's dependency list (CONTRACTS.md 1.4).
+plugin-load path's dependency list.
 """

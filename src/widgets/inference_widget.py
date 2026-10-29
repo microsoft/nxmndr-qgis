@@ -70,13 +70,13 @@ TASK_CHOICES = [
 
 EMBEDDING_TASK_VALUES = {"embedding"}
 # Why "Return embeddings" is off for an instance model: the server fails every tile of an
-# ultralytics_yolo request that asks for embeddings (CONTRACTS.md 2.9).
+# ultralytics_yolo request that asks for embeddings.
 INSTANCE_MODEL_EMBEDDINGS_TOOLTIP = (
     "Ultralytics YOLO models return instance masks without embeddings; "
     "the server fails every tile of a request that asks for them."
 )
 # Why the chip size is locked for a catalog class that takes one chip size only: the server
-# fails every tile of another size (CONTRACTS.md 2.6).
+# fails every tile of another size.
 FIXED_CHIP_SIZE_NOTE = "{model} takes only {size} x {size} chips."
 # The status line while a local job waits for its worker to start. No tile is sent before the worker
 # is ready, so the job has no progress to show, and a cold start took 42 s on an Apple M4 Max (97 s
@@ -640,7 +640,8 @@ class InferenceWidget(InferenceJobMixin, ModelUsageRegistryMixin, QWidget):
     def _read_required_chip_size(self, model_class: str) -> Optional[int]:
         """The chip size ``model_class`` requires: the ready worker's Capabilities, else
         src/model_catalog.json (``model_selection.required_input_size``); read once, when the
-        view opens."""
+        view opens. The size belongs to the architecture, so it also holds for a remote
+        provider."""
 
         capabilities = None
         if callable(self.worker_capabilities):

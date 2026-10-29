@@ -794,8 +794,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIn("test task released", self.widget.status_label.text())
 
     def test_return_embeddings_is_off_for_an_instance_model(self):
-        # The server fails every tile of an ultralytics_yolo request with return_embeddings
-        # (CONTRACTS.md 2.9). A Saved entry may still carry return_embeddings=True.
+        # The server fails every tile of an ultralytics_yolo request with return_embeddings.
+        # A Saved entry may still carry return_embeddings=True.
         yolo = InferenceWidget({"name": "delineate", "path": "/tmp/delineate.pt", "source": "local",
                                 "model_class": "ultralytics_yolo", "return_embeddings": True}, iface=self.iface)
         self.addCleanup(yolo.cleanup)

@@ -127,7 +127,7 @@ class InstallerTest(unittest.TestCase):
             self.assertTrue({"numpy", "torch", "grpcio", "protobuf", "aiohttp"} <= names, lock)
             self.assertNotIn("nxmndr", names, lock)  # installed from source, never from an index
             # rasterio is allowed: torchgeo (the nxmndr[geo] extra) requires it, and it loads only in the
-            # worker process; the QGIS process must never load it (CONTRACTS.md 1.4).
+            # worker process; contracts.host forbids it in QGIS on the load path and after a tiled run.
             self.assertFalse(names & {"gdal", "pyqt5", "pyqt6", "qgis"}, lock)
             if os.path.basename(lock).startswith("linux-"):  # CPU-only torch; never CUDA runtime wheels
                 cuda = {n for n in names if re.match(r"(nvidia-[a-z0-9-]+-cu\d+|triton)$", n)}

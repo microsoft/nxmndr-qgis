@@ -276,7 +276,7 @@ class GdalAdapterTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class ProgressiveGeoTiffTest(unittest.TestCase):
-    """The GeoTIFF lifecycle that lets a layer show a running job (CONTRACTS.md 2.7 and 4)."""
+    """The GeoTIFF lifecycle that lets a layer show a running job."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-progressive-")
@@ -382,7 +382,7 @@ class ProgressiveGeoTiffTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class TransactionalOutputTest(unittest.TestCase):
-    """A tile is ok only when every output took it (CONTRACTS.md 2.7, output consistency),
+    """A tile is ok only when every output took it,
     with the real GeoTIFF, GeoPackage and embedding writers."""
 
     def setUp(self):
@@ -457,7 +457,7 @@ class TransactionalOutputTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY and sup.HAVE_RASTERIO, "needs osgeo, numpy and rasterio")
 class RasterioComparisonTest(unittest.TestCase):
-    """The GDAL adapter against the optional rasterio adapter, chip by chip (CONTRACTS.md section 6)."""
+    """The GDAL adapter against the optional rasterio adapter, chip by chip."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-rio-")

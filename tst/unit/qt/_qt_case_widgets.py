@@ -101,7 +101,7 @@ class PanelsConstructTest(unittest.TestCase):
         widget = QuickLabelsWidget(iface=iface, settings=settings, worker_supervisor=lambda: None)
         loaded = sorted(m for m in sys.modules if m.split(".")[0] in ("PIL", "cv2", "rasterio", "nxmndr"))
         self.assertEqual(loaded, [])
-        # QT_MIGRATION.md rule 5: the options persist through toggled(bool).
+        # The options persist through toggled(bool): stateChanged(int) never equals Qt.Checked in PyQt6.
         previous = (settings.quick_labels_align_output(), settings.quick_labels_vectorize_output())
         self.addCleanup(settings.set_quick_labels_align_output, previous[0])
         self.addCleanup(settings.set_quick_labels_vectorize_output, previous[1])

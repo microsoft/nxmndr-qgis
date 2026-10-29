@@ -6,13 +6,12 @@
 
 Follows module-level imports (not ``if TYPE_CHECKING``) from ``src/__init__.py``
 through the plugin package, plus the imports inside the bodies of the load-path entry
-points ``classFactory``, ``initGui`` and ``show_settings_dialog`` (CONTRACTS.md 1.4:
-classFactory, initGui, opening Settings; the plugin imports its UI inside
-``classFactory``, so module-level imports alone would stop at two files). Other function
-bodies are not followed. Reports every non-stdlib import it reaches, labelled allowed /
-unlisted / FORBIDDEN against ``contracts.host``. Then lists imports anywhere under src/ (including function
-bodies) of ``contracts.host.HOST_FORBIDDEN``. Exit status 1 if either list has a
-forbidden entry.
+points ``classFactory``, ``initGui`` and ``show_settings_dialog`` (the plugin imports its
+UI inside ``classFactory``, so module-level imports alone would stop at two files). Other
+function bodies are not followed. Reports every non-stdlib import it reaches, labelled
+allowed / unlisted / FORBIDDEN against ``contracts.host``. Then lists imports anywhere
+under src/ (including function bodies) of ``contracts.host.HOST_FORBIDDEN``. Exit status 1
+if either list has a forbidden entry.
 
 Standard library only. Usage: python scripts/check_host_imports.py [repo_root]
 This is a static check; the runtime firewall test (import the plugin inside QGIS
@@ -26,7 +25,7 @@ import os
 import sys
 
 
-# Functions whose bodies run on the plugin-load path (CONTRACTS.md 1.4).
+# Functions whose bodies run on the plugin-load path.
 ENTRY_FUNCTIONS = frozenset({"classFactory", "initGui", "show_settings_dialog"})
 
 

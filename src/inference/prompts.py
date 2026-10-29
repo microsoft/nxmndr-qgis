@@ -3,7 +3,7 @@
 
 """Map one SAM object prompt into each tile's chip pixels (standard library only).
 
-Encoding on the wire: CONTRACTS.md 2.5 (``contracts.encode_sam_prompt_options``):
+Encoding on the wire (``contracts.encode_sam_prompt_options``):
 chip pixels, ``x`` = column, ``y`` = row, origin at the top-left corner of the
 chip's top-left pixel; all points and the box form one object prompt.
 

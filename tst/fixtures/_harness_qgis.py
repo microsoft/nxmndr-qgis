@@ -61,8 +61,8 @@ PROFILE_INI_DIRS = ("qgis.org", "QGIS")
 # 4.x (@final-4_2_3; verified on Linux). Both are written.
 PROFILE_INI_APPS = ("QGIS3", "QGIS4")
 # The NumPy each lane's QGIS build ships: the declared expectation by QGIS major version, and the
-# exact version measured on each verified lane (CONTRACTS.md 1.1: QGIS 3.44.9 on macOS ships 1.26.4;
-# HARNESS.md section 2: 3.44.15 in qgis/qgis ltr-noble ships 1.26.4, QGIS 4.2.3 in 4.2.3-trixie 2.2.4).
+# exact version measured on each verified lane (QGIS 3.44.9 on macOS ships 1.26.4; 3.44.15 in
+# qgis/qgis ltr-noble ships 1.26.4, QGIS 4.2.3 in 4.2.3-trixie 2.2.4).
 HOST_NUMPY_BY_QGIS_MAJOR = {3: "1.", 4: "2."}
 HOST_NUMPY_MEASURED = {(3, 44, 9): "1.26.4", (3, 44, 15): "1.26.4", (4, 2, 3): "2.2.4"}
 DRIVER_MODES = ("auto", "sync", "deferred")
@@ -441,7 +441,7 @@ def firewall_violations(fw: dict, *, phases=None) -> list:
     Checks per phase: no forbidden module (load-path list, or the after-tiled-run list for
     the ``tiled_run`` phase); numpy, if loaded, is the module the host's own sys.path
     resolves (no numpy-2 stack from a prepended path); no sys.path entry inserted ahead of
-    the host's entries (host dependencies are appended, CONTRACTS 1.3).
+    the host's entries (host dependencies are appended).
     """
 
     out = []

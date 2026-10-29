@@ -9,7 +9,7 @@ existing consumers read, plus ``payload["model_selection"]``, a ``contracts.Mode
 v1 dict. The payload is plain JSON and carries no credential.
 
 There is no Azure AI Foundry tab: the server cannot run its selections (no model format).
-The Local tab's model classes follow the ready worker's Capabilities (``docs/UI_SURFACE.md``).
+The Local tab's model classes follow the ready worker's Capabilities.
 """
 
 from __future__ import annotations

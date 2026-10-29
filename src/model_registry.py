@@ -8,9 +8,9 @@ Serialization is allowlisted and credential-free: a stored entry holds
 plus ``contracts.ModelSelection``. Entries written by older versions are cleaned the
 same way when read, so the next write drops any credential they held.
 
-Load-path rule (CONTRACTS.md 1.4): standard library, ``contracts`` and
-``model_selection`` at module scope. The nxmndr wire client (remote registries) and
-the Qt provider registry are imported when first needed.
+Load-path rule (tst/unit/selector/test_selector_imports.py checks it): standard library,
+``contracts`` and ``model_selection`` at module scope. The nxmndr wire client (remote
+registries) and the Qt provider registry are imported when first needed.
 """
 
 from __future__ import annotations
@@ -365,7 +365,8 @@ class ModelRegistry:
 
     @staticmethod
     def _wire_client() -> Optional[Any]:
-        """The nxmndr wire client module, imported on first remote use (CONTRACTS.md 1.5)."""
+        """The nxmndr wire client module, imported on first remote use, never on the
+        plugin-load path."""
 
         try:
             from nxmndr import client as nx_client

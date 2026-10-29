@@ -3,8 +3,8 @@
 
 """Inference controller: owns the running job and relays its events to the widgets.
 
-Tile status is ``contracts.JobEvent`` based and keyed by job ID plus tile ID
-(CONTRACTS.md 2.7, 4). Producers call ``post_event`` from any thread; the controller
+Tile status is ``contracts.JobEvent`` based and keyed by job ID plus tile ID.
+Producers call ``post_event`` from any thread; the controller
 receives every event on the main thread through a queued connection, filters it through
 the job's ``TileStateBoard`` (``JobEventGuard``) and emits:
 
@@ -14,7 +14,7 @@ the job's ``TileStateBoard`` (``JobEventGuard``) and emits:
 - ``progress(int)`` for accepted progress events;
 - ``output_progress(job_id, path, role, info_json, metadata)`` for each accepted
   ``output_progress`` event: a raster output the job is writing, with what it holds so
-  far (CONTRACTS.md 2.7; the view shows it while the job runs);
+  far (the view shows it while the job runs);
 - ``job_finished(job_id, kind, message)`` for the single terminal event.
 
 Completion (see ``start_job``): the producer writes outputs off the main thread and
@@ -90,7 +90,7 @@ class InferenceController(QObject):
         """Begin a job and start its runner (main thread).
 
         ``runner.start(emit)`` must return promptly and call ``emit(JobEvent)`` from any
-        thread for the job ``manifest.job_id``: tile states per CONTRACTS.md 2.7, then
+        thread for the job ``manifest.job_id``: tile states per ``contracts.TILE_TRANSITIONS``, then
         exactly one terminal event. For ``result`` it lists the written output files in
         ``outputs``; the controller attaches them on the main thread. ``runner.cancel()``
         requests cancellation (the runner still emits the cancelled tiles and the terminal

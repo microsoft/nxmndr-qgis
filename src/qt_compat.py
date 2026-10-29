@@ -5,8 +5,8 @@
 
 Only what cannot be written once for both generations through ``qgis.PyQt``. Scoped
 enums (``Qt.AlignmentFlag.AlignTop``), ``exec()`` and ``from qgis.PyQt.QtGui import
-QAction`` work unchanged on PyQt5 5.15 and PyQt6 and need no helper; see
-docs/QT_MIGRATION.md.
+QAction`` work unchanged on PyQt5 5.15 and PyQt6 and need no helper;
+``tst/unit/qt/_qt_audit.py`` finds the Qt5-only forms in the source.
 """
 
 from __future__ import annotations

@@ -104,7 +104,7 @@ class TabsTest(SelectorTestCase):
     def test_tabs_order_and_labels(self):
         selector, _ = self.make_selector()
         labels = [selector.tabs.tabText(i) for i in range(selector.tabs.count())]
-        self.assertEqual(labels, ["Saved", "Hugging Face", "Local"])  # no Azure AI Foundry tab (UI_SURFACE.md)
+        self.assertEqual(labels, ["Saved", "Hugging Face", "Local"])  # no Azure AI Foundry tab
 
     def test_class_selector_offers_the_served_classes(self):
         class_selector = ModelClassSelector()
@@ -154,7 +154,7 @@ class EverySourceEmitsOnceTest(SelectorTestCase):
         self.assertEqual([e["key"] for e in self.registry.list_models("huggingface")], ["org/model-1"])
 
     def test_next_and_previous_page_the_results(self):
-        # docs/UI_SURFACE.md, Hugging Face tab: 15 results per page, one more requested to see a next page.
+        # Hugging Face tab: 15 results per page, one more requested to see a next page.
         selector, _ = self.make_selector()
         hf = selector.hf_widget
 
@@ -201,7 +201,7 @@ class EverySourceEmitsOnceTest(SelectorTestCase):
 
 
 class LocalTabTest(SelectorTestCase):
-    """docs/UI_SURFACE.md, Model Browser: the Local tab offers and accepts only served paths."""
+    """Model Browser: the Local tab offers and accepts only served paths."""
 
     def test_a_pytorch_checkpoint_needs_a_model_class(self):
         selector, emitted = self.make_selector()
@@ -334,7 +334,7 @@ class SavedTabTest(SelectorTestCase):
         self.assertEqual(len(emitted), 2)  # removing selects nothing
 
     def test_unserved_entries_are_not_listed(self):
-        # An entry saved by an earlier plugin version with a bare torchvision name (UI_SURFACE.md).
+        # An entry saved by an earlier plugin version with a bare torchvision name.
         other = ModelRegistry(self.settings, provider_registry=support.FakeProviderRegistry())
         served = {"source": "local", "path": self.model_file("tiny.onnx")}
         catalog = {"source": "local", "path": self.model_file("resnet18.pt"), "model_class": "torchvision:resnet18"}

@@ -4,7 +4,7 @@
 """Tile coloring acceptance tests on a live, offscreen QgsMapCanvas.
 
 Runs in QGIS's own Python through test_qt_cases.py. The path under test is
-fake stream -> producer tracker (CONTRACTS.md 2.7 rules, _qt_fake_stream.py) ->
+fake stream -> producer tracker (_qt_fake_stream.py) ->
 InferenceController.post_event (any thread, queued to the main thread) ->
 TileStateBoard/JobEventGuard -> TileStatusPresenter -> TilingOverlay rubber bands and
 TileStatusLegend, wired as InferenceWidget wires them. The stream is scripted with

@@ -12,7 +12,7 @@ written with QImage (``canvas.load_image``, ``canvas.save_image``); GeoTIFFs and
 come from the host GDAL. Quick Labels therefore needs neither Pillow nor rasterio in QGIS.
 OpenCV is imported only inside the host ECC fallback ``align_images_ecc``, which the
 widget does not call (the worker aligns); without OpenCV it returns the image unaligned
-and logs it (CONTRACTS.md 1.4).
+and logs it.
 """
 
 import json

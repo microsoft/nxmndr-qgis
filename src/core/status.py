@@ -3,7 +3,7 @@
 
 """Producer-side tile state for one job: validated transitions, job events in order.
 
-CONTRACTS.md 2.1 and 2.7. Tiles are keyed by their string ``tile_id``; the job
+Tiles are keyed by their string ``tile_id``; the job
 and its gRPC session are part of the tracker's identity, so an update that names
 another session is ignored. Every accepted change becomes one ``contracts.JobEvent``
 with a strictly increasing ``seq``. Events are handed to ``emit`` while the lock is
@@ -32,7 +32,7 @@ EventSink = Callable[[JobEvent], None]
 class TileStateTracker:
     """Validates, deduplicates and publishes tile states for one job."""
 
-    # Fixed transition table (CONTRACTS.md 2.7, contracts.TILE_TRANSITIONS). Kept
+    # Fixed transition table (contracts.TILE_TRANSITIONS). Kept
     # verbatim here because tst/unit/contracts checks this file against the contract.
     _allowed = {
         "pending": {"pending", "in_flight", "cancelled", "error", "ok"},
@@ -156,7 +156,7 @@ class TileStateTracker:
             return moved
 
     def output_progress(self, output: OutputRef, message: str) -> bool:
-        """Publish that a written tile reached ``output`` (CONTRACTS.md 2.7); False after the terminal event."""
+        """Publish that a written tile reached ``output``; False after the terminal event."""
 
         with self._lock:
             if self._terminal is not None:

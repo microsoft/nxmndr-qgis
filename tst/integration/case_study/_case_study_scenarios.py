@@ -943,7 +943,7 @@ def view_step(h, pkg, ui, *, layer, typed, pick, path, arguments=None, chip=None
 
 
 def scenario_case_study_catalog(h, params):
-    """The PyTorch model catalog on the Local tab (CONTRACTS.md 2.8): the class list
+    """The PyTorch model catalog on the Local tab: the class list
     before and after the plugin's worker is ready, then a torchvision resnet18 (class vector:
     constant tiles) and a torchgeo unet (label map) typed, picked and run on that worker. Then
     through the plugin's Model Browser and inference view: a torchvision vit_b_16, whose view locks

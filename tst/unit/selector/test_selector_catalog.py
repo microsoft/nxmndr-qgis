@@ -28,7 +28,7 @@ search = support.import_search_module()
 
 
 class LocalModelClassesTest(unittest.TestCase):
-    """docs/UI_SURFACE.md, Model Browser: the Local tab offers the classes the backend serves."""
+    """Model Browser: the Local tab offers the classes the backend serves."""
 
     def test_without_a_ready_worker_yolo_and_the_frozen_catalog_are_offered(self):
         self.assertEqual(LOCAL_MODEL_CLASSES, (ULTRALYTICS_YOLO,))
@@ -68,7 +68,7 @@ class LocalModelClassesTest(unittest.TestCase):
 
 
 # The 14 fixed-size classes of the backend catalog with torchgeo 0.10.1 and torchvision 0.26.0:
-# its Capabilities entry pytorch_model_input_sizes (CONTRACTS.md 2.8).
+# its Capabilities entry pytorch_model_input_sizes.
 FIXED_SIZES = {
     "torchgeo:earthloc": 320, "torchgeo:scalemae_large_patch16": 224, "torchgeo:vit_base_patch14_dinov2": 518,
     "torchgeo:vit_base_patch16_224": 224, "torchgeo:vit_huge_patch14_224": 224, "torchgeo:vit_large_patch16_224": 224,

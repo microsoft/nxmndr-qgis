@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The PyTorch model catalog through the Local tab and the plugin-managed worker (CONTRACTS.md 2.8).
+"""The PyTorch model catalog through the Local tab and the plugin-managed worker.
 
 One QGIS process (scenario ``case_study_catalog``): the Local tab's class list before and after the
 plugin's own worker is ready, then two catalog classes typed into the class combo, picked from the

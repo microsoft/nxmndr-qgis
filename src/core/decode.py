@@ -3,7 +3,7 @@
 
 """Decode one ``StreamPredictResponse`` into arrays on the chip grid (host NumPy only).
 
-Response layout: CONTRACTS.md 2.6 and 2.9 (backend dispatcher ``shape_result``).
+Response layout: the backend dispatcher ``shape_result``; metadata keys in ``contracts.tiles``.
 ``payload_format=raw`` carries one little-endian array described by ``shape`` and
 ``dtype``; ``payload_format=npz`` carries an NPZ tensor bundle whose names are
 ``bundle_keys`` (``mask``, ``confidence``, ``embeddings``, ``detections``), unpacked
@@ -26,7 +26,7 @@ decode error for that tile, never silently resized or reinterpreted):
 - ``embeddings`` (bundle key ``embeddings``): kept per tile (``embeddings``).
 
 Spatial outputs must have the chip's height and width (placement invariant,
-CONTRACTS.md 2.2 rule 5).
+``core.tiling.crop_to_dest``).
 """
 
 from __future__ import annotations

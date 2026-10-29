@@ -2,7 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 #
-# The Linux lanes of the headless harness, run INSIDE a qgis/qgis container (docs/HARNESS.md).
+# The Linux lanes of the headless harness, run INSIDE a qgis/qgis container.
 # This script is the one definition of what a Linux lane does; .github/workflows/qgis-headless.yml only
 # pulls the pinned image, starts one container and runs one stage per step, so a failure names its stage.
 # Locally (Docker; each image is several GB):

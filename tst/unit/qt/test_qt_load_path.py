@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The plugin-load path imports nothing forbidden (CONTRACTS.md 1.4).
+"""The plugin-load path imports nothing forbidden.
 
 Runs ``_qt_load_probe.py`` in QGIS's own Python (``arch -arm64
 /Applications/QGIS.app/Contents/MacOS/python`` on macOS): the staged plugin package

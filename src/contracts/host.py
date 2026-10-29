@@ -3,15 +3,14 @@
 
 """Host dependency contract v1 as data, for installers and import-firewall tests.
 
-See docs/CONTRACTS.md section "Host dependency contract" for the evidence
-behind each entry. Nothing here imports the packages it names.
+Nothing here imports the packages it names.
 """
 
 from __future__ import annotations
 
 # Exactly what the QGIS interpreter gains, the same pins on every lane. Verified on
-# macOS arm64 QGIS 3.44.9 and on the two Linux lanes of CONTRACTS.md 1.3; QGIS 3.40
-# and Windows are unverified.
+# macOS arm64 QGIS 3.44.9 and on the two Linux CI lanes (qgis/qgis ltr-noble and
+# 4.2.3-trixie); QGIS 3.40 and Windows are unverified.
 HOST_REQUIREMENTS = (
     ("grpcio", "1.78.0"),
     ("protobuf", "6.33.6"),
@@ -65,7 +64,8 @@ LOAD_PATH_FORBIDDEN = (
     "PyQt6",
 )
 
-# Never imported in the QGIS process at all.
+# Never imported in the QGIS process at all. Only the worker process, in its own
+# Python environment, imports these.
 HOST_FORBIDDEN = (
     "torch",
     "torchvision",
@@ -82,7 +82,7 @@ HOST_FORBIDDEN = (
 # Asserted absent from sys.modules after a complete tiled run.
 FORBIDDEN_AFTER_TILED_RUN = HOST_FORBIDDEN + ("rasterio", "PIL", "cv2")
 
-# Runtime firewall (CONTRACTS.md 1.4). "PyQt5" and "PyQt6" in LOAD_PATH_FORBIDDEN are
+# Runtime firewall. "PyQt5" and "PyQt6" in LOAD_PATH_FORBIDDEN are
 # a static-import rule, checked by scripts/check_host_imports.py. At runtime the
 # host's own binding is already in sys.modules (qgis.PyQt imports it; QGIS 3.44.9
 # loads PyQt5 and 12 submodules before any plugin code runs), so the runtime lists

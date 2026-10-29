@@ -89,6 +89,7 @@ def main(argv=None) -> int:
         sys.executable, "-m", "pip", "install",
         "--target", target,
         "--only-binary=:all:",  # binary wheels only; never compile against the host
+        # nxmndr-wire declares numpy and requests; QGIS's own copies meet them.
         "--no-deps",            # install exactly the pinned set, nothing transitive
         "--upgrade",            # replace an existing install in the target
         "--disable-pip-version-check",

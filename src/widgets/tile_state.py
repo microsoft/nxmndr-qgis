@@ -8,7 +8,7 @@ defined here once; ``widgets/tiling.py`` draws both the map outlines and the leg
 swatches from it. It is separate from the
 SAM instance/class raster palettes.
 
-A ``TileStateBoard`` is the consumer side of one job (CONTRACTS.md 2.7): the ordered
+A ``TileStateBoard`` is the consumer side of one job: the ordered
 tile IDs with their map geometry from the submitted ``TileManifest``, and the current
 state of every tile. Every event goes through ``contracts.JobEventGuard``, so another
 job's events, repeated or out-of-sequence events, events after the terminal one and

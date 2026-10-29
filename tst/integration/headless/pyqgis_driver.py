@@ -15,7 +15,7 @@ so QGIS finishes starting, and runs the scenarios from its event loop: once QGIS
 ``qgis.utils.iface`` (polled), a slot on ``iface.initializationCompleted`` (QgisApp's signal)
 queues them with a 0 ms single-shot timer, or a later poll that finds the event loop running
 with the main window shown queues them, whichever comes first. QGIS 4.2.3 crashes when a
-layer is added to ``QgsProject.instance()`` before its welcome screen exists (HARNESS.md section 6).
+layer is added to ``QgsProject.instance()`` before its welcome screen exists.
 ``result.json`` records the mode under ``driver_mode``.
 
 The case-study scenarios are in ``tst/integration/case_study/`` (a scenario module for this
@@ -339,6 +339,7 @@ class Harness:
     def make_iface(self, canvas=None):
         """Mock(spec=QgisInterface) with a real main window and canvas (case-study FakeIface).
 
+        A sync start runs before QGIS sets ``qgis.utils.iface``, so the driver builds its own interface.
         qgis.testing.mocked.get_iface() is not used: it calls start_app(), which inside
         QGIS.app constructs a second QgsApplication.
         """
@@ -488,7 +489,7 @@ def scenario_canvas(h, params):
     asserted to be exact: QGIS 3.44.9 at a nominal 1:1 scale was observed (2026-09-27) to
     draw a 255x255 source window onto 256x256 output pixels (source row 0 and the last
     source column never drawn, every pixel within one pixel of its source). Native-grid
-    fidelity is the GDAL window read path, not rendering (CONTRACTS.md section 6).
+    fidelity is the GDAL window read path, not rendering.
     """
 
     import numpy as np
@@ -651,7 +652,7 @@ def scenario_import_firewall(h, params):
     plugin_dir = params["plugin_dir"]
     phases = list(params.get("phases") or ["import", "classFactory", "initGui", "unload"])
     tiled_entry = params.get("tiled_entry")
-    # The contract's own runtime lists (CONTRACTS.md 1.4).
+    # The runtime lists of contracts.host, without the host's own Qt binding.
     host_binding = host.qt_binding_for(PYQT_VERSION_STR)
     load_forbidden = tuple(host.runtime_load_forbidden(host_binding))
     tiled_forbidden = tuple(host.runtime_tiled_forbidden(host_binding))
@@ -725,7 +726,7 @@ def scenario_import_firewall(h, params):
                 raise
             rec["error"] = _exc_record(exc)
             log(f"firewall {package}: phase {phase} failed: {type(exc).__name__}: {str(exc)[:200]}")
-        # grpc, protobuf and the wire client may load lazily at the first inference use (CONTRACTS.md 1.4):
+        # grpc, protobuf and the wire client may load lazily at the first inference use:
         # from the tiled run on, the after-tiled-run list applies, also to the later unload phase.
         tiled_done = tiled_done or phase == "tiled_run"
         rec["forbidden"] = host.forbidden_loaded(sys.modules, tiled_forbidden if tiled_done else load_forbidden)

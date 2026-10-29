@@ -6,8 +6,8 @@ Widget package for model selection and management.
 
 The exports are lazy (PEP 562): this package is imported whenever any submodule is
 (``from .widgets.tiling import ...``), and it is on the plugin-load path, so it must
-not import Quick Labels, PIL, cv2, rasterio, nxmndr or torch through its submodules
-(CONTRACTS.md 1.4). A name is imported from its submodule on first attribute access.
+not import Quick Labels, PIL, cv2, rasterio, nxmndr or torch through its submodules.
+A name is imported from its submodule on first attribute access.
 """
 
 import importlib
