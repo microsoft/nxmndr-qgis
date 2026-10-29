@@ -4,10 +4,10 @@
 
 """Fail if any src/**/*.py file is unowned or double-owned in OWNERSHIP.md.
 
-Reads only the rows between the ownership-table markers (| path | key | area | ...).
-Also fails on an unknown key, a key whose area name disagrees, and a row for a
-path that does not exist (rows outside src/ may name directories). Standard library
-only. Usage: python scripts/check_ownership.py [repo_root]
+Reads only the rows between the ownership-table markers (| path | area | ...).
+Also fails on an unknown area and a row for a path that does not exist (rows
+outside src/ may name directories). Standard library only.
+Usage: python scripts/check_ownership.py [repo_root]
 """
 
 from __future__ import annotations
@@ -17,13 +17,11 @@ import os
 import re
 import sys
 
-# Maintenance areas by key (test helpers select rows by key; see OWNERSHIP.md rule 2).
-AREAS = {"0": "contracts", "2": "runtime", "3": "pipeline", "4": "selector", "5": "cloud",
-         "6": "qt-ui", "7": "harness", "8": "release"}
-OWNERS = tuple(AREAS)
+# Maintenance areas (test helpers select rows by area; see OWNERSHIP.md rule 2).
+AREAS = ("contracts", "runtime", "pipeline", "selector", "cloud", "qt-ui", "harness", "release")
 START = "<!-- ownership-table:start -->"
 END = "<!-- ownership-table:end -->"
-ROW = re.compile(r"^\|\s*`(?P<path>[^`]+)`\s*\|\s*(?P<owner>[^|\s]+)\s*\|\s*(?P<area>[^|\s]+)\s*\|")
+ROW = re.compile(r"^\|\s*`(?P<path>[^`]+)`\s*\|\s*(?P<area>[^|\s]+)\s*\|")
 
 
 def source_files(repo_root):
@@ -46,7 +44,7 @@ def table_rows(doc_path):
     for line in body.splitlines():
         match = ROW.match(line.strip())
         if match:
-            rows.append((match.group("path"), match.group("owner"), match.group("area")))
+            rows.append((match.group("path"), match.group("area")))
     return rows
 
 
@@ -55,19 +53,17 @@ def check(repo_root):
     rows = table_rows(doc)
     files = source_files(repo_root)
     owners = collections.defaultdict(list)
-    for path, owner, _area in rows:
-        owners[path].append(owner)
+    for path, area in rows:
+        owners[path].append(area)
     errors = []
     for path in files:
         if not owners.get(path):
             errors.append(f"unowned: {path}")
         elif len(owners[path]) > 1:
             errors.append(f"double-owned: {path} -> {owners[path]}")
-    for path, owner, area in rows:
-        if owner not in OWNERS:
-            errors.append(f"invalid key {owner!r}: {path}")
-        elif AREAS[owner] != area:
-            errors.append(f"key {owner} is area {AREAS[owner]!r}, row says {area!r}: {path}")
+    for path, area in rows:
+        if area not in AREAS:
+            errors.append(f"unknown area {area!r}: {path}")
         if path.startswith("src/") and path.endswith(".py"):
             if path not in files:
                 errors.append(f"row for missing file: {path}")
@@ -79,9 +75,9 @@ def check(repo_root):
 def main(argv):
     repo_root = os.path.abspath(argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(__file__), ".."))
     files, rows, errors = check(repo_root)
-    counts = collections.Counter(owner for path, owner, _area in rows if path in files)
+    counts = collections.Counter(area for path, area in rows if path in files)
     print(f"{len(files)} source files, {len(rows)} table rows")
-    print("src files per area: " + ", ".join(f"{AREAS[o]}={counts.get(o, 0)}" for o in OWNERS))
+    print("src files per area: " + ", ".join(f"{a}={counts.get(a, 0)}" for a in AREAS))
     for err in errors:
         print(f"ERROR {err}")
     print("OK" if not errors else f"{len(errors)} error(s)")

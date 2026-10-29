@@ -56,7 +56,7 @@ if IN_QGIS_PYTHON:
 
     host_deps.activate()
 
-# Every selector module (OWNERSHIP.md rows with key 4, the selector area).
+# Every selector module (OWNERSHIP.md rows of the selector area).
 SELECTOR_MODULES = (
     "nxmndr_qgis.model_selection",
     "nxmndr_qgis.model_registry",
@@ -76,13 +76,13 @@ SELECTOR_MODULES = (
 
 
 def selector_files():
-    """The ``src/`` files OWNERSHIP.md assigns to the selector area (key 4)."""
+    """The ``src/`` files OWNERSHIP.md assigns to the selector area."""
 
     import re
 
     with open(os.path.join(REPO_ROOT, "docs", "OWNERSHIP.md"), encoding="utf-8") as fh:
-        rows = re.findall(r"^\| `(src/[^`]+\.py)` \| 4 \|", fh.read(), re.M)
-    assert rows, "no selector-area (key 4) rows found in OWNERSHIP.md"
+        rows = re.findall(r"^\| `(src/[^`]+\.py)` \| selector \|", fh.read(), re.M)
+    assert rows, "no selector-area rows found in OWNERSHIP.md"
     return set(rows)
 
 

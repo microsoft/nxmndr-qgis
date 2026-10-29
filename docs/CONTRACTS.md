@@ -477,7 +477,7 @@ class RasterSourceAdapter(Protocol):          # implemented in core/adapters.py
 
 ## 8. Design decisions
 
-Each entry is a default the components share so that they agree. Change an entry only through the contracts area (`docs/OWNERSHIP.md`). An entry that adds a numeric dial says so; the others add none.
+Each entry is a default the components share so that they agree. An entry that adds a numeric dial says so; the others add none.
 
 1. Tile identity is the string `r{row}_c{col}`; the integer ordinal `TileSpec.index` is not an identity (2.1).
 2. v1 tiling requires `stride == window`; halo floor-split left/top (2.2). Reason: other combinations leave gaps or make overlapping writes depend on arrival order.

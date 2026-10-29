@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Static Qt6 audit of the selector files (the ``src/`` files OWNERSHIP.md assigns to key 4).
+"""Static Qt6 audit of the selector files (the ``src/`` files OWNERSHIP.md assigns to the selector area).
 
 PyQt6 (QGIS 4) has no unscoped enum members (``Qt.AlignLeft``) and no ``exec_()``.
 The scoped forms (``Qt.AlignmentFlag.AlignLeft``, ``exec()``) also work in PyQt5
