@@ -2,6 +2,8 @@
 
 QGIS plugin ("Anaximander") that runs geospatial deep-learning models from QGIS: tiled inference on a local worker process or on a remote nxmndr server, and Quick Labels, which sends the map view with a legend-derived prompt to an OpenAI or Azure OpenAI image-edit model.
 
+The plugin is the QGIS client of the paper [Anaximander: Interactively Running Geospatial Deep Learning Models on Any Compute Backend](https://arxiv.org/abs/2610.09085) (arXiv:2610.09085). "The paper" in this repository means that paper.
+
 ## Architecture
 
 - **QGIS side (this plugin).** Widgets, map interaction, raster reads through QGIS's own GDAL, tiling, output assembly, georeferencing and styling. QGIS's Python gains exactly four packages, installed outside the QGIS application: `grpcio`, `protobuf`, `typing-extensions` (only where QGIS ships none) and `nxmndr-wire` (the nxmndr gRPC client, generated stubs and tensor codec, without the ML runtime). QGIS's own NumPy 1.x, GDAL and Qt are never changed.

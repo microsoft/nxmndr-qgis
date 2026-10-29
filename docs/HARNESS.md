@@ -2,7 +2,7 @@
 
 Contracts: `CONTRACTS.md`. Owner of `tst/`, `ci/`, the workflow and this file: the harness area (`OWNERSHIP.md`).
 
-Load-bearing goals the harness enforces (CONTRACTS.md 0): the QGIS process never imports the ML runtime or NumPy 2; tiled inference uses the real gRPC stream (one OpenSession / StreamPredict / CloseSession per job, no unary Predict per tile, no HTTP sessions); Quick Labels keeps its cloud workflow; the paper's three workflows (local YOLO, remote SAM, cloud Quick Labels) run in required tests with deterministic substitutes.
+Load-bearing goals the harness enforces (CONTRACTS.md 0): the QGIS process never imports the ML runtime or NumPy 2; tiled inference uses the real gRPC stream (one OpenSession / StreamPredict / CloseSession per job, no unary Predict per tile, no HTTP sessions); Quick Labels keeps its cloud workflow; the three workflows of the paper ([arXiv:2610.09085](https://arxiv.org/abs/2610.09085): local YOLO, remote SAM, cloud Quick Labels) run in required tests with deterministic substitutes.
 
 ## 1. Layout
 
