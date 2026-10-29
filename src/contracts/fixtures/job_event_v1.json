@@ -1,5 +1,5 @@
 {
- "about": "JobEvent v1 examples (output_progress: CONTRACTS.md 2.7) plus a JobEventGuard script: feed guard_script.steps[i].event in order to JobEventGuard(guard_script.job_id); accept() must equal steps[i].accepted. The guard starts every manifest tile in 'pending'.",
+ "about": "JobEvent v1 examples (output_progress included) plus a JobEventGuard script: feed guard_script.steps[i].event in order to JobEventGuard(guard_script.job_id); accept() must equal steps[i].accepted. The guard starts every manifest tile in 'pending'.",
  "valid": [
   {
    "contract": "job_event",

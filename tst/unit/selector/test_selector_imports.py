@@ -3,8 +3,8 @@
 
 """Selector modules import without ML packages.
 
-The selector modules are the ``src/`` files OWNERSHIP.md assigns to the selector area
-(key 4). Static: ``docs/rebuild/check_host_imports.py`` reports no forbidden import in a
+The selector modules are ``_selector_support.SELECTOR_MODULES``.
+Static: ``scripts/check_host_imports.py`` reports no forbidden import in a
 selector file. Runtime: a fresh interpreter imports the modules and ``sys.modules`` is
 inspected. The Qt-free modules run in any Python; in the dev venv, where torchvision is
 installed, that shows they do not import it. All selector modules run under QGIS's
@@ -21,11 +21,10 @@ import _selector_support as support
 
 QT_SKIP_REASON = support.qt_skip_reason()
 HERE = os.path.dirname(os.path.abspath(__file__))
-CHECKER = os.path.join(support.REPO_ROOT, "docs", "rebuild", "check_host_imports.py")
+CHECKER = os.path.join(support.REPO_ROOT, "scripts", "check_host_imports.py")
 
-# Modules outside the selector area that selector modules import. Their imports are
-# attributed to their own areas (core/ reaches nxmndr.session_protocol and rasterio through
-# qgis_logging: pipeline and qt-ui), so the runtime check measures what the selector adds.
+# Modules outside SELECTOR_MODULES that selector modules import. The probe imports them
+# first, so the runtime check measures what the selector modules add.
 SHARED_DEPENDENCIES = (
     "nxmndr_qgis.contracts",
     "nxmndr_qgis.style",
@@ -73,9 +72,9 @@ class StaticImportTest(unittest.TestCase):
         proc = subprocess.run([sys.executable, "-B", CHECKER, support.REPO_ROOT], capture_output=True, text=True,
                               timeout=120, env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"))
         self.assertIn("never-in-host imports anywhere under src/", proc.stdout, proc.stderr)
-        owned = support.selector_files()
+        files = support.selector_files()
         offending = [line for line in proc.stdout.splitlines()
-                     if line.startswith("FORBIDDEN") and line.split()[1].split(":")[0] in owned]
+                     if line.startswith("FORBIDDEN") and line.split()[1].split(":")[0] in files]
         self.assertEqual(offending, [])
 
 
@@ -97,13 +96,9 @@ class RuntimeImportTest(unittest.TestCase):
         # imports it lazily now, so nothing at all is the expected case.
         self.assertLessEqual(set(result["nxmndr"]), {"nxmndr", "nxmndr.session_protocol"}, result["nxmndr"])
 
-    def test_module_lists_cover_every_selector_file(self):
-        def to_file(module):
-            rel = module.split(".", 1)[1].replace(".", "/")
-            path = os.path.join("src", rel)
-            return f"{path}/__init__.py" if os.path.isdir(os.path.join(support.REPO_ROOT, path)) else f"{path}.py"
-
-        self.assertEqual({to_file(m) for m in support.SELECTOR_MODULES}, support.selector_files())
+    def test_every_selector_module_is_a_src_file(self):
+        missing = sorted(f for f in support.selector_files() if not os.path.isfile(os.path.join(support.REPO_ROOT, f)))
+        self.assertEqual(missing, [])
 
 
 if __name__ == "__main__":

@@ -357,10 +357,7 @@ def fake_auth_vault():
 def bare_subpackage(name: str) -> None:
     """Register ``nxmndr_qgis.<name>`` without running its ``__init__.py``.
 
-    The package initializers import their whole trees, which pull
-    modules pristine QGIS lacks (``widgets/__init__.py`` reaches ``nxmndr`` through the
-    Hugging Face tab; ``core/__init__.py`` reaches it through ``core/protocol.py``).
-    Registering the package bare lets a test import one cloud module on its own; the
+    The package initializers import their whole trees. Registering the package bare lets a test import one cloud module on its own; the
     modules it imports are still imported for real.
     """
 

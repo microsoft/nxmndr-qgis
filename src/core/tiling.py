@@ -3,7 +3,7 @@
 
 """Tile placement and incremental output writers (QGIS-free).
 
-One convention for every job, local or remote (CONTRACTS.md 2.2): the tile plan
+One convention for every job, local or remote: the tile plan
 is ``contracts.plan_tiles``; a tile's chip starts at ``tile.chip_origin``; its
 prediction has the chip's height and width; the tile writes
 ``prediction[crop_row : crop_row + dest.height, crop_col : crop_col + dest.width]``
@@ -15,12 +15,12 @@ so memory does not grow with the raster. Each raster output has a
 validity mask: a pixel is valid only when its tile succeeded and its input pixel
 was valid. Failed, skipped and cancelled tiles stay invalid, so they cannot pass
 for real background. ``invalidate(tile)`` puts a tile that one of its other
-outputs failed to write back to never written (CONTRACTS.md 2.7): raster
+outputs failed to write back to never written: raster
 pixels 0 with the mask invalid, the tile's detections and embedding file removed.
 GeoTIFF outputs are written at their final path from the start, marked partial
 (GDAL metadata ``NXMNDR_PARTIAL=1``) until ``finalize``, and flushed after every
-tile, so another GDAL handle sees each written tile while the job runs
-(CONTRACTS.md section 4, OutputRef). While the job runs their mask is GDAL's external
+tile, so another GDAL handle sees each written tile while the job runs.
+While the job runs their mask is GDAL's external
 ``<path>.msk``; ``finalize`` copies the GeoTIFF with the mask made internal and
 replaces the file, so the delivered GeoTIFF has an internal mask and no sidecar.
 The GeoPackage and the embeddings directory are written under a temporary name in
@@ -55,7 +55,7 @@ def crop_to_dest(tile: TileSpec, tiling: TilingSpec, prediction):
 
 # GDAL metadata item that marks a GeoTIFF still being written; finalize removes it.
 PARTIAL_KEY = "NXMNDR_PARTIAL"
-# Researcher dial: the largest GeoTIFF block aligned with the written windows. GeoTIFF
+# The largest GeoTIFF block aligned with the written windows. GeoTIFF
 # blocks must be multiples of 16; a block of one window means a reader never sees a
 # half-written block, because each tile's write covers whole blocks only. 2048 bounds
 # the block (and the block cache entry) at 2048 x 2048 pixels; beyond it, or for a
@@ -98,7 +98,7 @@ class GdalRasterWriter:
     """Incremental GeoTIFF on the input grid, with a per-dataset mask band.
 
     Written at ``path`` itself and flushed after every tile, so a layer can show it while
-    the job runs; ``NXMNDR_PARTIAL=1`` until ``finalize`` (CONTRACTS.md section 4). The
+    the job runs; ``NXMNDR_PARTIAL=1`` until ``finalize``. The
     mask is the external ``<path>.msk`` while the job runs and internal in the finalized file.
     """
 

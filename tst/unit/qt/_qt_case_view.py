@@ -124,7 +124,7 @@ def _stub_worker_spec(start_delay_s):
     env = build_worker_env(dict(os.environ, NXMNDR_TEST_STUB_DELAY=str(start_delay_s))).env
     args = ("-E", "-s", "-B", "-u", boot, "--worker-src", os.path.join(REPO_ROOT, "worker"), "--stub", "--",
             "--contracts-dir", default_contracts_dir())
-    return LaunchSpec(program=os.environ["C6_STUB_PYTHON"], args=args, env=env, cwd=tempfile.mkdtemp())
+    return LaunchSpec(program=os.environ["NXMNDR_TEST_STUB_PYTHON"], args=args, env=env, cwd=tempfile.mkdtemp())
 
 
 class _HeldTask(QgsTask):
@@ -166,7 +166,7 @@ def wait_until(predicate, timeout=10.0):
 
 class ViewWiringTest(unittest.TestCase):
     def setUp(self):
-        tmp = tempfile.mkdtemp(prefix="c6-view-")
+        tmp = tempfile.mkdtemp(prefix="nxmndr-qt-view-")
         path = os.path.join(tmp, "input.tif")
         ds = gdal.GetDriverByName("GTiff").Create(path, 256, 256, 3, gdal.GDT_Byte)
         ds.SetGeoTransform((0.0, 1.0, 0.0, 256.0, 0.0, -1.0))
@@ -285,7 +285,7 @@ class ViewWiringTest(unittest.TestCase):
     def _run_held(self, *holds):
         """Run Inference with the real orchestrator writing to a fresh directory; returns ``(run, out_dir)``."""
 
-        out_dir = tempfile.mkdtemp(prefix="c6-progressive-")
+        out_dir = tempfile.mkdtemp(prefix="nxmndr-qt-progressive-")
         runs = []
 
         def runner(request):
@@ -489,7 +489,7 @@ class ViewWiringTest(unittest.TestCase):
         ticks = itertools.count(1)
         clock = types.SimpleNamespace(timezone=datetime.timezone, datetime=types.SimpleNamespace(
             now=lambda tz=None: datetime.datetime(2026, 1, 1, 0, 0, next(ticks), tzinfo=tz)))
-        project_dir = Path(tempfile.mkdtemp(prefix="c6-runs-"))
+        project_dir = Path(tempfile.mkdtemp(prefix="nxmndr-qt-runs-"))
         requests = []
 
         def runner(request):
@@ -515,7 +515,7 @@ class ViewWiringTest(unittest.TestCase):
         self.assertEqual(Path(native.output_dir).parents[1].name, "20260101_000002")
 
     def _add_raster(self, name, bands, dtype=gdal.GDT_Byte, size=96):
-        path = os.path.join(tempfile.mkdtemp(prefix="c6-view-layer-"), f"{name}.tif")
+        path = os.path.join(tempfile.mkdtemp(prefix="nxmndr-qt-view-layer-"), f"{name}.tif")
         ds = gdal.GetDriverByName("GTiff").Create(path, size, size, bands, dtype)
         ds.SetGeoTransform((0.0, 1.0, 0.0, float(size), 0.0, -1.0))
         srs = osr.SpatialReference()
@@ -729,7 +729,7 @@ class ViewWiringTest(unittest.TestCase):
         from nxmndr_qgis.contracts import OutputRef
         from nxmndr_qgis.core.tiling import OgrPolygonWriter
 
-        work = tempfile.mkdtemp(prefix="c6-names-")
+        work = tempfile.mkdtemp(prefix="nxmndr-qt-names-")
         raster = os.path.join(work, "model_prediction.tif")
         ds = gdal.GetDriverByName("GTiff").Create(raster, 4, 4, 1, gdal.GDT_UInt16)
         ds.SetGeoTransform((0.0, 1.0, 0.0, 256.0, 0.0, -1.0))
@@ -749,7 +749,7 @@ class ViewWiringTest(unittest.TestCase):
         # Embeddings have no layer: the status line names their directory.
         from nxmndr_qgis.contracts import OutputRef
 
-        directory = os.path.join(tempfile.mkdtemp(prefix="c6-emb-"), "model_job0001_embeddings")
+        directory = os.path.join(tempfile.mkdtemp(prefix="nxmndr-qt-emb-"), "model_job0001_embeddings")
         self._run_to_result([OutputRef(path=directory, role="embedding")])
         self.assertEqual(self.widget.status_label.text(),
                          f"Inference complete for model.onnx on input. Embeddings written to {directory}")
@@ -794,8 +794,8 @@ class ViewWiringTest(unittest.TestCase):
         self.assertIn("test task released", self.widget.status_label.text())
 
     def test_return_embeddings_is_off_for_an_instance_model(self):
-        # The server fails every tile of an ultralytics_yolo request with return_embeddings
-        # (CONTRACTS.md 2.9). A Saved entry may still carry return_embeddings=True.
+        # The server fails every tile of an ultralytics_yolo request with return_embeddings.
+        # A Saved entry may still carry return_embeddings=True.
         yolo = InferenceWidget({"name": "delineate", "path": "/tmp/delineate.pt", "source": "local",
                                 "model_class": "ultralytics_yolo", "return_embeddings": True}, iface=self.iface)
         self.addCleanup(yolo.cleanup)

@@ -1,19 +1,16 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The plugin's reachable surface equals docs/rebuild/UI_SURFACE.md.
+"""The plugin's reachable surface, checked on the running plugin.
 
-UI_SURFACE.md is the table of every entry point and the tests that prove it. Runs in
-QGIS's own Python (test_qt_cases.py). SurfaceGateTest builds the plugin with a minimal
+Runs in QGIS's own Python (test_qt_cases.py). SurfaceGateTest builds the plugin with a minimal
 QgisInterface and opens every surface it can open offline: the Model Browser, the
 inference view of a local ONNX model chosen on its Local tab (with the SAM Prompts toolbar
-that view adds), Quick Labels and Settings. It checks that the Models menu actions and the
-docks equal the table's kept rows, that every located row matches the screen (kept
-present, removed absent), that no button or action starts disabled without code that
-enables it, and that no text on screen matches the placeholder patterns of
-scripts/release_check.py's ui-placeholders gate.
+that view adds), Quick Labels and Settings. It checks that no button or action starts
+disabled without code that enables it, and that no text on screen matches the placeholder
+patterns of scripts/release_check.py's ui-placeholders gate.
 
-The other classes are link tests the table cites: each drives one control of the running
+The other classes are link tests: each drives one control of the running
 plugin through the production code to what it produces (the JobRequest a run submits,
 the ready worker's model classes, the prompt toolbar's storage, the dialog it opens).
 """
@@ -44,7 +41,6 @@ from qgis.PyQt.QtGui import QAction  # noqa: E402
 from qgis.PyQt.QtTest import QTest  # noqa: E402
 from qgis.PyQt.QtWidgets import (  # noqa: E402
     QAbstractButton,
-    QCheckBox,
     QComboBox,
     QDockWidget,
     QGroupBox,
@@ -52,7 +48,6 @@ from qgis.PyQt.QtWidgets import (  # noqa: E402
     QLineEdit,
     QMainWindow,
     QPlainTextEdit,
-    QRadioButton,
     QTabWidget,
     QTextEdit,
     QToolBar,
@@ -74,11 +69,6 @@ from nxmndr_qgis.widgets import plugin_settings_dialog  # noqa: E402
 
 gdal.UseExceptions()
 
-TABLE = os.path.join(REPO_ROOT, "docs", "rebuild", "UI_SURFACE.md")
-STATUSES = ("kept", "removed", "hidden until ready")
-ROW = re.compile(r"^\|(?P<entry>.+?)\|\s*(?P<status>kept|removed|hidden until ready)\s*\|(?P<proof>.*)\|\s*$")
-LOCATOR = re.compile(r"`(?P<kind>menu|dock|tab|toolbar|action|button|checkbox|radio|option):(?P<text>[^`]+)`")
-
 
 def _release_check():
     """scripts/release_check.py as a module: the placeholder patterns of its ui-placeholders gate."""
@@ -91,20 +81,6 @@ def _release_check():
 
 
 RELEASE_CHECK = _release_check()
-
-
-def surface_rows():
-    """``[(status, [(kind, text), ...], entry)]`` for every table row of UI_SURFACE.md."""
-
-    rows = []
-    with open(TABLE, encoding="utf-8") as fh:
-        for line in fh:
-            match = ROW.match(line.strip())
-            if match:
-                entry = match.group("entry")
-                rows.append((match.group("status"), [(m.group("kind"), m.group("text")) for m in LOCATOR.finditer(entry)],
-                             entry.strip()))
-    return rows
 
 
 def pump(seconds=0.0):
@@ -131,7 +107,7 @@ class Plugin:
     """The plugin UI on a minimal QgisInterface, with a memory credential vault."""
 
     def __init__(self):
-        self.tmp = tempfile.mkdtemp(prefix="c6-surface-")
+        self.tmp = tempfile.mkdtemp(prefix="nxmndr-qt-surface-")
         self.window = QMainWindow()
         self.canvas = QgsMapCanvas(self.window)
         self.canvas.resize(300, 300)
@@ -232,7 +208,8 @@ def _text_of(obj):
 
 
 class SurfaceGateTest(unittest.TestCase):
-    """docs/rebuild/UI_SURFACE.md against the running plugin."""
+    """No button or action starts disabled without code that enables it, and no text on screen
+    is a placeholder: a path without an end-to-end test is removed or hidden instead."""
 
     @classmethod
     def setUpClass(cls):
@@ -240,7 +217,7 @@ class SurfaceGateTest(unittest.TestCase):
         ui = cls.plugin.ui
         ui.initGui()
         cls.view = cls.plugin.open_view()
-        cls.view.sam_style_checkbox.setChecked(True)  # the SAM Prompts toolbar, as the table's row shows it
+        cls.view.sam_style_checkbox.setChecked(True)  # shows the SAM Prompts toolbar, so the checks see its controls
         ui.show_quick_labels_panel()
         pump(0.3)  # Quick Labels fills its model combo 100 ms after construction
         cls.dialogs = []
@@ -276,61 +253,6 @@ class SurfaceGateTest(unittest.TestCase):
                     seen.add(id(obj))
                     found.append(obj)
         return found
-
-    def on_screen(self):
-        """``{kind: {text, ...}}`` for every located kind, from the surfaces the class opened."""
-
-        ui = self.plugin.ui
-        found = {kind: set() for kind in ("menu", "dock", "tab", "toolbar", "action", "button", "checkbox", "radio",
-                                          "option")}
-        found["menu"] = {a.text() for a in ui.menu.actions() if not a.isSeparator()}
-        for obj in self.objects:
-            if isinstance(obj, QDockWidget):
-                found["dock"].add(obj.windowTitle())
-            elif isinstance(obj, QToolBar):
-                found["toolbar"].add(obj.windowTitle())
-                found["action"].update(a.text() for a in obj.actions() if a.text())
-            elif isinstance(obj, QTabWidget):
-                found["tab"].update(obj.tabText(i) for i in range(obj.count()))
-            elif isinstance(obj, QCheckBox):
-                found["checkbox"].add(obj.text())
-            elif isinstance(obj, QRadioButton):
-                found["radio"].add(obj.text())
-            elif isinstance(obj, QAbstractButton):
-                found["button"].add(obj.text())
-            elif isinstance(obj, QComboBox) and not isinstance(obj, QgsMapLayerComboBox):
-                found["option"].update(obj.itemText(i) for i in range(obj.count()))
-        return found
-
-    def test_the_table_has_rows_of_every_status_in_use(self):
-        rows = surface_rows()
-        self.assertGreater(len(rows), 40)
-        self.assertEqual({status for status, _loc, _entry in rows} - set(STATUSES), set())
-        self.assertIn("kept", {status for status, _loc, _entry in rows})
-        self.assertIn("removed", {status for status, _loc, _entry in rows})
-
-    def test_menu_actions_and_docks_equal_the_kept_rows(self):
-        kept = {"menu": set(), "dock": set()}
-        for status, locators, _entry in surface_rows():
-            for kind, text in locators:
-                if kind in kept and status == "kept":
-                    kept[kind].add(text)
-        screen = self.on_screen()
-        self.assertEqual(screen["menu"], kept["menu"])
-        self.assertEqual(screen["dock"], kept["dock"])
-        self.assertEqual([a.text() for a in self.plugin.ui.menu.actions()], ["Browse models", "Quick Labels", "Settings..."])
-
-    def test_every_located_row_matches_the_screen(self):
-        screen = self.on_screen()
-        problems = []
-        for status, locators, entry in surface_rows():
-            for kind, text in locators:
-                present = text in screen[kind]
-                if status == "kept" and not present:
-                    problems.append(f"kept but not on screen: {kind}:{text} ({entry[:60]})")
-                if status != "kept" and present:
-                    problems.append(f"{status} but on screen: {kind}:{text} ({entry[:60]})")
-        self.assertEqual(problems, [])
 
     def test_no_button_or_action_starts_disabled_without_code_that_enables_it(self):
         # The holder of each control: an attribute, or a key of a dict the object keeps
@@ -383,6 +305,8 @@ class SurfaceGateTest(unittest.TestCase):
         self.assertGreater(sum(len(_text_of(o)) for o in self.objects), 100)  # the walk saw the surfaces
 
     def test_the_segmentation_panel_cannot_be_constructed(self):
+        # The panel read one embedding file for the whole canvas; a tiled job writes one file
+        # per tile, and no code joins them.
         import nxmndr_qgis.widgets as widgets
 
         with self.assertRaises(AttributeError):
@@ -392,7 +316,7 @@ class SurfaceGateTest(unittest.TestCase):
 
 
 class LocalClassesTest(unittest.TestCase):
-    """The Local tab's model classes follow the ready local worker (UI_SURFACE.md, Model Browser)."""
+    """The Local tab's model classes follow the ready local worker."""
 
     def setUp(self):
         self.plugin = Plugin()
@@ -427,7 +351,7 @@ class LocalClassesTest(unittest.TestCase):
 
 
 class LocalClassFilterTest(unittest.TestCase):
-    """The Local tab's class combo, driven with key clicks (UI_SURFACE.md, Model Browser): typing filters
+    """The Local tab's class combo, driven with key clicks: typing filters
     the list, Enter or a click on the filtered list picks, a typed label or catalog name selects, and
     any other text is refused with the reason."""
 
@@ -515,7 +439,7 @@ class LocalClassFilterTest(unittest.TestCase):
 
 
 class ViewLinkTest(unittest.TestCase):
-    """Inference view and SAM Prompts toolbar controls, each to what it produces (UI_SURFACE.md)."""
+    """Inference view and SAM Prompts toolbar controls, each to what it produces."""
 
     def setUp(self):
         self.plugin = Plugin()
@@ -615,8 +539,7 @@ class ViewLinkTest(unittest.TestCase):
     def test_band_choices_are_disabled_with_the_reason_when_the_job_runs_on_the_map_as_drawn(self):
         # A rendered input holds the bands the layer's symbology draws, so no band choice can reach the job:
         # the selectors are disabled with the reason under them, the job takes no band mapping, and the
-        # choice applies again once the input is read from the file. Before, the selectors stayed enabled
-        # and the job dropped the choice without a word.
+        # choice applies again once the input is read from the file.
         combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
         note = self.view.band_mapping_note
         for combo, band in zip(combos, (3, 2, 1)):
@@ -651,7 +574,7 @@ class ViewLinkTest(unittest.TestCase):
         # A SAM-style model on an 8-bit raster reads the file when the job reads three bands. With every band
         # at its default on a 4-band raster it runs on the map as drawn and the note says so; the selectors
         # stay enabled, since a choice makes the job read the file. A chosen band the layer lacks stops the
-        # run with the reason; before, the job ran on the map as drawn and dropped the choice.
+        # run with the reason.
         combos = (self.view.band_r_combo, self.view.band_g_combo, self.view.band_b_combo)
         note = self.view.band_mapping_note
         self.view.sam_style_checkbox.setChecked(True)

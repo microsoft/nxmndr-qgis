@@ -26,7 +26,7 @@ def ev(seq, tile_id=None, state=None, job="job-a", kind=None, **extra):
     return JobEvent(job_id=job, seq=seq, kind=kind, **extra)
 
 
-def test_palette_is_the_plan_table():
+def test_palette_matches_the_tile_states():
     assert tuple(TILE_PALETTE) == TILE_STATES
     assert {s: p.color for s, p in TILE_PALETTE.items()} == {
         "pending": "#FFFFFF",

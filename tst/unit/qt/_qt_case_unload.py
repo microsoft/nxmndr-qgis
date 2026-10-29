@@ -42,7 +42,7 @@ def _plugin_modules():
 
 class UnloadPurgesModulesTest(unittest.TestCase):
     def setUp(self):
-        self.root = tempfile.mkdtemp(prefix="c6-unload-")
+        self.root = tempfile.mkdtemp(prefix="nxmndr-qt-unload-")
         self.addCleanup(shutil.rmtree, self.root, True)
         self.plugin_dir = os.path.join(self.root, PKG)
         shutil.copytree(SRC, self.plugin_dir, ignore=shutil.ignore_patterns("__pycache__"))

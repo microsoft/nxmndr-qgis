@@ -3,7 +3,7 @@
 
 """Raster-source adapters: read one tile's chip from the job's input grid.
 
-CONTRACTS.md section 6. ``GdalRasterAdapter`` is the host implementation: exact
+``GdalRasterAdapter`` is the host implementation: exact
 integer windows through QGIS's own GDAL, the requested bands in model order, no
 resampling and no renderer stretch; scale/offset only when the descriptor asks for
 it. The same adapter reads ``rendered`` inputs, because a rendered input is a

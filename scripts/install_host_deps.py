@@ -89,6 +89,7 @@ def main(argv=None) -> int:
         sys.executable, "-m", "pip", "install",
         "--target", target,
         "--only-binary=:all:",  # binary wheels only; never compile against the host
+        # nxmndr-wire declares numpy and requests; QGIS's own copies meet them.
         "--no-deps",            # install exactly the pinned set, nothing transitive
         "--upgrade",            # replace an existing install in the target
         "--disable-pip-version-check",
@@ -131,8 +132,8 @@ def main(argv=None) -> int:
     print("installed   : " + ", ".join(f"{n}=={v}" for n, v in pins.items()))
 
     # The directory is appended to sys.path, so an nxmndr installed in QGIS's own Python
-    # (the pre-rebuild Settings > Library button ran `pip install -e <nxmndr>` there)
-    # would be imported instead of nxmndr-wire. find_spec locates without importing.
+    # (the Settings > Library button of earlier plugin versions ran `pip install -e <nxmndr>`
+    # there) would be imported instead of nxmndr-wire. find_spec locates without importing.
     probe = ("import sys, importlib.util; sys.path.append(%r); "
              "print(importlib.util.find_spec('nxmndr').origin)" % target)
     found_at = subprocess.run([sys.executable, "-c", probe], capture_output=True, text=True).stdout.strip()

@@ -101,7 +101,7 @@ def test_isolated_profile_creation_refuses_an_existing_profile(tmp_path):
         _harness_qgis.write_isolated_profile(root)
 
 
-# Researcher dial: how long the event loop runs before the check. A fresh profile without the
+# How long the event loop runs before the check. A fresh profile without the
 # offline lines stored feed.qgis.org entries within this time (measured 2026-09-28: 4 s probe).
 IDLE_S = 4.0
 

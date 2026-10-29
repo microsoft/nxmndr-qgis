@@ -2,7 +2,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 #
-# One macOS lane of the headless harness (docs/rebuild/HARNESS.md). Runs the whole plugin suite
+# One macOS lane of the headless harness. Runs the whole plugin suite
 # against one QGIS application with the matched worker environment. A required lane: a missing
 # QGIS, worker environment or backend checkout FAILS it (--require-prereqs), it never skips.
 #

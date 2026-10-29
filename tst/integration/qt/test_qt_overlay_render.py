@@ -28,7 +28,7 @@ pytestmark = pytest.mark.qgis
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUPPORT_DIR = os.path.normpath(os.path.join(HERE, "..", "..", "unit", "qt"))
-# Researcher dials. TOLERANCE: max per-channel difference from the composited palette
+# TOLERANCE: max per-channel difference from the composited palette
 # color. On QGIS 3.44.9 offscreen the outer-edge pixels match exactly (distance 0), so 16
 # only absorbs rasterizer differences on other lanes and stays far below the smallest gap
 # between two palette composites (pending vs cancelled: 84 per channel). MAX_ACROSS_PX:

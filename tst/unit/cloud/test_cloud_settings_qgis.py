@@ -38,7 +38,7 @@ if HAVE_QGIS:
 def setUpModule():
     global SETTINGS_DIR
     if HAVE_QGIS:
-        SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-c5-settings-")
+        SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-cloud-settings-")
         support.isolate_qsettings(SETTINGS_DIR)
 
 
@@ -290,7 +290,7 @@ class PluginSettingsTest(unittest.TestCase):
 
     # ------------------------------------------------------------ runtime section
 
-    def test_runtime_settings_use_chunk_2_keys_and_one_cache_directory(self):
+    def test_runtime_settings_use_runtime_keys_and_one_cache_directory(self):
         from qgis.core import QgsSettings
 
         s = self.settings()

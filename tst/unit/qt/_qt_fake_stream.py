@@ -8,7 +8,7 @@ in tst/integration/required/test_required_scenarios.py). ``FakeTileStream`` impl
 the runner protocol of ``InferenceController.start_job``: ``start(emit)`` returns at once
 and a thread plays a script of submissions and responses; ``cancel()`` cancels like a user
 would.
-``ProducerTracker`` applies the producer rules of CONTRACTS.md 2.7: pending at start,
+``ProducerTracker`` applies the pipeline's producer rules: pending at start,
 ``in_flight`` when submission starts, ``ok`` only after a response is decoded, validated
 and written, ``error`` for an error response or a failed decode, ``cancelled`` for every
 unfinished tile on cancel, reconciliation at stream end, one terminal event, and

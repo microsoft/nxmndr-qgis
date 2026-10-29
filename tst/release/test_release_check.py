@@ -143,8 +143,8 @@ def test_a_numpy_abi_shim_fails(tmp_path):
 
 
 def test_placeholder_text_in_the_ui_fails(tmp_path):
-    # No placeholder UI: the segmentation panel's "Coming Soon" button and "Unavailable: ..."
-    # reason are what this gate stops; a message box reporting what happened is not a placeholder.
+    # No placeholder UI: a "Coming Soon" button and an "Unavailable: ..." reason are what
+    # this gate stops; a message box reporting what happened is not a placeholder.
     root = copy_repo(str(tmp_path))
     with open(os.path.join(root, "src", "widgets", "_release_probe.py"), "w", encoding="utf-8") as fh:
         fh.write(

@@ -9,10 +9,10 @@ maps the legacy payload shapes (``source`` ``hf``/``local``/``url``/``azure_foun
 remote-registry entries) onto the frozen vocabulary; the worker resolves constructors
 and ML specs from the resulting pure data.
 
-Load-path rule (CONTRACTS.md 1.4): this module imports only the standard library and
-``contracts`` at module scope. It never imports torchvision, ultralytics or
-``nxmndr.models``. ``provider_registry`` (Qt) is imported lazily by
-``prepare_model_info``.
+Load-path rule (tst/unit/selector/test_selector_imports.py checks it): this module
+imports only the standard library and ``contracts`` at module scope. It never imports
+torchvision, ultralytics or ``nxmndr.models``. ``provider_registry`` (Qt) is imported
+lazily by ``prepare_model_info``.
 """
 
 from __future__ import annotations
@@ -34,20 +34,20 @@ from .contracts.common import SECRET_KEY_MARKERS
 SELECTION_KEY = "model_selection"
 
 # Canonical ``model_class`` of Ultralytics YOLO checkpoints. Resolvers match on this
-# literal (inference/backends.py, the worker).
+# literal (inference/orchestrator.py, the worker).
 ULTRALYTICS_YOLO = "ultralytics_yolo"
 # ``model_class`` of "Other (torch.load)": the checkpoint is a whole pickled model.
 OTHER_MODEL_CLASS = "other"
 
-# Instance model classes the Local tab offers: those with a passing end-to-end test on the
-# rebuilt pipeline (the case study's DelineateAnything run). An ONNX file needs no class.
+# Instance model classes the Local tab offers: those with a passing end-to-end test (the
+# case study's DelineateAnything run). An ONNX file needs no class.
 LOCAL_MODEL_CLASSES = (ULTRALYTICS_YOLO,)
 # Capability key under which a server lists the model classes it loads as instance models
 # (comma-separated; empty when the adapter's package is missing). Backend
 # ``InferenceService.Capabilities``.
 INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 
-# The PyTorch model catalog (backend ``nxmndr.models.catalog``; CONTRACTS.md 2.8).
+# The PyTorch model catalog (backend ``nxmndr.models.catalog``).
 # A PyTorch ``model_class`` of the form ``torchvision:<name>`` or ``torchgeo:<name>`` is
 # built by that family's ``get_model(name)`` in the server's PyTorch worker. A server lists
 # the names it serves under this capability key (comma-separated, ordered by family, then
@@ -55,7 +55,7 @@ INSTANCE_MODEL_CLASSES_CAPABILITY = "instance_model_classes"
 PYTORCH_MODEL_CLASSES_CAPABILITY = "pytorch_model_classes"
 # The served catalog names whose model takes one square chip size only, as
 # ``<name>=<pixels>``, comma-separated, in the order of ``pytorch_model_classes``; a chip of
-# another size fails its tile (backend ``catalog.list_input_sizes``; CONTRACTS.md 2.8). The
+# another size fails its tile (backend ``catalog.list_input_sizes``). The
 # inference view sets and locks its chip size from it.
 PYTORCH_MODEL_INPUT_SIZES_CAPABILITY = "pytorch_model_input_sizes"
 CATALOG_FAMILIES = ("torchvision", "torchgeo")
@@ -415,10 +415,9 @@ def selection_payload(
 ) -> Dict[str, Any]:
     """The ``model_selected(dict)`` payload: allowlisted legacy fields plus the contract.
 
-    Existing consumers (workflow manager, inference view, legacy task) keep reading the
-    legacy fields during the transition; new consumers read
-    ``ModelSelection.from_dict(payload[SELECTION_KEY])``. The result is plain JSON with
-    no callables and no credentials.
+    Existing consumers (workflow manager, inference view) read the legacy fields; new
+    consumers read ``ModelSelection.from_dict(payload[SELECTION_KEY])``. The result is
+    plain JSON with no callables and no credentials.
     """
 
     out = sanitize_payload(model_info)
@@ -445,11 +444,11 @@ def shown_task_label(label: Any) -> str:
 
 @dataclasses.dataclass(frozen=True)
 class HfArtifactSpec:
-    """Hugging Face artifact reference for the legacy in-host loader (transition only).
+    """Hugging Face artifact reference.
 
-    Pure data. Its field names are the attributes ``inference/backends.py``
-    ``LocalInferenceBackend.load_model`` reads. It carries no token: credentials are
-    resolved just before use, never stored in a selection (CONTRACTS.md 4).
+    Pure data. As ``model_info["model_spec"]`` it makes
+    ``provider_registry.build_provider_options`` offer the remote providers. It carries no
+    token: credentials are resolved just before use, never stored in a selection.
     """
 
     repo_id: str
@@ -575,13 +574,13 @@ def offered_model_classes(capabilities: Optional[Mapping[str, Any]] = None) -> T
 
 
 def unserved_reason(selection: ModelSelection, catalog_classes: Optional[Iterable[str]] = None) -> str:
-    """Why the rebuilt pipeline cannot run ``selection``, or "" when it can.
+    """Why the pipeline cannot run ``selection``, or "" when it can.
 
     Served: a Hugging Face model, an ONNX file without a model class, and a PyTorch
     checkpoint with the Ultralytics YOLO class or a served catalog class
     (``catalog_classes``, default ``catalog_model_classes()``; the Local tab passes the
     classes it offers). Anything else reaches a path the server refuses or that has no
-    end-to-end test (docs/rebuild/UI_SURFACE.md).
+    end-to-end test.
     """
 
     fmt, model_class = selection.format, selection.model_class
@@ -628,13 +627,13 @@ def _is_loadable_local_artifact(path: str, model_class: Any) -> bool:
 def prepare_model_info(
     model_info: Mapping[str, Any], settings: Optional[Any] = None
 ) -> Dict[str, Any]:
-    """Return ``model_info`` enriched for the legacy inference view (transition).
+    """Return ``model_info`` enriched for the inference view.
 
     Adds the local cache directory from settings, expands an existing local path and
     points an existing local model file at the local provider, attaches the canonical
     selection under ``SELECTION_KEY`` and adds provider options. For a Hugging Face
     selection it sets ``model_spec`` to an ``HfArtifactSpec``, the key
-    ``inference/backends.py`` reads.
+    ``provider_registry.build_provider_options`` reads.
     """
 
     from .provider_registry import build_provider_options

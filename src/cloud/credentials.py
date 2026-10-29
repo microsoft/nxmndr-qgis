@@ -4,9 +4,8 @@
 """Credential storage by reference (standard library; qgis.core only inside QgisAuthStore).
 
 Settings, ProviderConfig and every other contract hold a ``credential_ref``
-(``<scheme>:<id>``, CONTRACTS section 4), never the secret. A secret is resolved just
-before use and handed to the worker only in ``WorkerCommand.secrets`` (CONTRACTS
-section 5).
+(``<scheme>:<id>``, ``contracts.selection``), never the secret. A secret is resolved just
+before use and handed to the worker only in ``WorkerCommand.secrets``.
 
 Schemes implemented here:
 

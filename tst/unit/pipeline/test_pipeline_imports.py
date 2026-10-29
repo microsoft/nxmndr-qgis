@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Pipeline modules import nothing heavy at load time (CONTRACTS.md 1.4).
+"""Pipeline modules import nothing heavy at load time.
 
 The QGIS-free pipeline modules must import with the standard library alone (no
 site-packages), and none of them may pull grpc, protobuf, nxmndr, numpy, osgeo,
@@ -18,7 +18,6 @@ import _pipeline_support as sup
 
 MODULES = (
     "nxmndr_qgis.core",
-    "nxmndr_qgis.core.protocol",
     "nxmndr_qgis.core.status",
     "nxmndr_qgis.core.adapters",
     "nxmndr_qgis.core.tiling",
@@ -28,9 +27,6 @@ MODULES = (
     "nxmndr_qgis.inference.io",
     "nxmndr_qgis.inference.orchestrator",
     "nxmndr_qgis.inference.streaming",
-    "nxmndr_qgis.inference.backends",
-    "nxmndr_qgis.inference.session",
-    "nxmndr_qgis.inference.session_client",
 )
 HEAVY = ("grpc", "google", "nxmndr", "numpy", "osgeo", "rasterio", "PIL", "cv2", "qgis", "PyQt5", "PyQt6", "torch")
 
@@ -54,13 +50,6 @@ class ImportTest(unittest.TestCase):
                               timeout=120)
         self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
         self.assertEqual(json.loads(proc.stdout.strip().splitlines()[-1]), [])
-
-    def test_protocol_reexports_session_protocol_lazily(self):
-        from nxmndr_qgis.core import protocol
-
-        self.assertEqual(protocol.TileStatus.__args__, ("pending", "in_flight", "ok", "error", "cancelled"))
-        with self.assertRaises(AttributeError):
-            protocol.NotAName  # noqa: B018
 
 
 if __name__ == "__main__":

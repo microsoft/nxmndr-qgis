@@ -31,7 +31,7 @@ def setUpModule():
     global SETTINGS_DIR, APP
     if not HAVE_QGIS:
         return
-    SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-c5-dialog-")
+    SETTINGS_DIR = tempfile.mkdtemp(prefix="nxmndr-cloud-dialog-")
     support.isolate_qsettings(SETTINGS_DIR)
     support.bare_subpackage("widgets")  # skip widgets/__init__.py (imports every widget)
     from qgis.PyQt.QtWidgets import QApplication

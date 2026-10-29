@@ -275,7 +275,7 @@ def scenario_quick_labels(h, params):
            "worker_log_has_secret": any("SENTINEL" in line for line in worker_log),
            "cv2_used": bool(getattr(sys.modules.get("cv2"), "USED", [])),
            "button_text": widget.generate_button.text(),
-           # the QGIS process after Quick Labels: nothing forbidden (CONTRACTS 1.4), no Pillow, no rasterio
+           # the QGIS process after Quick Labels: nothing forbidden, no Pillow, no rasterio
            "forbidden_after": host.forbidden_loaded(sys.modules, host.runtime_tiled_forbidden(
                host.qt_binding_for(PYQT_VERSION_STR))),
            "pil_loaded": "PIL" in sys.modules,

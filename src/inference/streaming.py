@@ -3,7 +3,7 @@
 
 """One tiled gRPC session with an nxmndr server (the local worker or a remote host).
 
-Lifecycle (CONTRACTS.md 2.3 and 2.8): ``Capabilities`` (the server
+Lifecycle: ``Capabilities`` (the server
 must advertise ``stream_context_version = "1"``; the host refuses older servers
 rather than sending options they would drop), ``OpenSession`` with the caller's
 session ID, the model spec, the wire manifest, the requested chunk size and the
@@ -17,10 +17,11 @@ There is no unary ``Predict`` fallback and no HTTP session route.
 
 The wire client (``nxmndr.client``, the generated stubs and ``nxmndr.tensor_bundle``)
 comes from the ``nxmndr-wire`` distribution in the host-deps directory. It is
-imported here, at first use, never on the plugin-load path (CONTRACTS.md 1.4, 1.5).
+imported here, at first use, never on the plugin-load path, so a missing host runtime
+cannot block plugin load.
 
 Chunk size: the host requests exactly the server's ``stream_default_chunk_bytes``
-and sends chunks of that size; OpenSession does not echo it (CONTRACTS.md 2.8).
+and sends chunks of that size; OpenSession does not echo it.
 Outstanding tiles: the server's negotiated ``max_inflight``, optionally lowered
 by the caller. Control calls use ``ProviderConfig.timeout_s`` as their deadline
 (OpenSession, which may wait for a cold load, gets up to ``OPEN_SESSION_ATTEMPTS``

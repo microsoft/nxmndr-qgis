@@ -276,7 +276,7 @@ class GdalAdapterTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class ProgressiveGeoTiffTest(unittest.TestCase):
-    """The GeoTIFF lifecycle that lets a layer show a running job (CONTRACTS.md 2.7 and 4)."""
+    """The GeoTIFF lifecycle that lets a layer show a running job."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-progressive-")
@@ -382,11 +382,11 @@ class ProgressiveGeoTiffTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY, "needs osgeo and numpy (run under QGIS's Python)")
 class TransactionalOutputTest(unittest.TestCase):
-    """A tile is ok only when every output took it (CONTRACTS.md 2.7, output consistency),
+    """A tile is ok only when every output took it,
     with the real GeoTIFF, GeoPackage and embedding writers."""
 
     def setUp(self):
-        self.tmp = tempfile.mkdtemp(prefix="nxmndr-w1-")
+        self.tmp = tempfile.mkdtemp(prefix="nxmndr-transactional-")
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.m = TileManifest.build(job_id="j", session_id="s", crs="", geotransform=(0.0, 1.0, 0.0, 2.0, 0.0, -1.0),
                                     width=4, height=2, tiling=sup.tiling(2))
@@ -430,7 +430,7 @@ class TransactionalOutputTest(unittest.TestCase):
         with open(os.path.join(path, "manifest.json")) as fh:
             self.assertEqual(sorted(json.load(fh)["tiles"]), ["r0_c1"])
 
-    def test_the_review_scenario_leaves_the_failed_tile_invalid_in_both_finalized_geotiffs(self):
+    def test_a_second_writer_failure_leaves_the_tile_invalid_in_both_finalized_geotiffs(self):
         # Two 2x2 tiles, mask and confidence; the confidence GeoTIFF writer fails on the first tile
         # after the prediction GeoTIFF took it (the write lands, then raises).
         desc = sup.descriptor(4, 2, gt=(0.0, 1.0, 0.0, 2.0, 0.0, -1.0), crs=wkt())
@@ -457,7 +457,7 @@ class TransactionalOutputTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_GDAL and sup.HAVE_NUMPY and sup.HAVE_RASTERIO, "needs osgeo, numpy and rasterio")
 class RasterioComparisonTest(unittest.TestCase):
-    """The GDAL adapter against the optional rasterio adapter, chip by chip (CONTRACTS.md section 6)."""
+    """The GDAL adapter against the optional rasterio adapter, chip by chip."""
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="nxmndr-rio-")

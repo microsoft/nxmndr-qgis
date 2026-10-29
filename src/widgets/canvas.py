@@ -17,7 +17,7 @@ Quick Labels images are NumPy arrays (``[H, W, 3]`` RGB or ``[H, W]`` grayscale
 ``uint8``) read and written with QImage (``load_image``, ``save_image``); the
 georeferenced results and the inference capture are GeoTIFFs written with the host
 GDAL. Neither Pillow nor rasterio is used: QGIS ships no Pillow, and rasterio must stay
-out of the QGIS process (CONTRACTS.md 1.4).
+out of the QGIS process.
 """
 
 from __future__ import annotations

@@ -7,8 +7,8 @@ The backend builds the server: ``nxmndr.server.create_server(host, 0, ...)`` bin
 ``127.0.0.1:0`` without blocking and ``stop_server`` stops gRPC with a grace period,
 drains the model cache (lease API) and then stops the Torch RPC worker. The worker
 checks the server over loopback (Health, then Capabilities) before announcing it. A
-backend without ``create_server`` (the pre-rebuild nxmndr) is refused: rebuild the
-worker environment from the matched backend.
+backend without ``create_server`` (an nxmndr older than the matched backend) is
+refused: rebuild the worker environment from the matched backend.
 """
 
 from __future__ import annotations
@@ -53,8 +53,8 @@ class NxmndrService:
         self._stop_server = getattr(srv, "stop_server", None)
         if create_server is None or self._stop_server is None:
             raise ServiceStartError(
-                "The worker environment's nxmndr has no create_server/stop_server: it predates the "
-                "rebuilt backend. Rebuild the worker environment from the matched backend with "
+                "The worker environment's nxmndr has no create_server/stop_server: it is older than "
+                "the matched backend. Rebuild the worker environment from the matched backend with "
                 "worker/install_worker_env.py.")
         try:
             self._server, port, self._servicer = create_server(

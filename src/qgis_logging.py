@@ -43,9 +43,8 @@ class _NullHandler(logging.Handler):
 def get_logger(name, *, handler=None):
     """Same behaviour as ``core.logging.get_logger`` without importing the ``core`` package.
 
-    This module is on the plugin-load path, and importing ``core.logging`` runs
-    ``core/__init__.py``, which imports ``nxmndr`` and ``rasterio`` at module scope
-    (CONTRACTS.md 1.4).
+    This module is on the plugin-load path, so it does not depend on what
+    ``core/__init__.py`` imports.
     """
     logger = logging.getLogger(name)
     logger.addHandler(_NullHandler())

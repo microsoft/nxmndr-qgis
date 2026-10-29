@@ -6,7 +6,7 @@
 ``OutputSet`` is used by the job's background task. It owns its writers, knows
 nothing about QGIS layers or the project, and returns finished file paths as
 ``contracts.OutputRef`` values. Only the main-thread functions below change
-``QgsProject``, and they refuse to run off the main thread (CONTRACTS.md 7):
+``QgsProject``, and they refuse to run off the main thread:
 ``attach_job_outputs`` after a terminal result, and, while the job runs,
 ``attach_provisional_output`` / ``style_provisional_layer`` for a raster output its
 ``output_progress`` events name, ``detach_provisional_outputs`` when the job is
@@ -25,7 +25,7 @@ Output rules:
   written once. Box coordinates are inclusive pixel indices (the server derives
   them from masks), so a box covers ``[x_min, x_max + 1) x [y_min, y_max + 1)``.
 - Embeddings are stored per tile (``<tile_id>.npy``) with a ``manifest.json``.
-- A tile is written to all of its outputs or to none (CONTRACTS.md 2.7):
+- A tile is written to all of its outputs or to none:
   when one writer fails after others took the tile, every output the tile touched
   invalidates it again, so no output keeps valid pixels, detections or embeddings
   of a tile shown as ``error``. When that invalidation fails, ``write`` raises
@@ -127,7 +127,7 @@ class OutputSet:
     # ------------------------------------------------------------------ writing
 
     def write(self, tile: TileSpec, decoded: DecodedTile, valid_dest) -> None:
-        """Write one decoded tile to every output it has, or to none (CONTRACTS.md 2.7).
+        """Write one decoded tile to every output it has, or to none.
 
         ``valid_dest`` is the tile's input-valid mask on its dest window. Everything is
         prepared first, so a result that does not fit (``DecodeError``, ``TilingError``)
@@ -270,7 +270,7 @@ class OutputSet:
         return writer
 
     def progress(self) -> List[Tuple[OutputRef, Dict[str, Any]]]:
-        """Each raster output written so far, with its ``output_progress`` message (CONTRACTS.md 2.7).
+        """Each raster output written so far, with its ``output_progress`` message.
 
         The message: ``kind`` (``labels``, ``instances``, ``values`` or ``confidence``),
         ``tiles_written``, and the class values seen so far for a label map (null once there
@@ -536,6 +536,8 @@ def _set_instance_palette(layer, seed: str, count: int) -> None:
     from qgis.core import QgsPalettedRasterRenderer
     from qgis.PyQt.QtGui import QColor
 
+    # No class cap, unlike label maps: QGIS 3.44.9 builds a 50 000-class paletted renderer
+    # in about 0.4 s.
     classes = [QgsPalettedRasterRenderer.Class(0, QColor(0, 0, 0, 0), "Background")]
     for value, hue in enumerate(instance_hues(seed, count), start=1):
         classes.append(QgsPalettedRasterRenderer.Class(value, QColor.fromHsv(hue, 166, 242), f"Instance {value}"))

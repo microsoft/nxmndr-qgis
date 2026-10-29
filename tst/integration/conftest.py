@@ -23,8 +23,8 @@ from _harness_plugin import BACKEND_SRC_ENV, missing_prerequisite
 
 _FIXTURES = os.path.dirname(os.path.abspath(hygiene.__file__))
 TINY_MODEL_SCRIPT = os.path.join(_FIXTURES, "_harness_tiny_model.py")
-# Researcher dial: any fixed integer works; determinism across exports is what the
-# fixture asserts. Passed to the backend's export(seed=...); the backend pins the same 0.
+# Any fixed integer works; determinism across exports is what the fixture asserts.
+# Passed to the backend's export(seed=...); the backend pins the same 0.
 TINY_MODEL_SEED = 0
 
 

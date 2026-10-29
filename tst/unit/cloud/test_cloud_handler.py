@@ -34,7 +34,7 @@ def _has_proxy_routes():
 
     The proxy path imports the routes from ``nxmndr.server.proxy_routes``. A worker
     environment built from the matched backend always has it; the dev venv's editable
-    nxmndr can be an older checkout without it (HARNESS.md section 4). The matched-worker
+    nxmndr can be an older checkout without it. The matched-worker
     tests (test_cloud_worker_process.py, tst/integration/cloud) cover proxy mode either way.
     """
 
@@ -122,7 +122,7 @@ class CloudHandlerTest(unittest.TestCase):
         registry = HandlerRegistry()
         handler.register(registry)
         self.assertIs(registry.get("cloud_image_edit"), handler.image_edit)
-        # Keyed apart from a future ML model catalog.
+        # The cloud catalog has its own key; plain model_catalog is not registered.
         self.assertIs(registry.get("model_catalog:cloud"), handler.model_catalog)
         self.assertIsNone(registry.get("model_catalog"))
 

@@ -61,7 +61,7 @@ class TilingOverlay(QObject):
     """Draws chip grids and capture bounds on a QGIS map canvas."""
 
     MAX_CHIPS = 5000
-    # Researcher dial: repaint bursts of tile-state updates at most every 40 ms (25 per
+    # Repaint bursts of tile-state updates at most every 40 ms (25 per
     # second). A human reads status changes on the order of 100 ms, and one flush applies
     # the latest state of every tile marked since the previous one, so no terminal state
     # is lost; only intermediate colors shorter than 40 ms are never drawn.

@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""Tile plan invariants, including the center-crop placement (CONTRACTS.md 2.2, rule 5)."""
+"""Tile plan invariants, including the center-crop placement."""
 
 import ast
 import math

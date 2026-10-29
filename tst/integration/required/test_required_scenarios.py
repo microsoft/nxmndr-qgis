@@ -4,8 +4,7 @@
 """Required scenarios beyond the case study, inside QGIS.app (see _required_scenarios.py).
 
 Servers are the matched backend commit in the matched worker environment (loopback, the backend's
-doubles); the QGIS host gets the wire client from ``host_deps_dir``. Researcher dials are named
-where they are defined, with the value observed on the development Mac.
+doubles); the QGIS host gets the wire client from ``host_deps_dir``.
 """
 
 import json
@@ -24,7 +23,7 @@ SCENARIOS = os.path.join(HERE, "_required_scenarios.py")
 CASE_STUDY_DIR = os.path.join(os.path.dirname(HERE), "case_study")
 SAM_DOUBLE_REPO = "nxmndr-test/sam3-double"
 TILES = ["r0_c0", "r0_c1", "r1_c0", "r1_c1"]
-# Researcher dials (bounds, not tuned values):
+# Bounds, not tuned values:
 MEMORY_FRACTION = 0.25  # traced host memory peak must stay below this share of the raster's bytes
 MAX_TICK_GAP_S = 0.5  # the main thread's 20 ms timer may not stall longer while a job runs
 CANCEL_BOUND_S = 5.0  # cancel() to the terminal event during host processing
@@ -187,7 +186,7 @@ def test_browse_select_and_restore_models(required_env, request):
     run = _run(env, request.config, [{"name": "model_browser", **_params(
         env, onnx_model=env["models"]["float32"], yolo_checkpoint=env["yolo_checkpoint"])}], "browser")
     data = run.scenario("model_browser")
-    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]  # docs/rebuild/UI_SURFACE.md, Model Browser
+    assert data["tabs"] == ["Saved", "Hugging Face", "Local"]
     # no local worker is ready here: the list frozen from the locked worker (src/model_catalog.json)
     with open(os.path.join(_harness_qgis.REPO_ROOT, "src", "model_catalog.json"), encoding="utf-8") as fh:
         catalog = [entry["name"].replace(":", " / ", 1) for entry in json.load(fh)["classes"]]
@@ -242,7 +241,7 @@ def test_packaged_plugin_installs_and_loads_through_the_qgis_plugin_path(require
     data = run.scenario("plugin_package")
     # sync start: QGIS has not filled qgis.utils.plugin_paths yet and the scenario sets the profile's
     # directory; deferred start (QGIS 4): QGIS filled it at startup, the profile's directory first, then
-    # its own python/plugins (HARNESS.md section 1, start modes)
+    # its own python/plugins
     if run.result["driver_mode"]["deferred"]:
         assert data["plugin_paths_at_startup"] == data["plugin_paths"], data
         assert data["plugin_paths"][0] == data["home_plugins_path"] and len(data["plugin_paths"]) == 2, data
@@ -250,7 +249,7 @@ def test_packaged_plugin_installs_and_loads_through_the_qgis_plugin_path(require
         assert data["plugin_paths_at_startup"] == [] and data["plugin_paths"] == [data["home_plugins_path"]], data
     assert os.path.realpath(data["home_plugins_path"]) == os.path.realpath(os.path.dirname(installed["dir"]))
     assert data["available"] is True, data
-    assert data["metadata"]["name"] == "Anaximander" and data["metadata"]["version"] == "1.0"
+    assert data["metadata"]["name"] == "Anaximander" and data["metadata"]["version"] == "2.0.0"
     assert (data["metadata"]["qgisMinimumVersion"], data["metadata"]["qgisMaximumVersion"]) == ("3.40", "4.99")
     assert data["loaded"] and data["started"] and data["plugin_class"] == "NxmndrPlugin", data
     assert os.path.realpath(data["module_file"]).startswith(os.path.realpath(installed["dir"]) + os.sep)

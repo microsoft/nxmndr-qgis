@@ -9,10 +9,9 @@ running ``src/widgets/__init__.py``, so a test loads only the widget modules it
 imports. The selector modules then resolve their relative imports exactly as inside
 QGIS.
 
-Qt tests need ``qgis.PyQt`` and run under QGIS's Python (offscreen). The widgets import
-``qgis_logging``, whose ``core`` package imports ``nxmndr.session_protocol`` at load
-(CONTRACTS.md 1.4), so they also need the nxmndr-wire wheel in the host-deps
-directory (``NXMNDR_HOST_DEPS_DIR``). ``tst/integration/selector`` sets both up. Set
+Qt tests need ``qgis.PyQt`` and run under QGIS's Python (offscreen). They also need the
+nxmndr-wire wheel in the host-deps directory (``NXMNDR_HOST_DEPS_DIR``), as an installed
+plugin has it. ``tst/integration/selector`` sets both up. Set
 ``NXMNDR_SELECTOR_REQUIRE_QT=1`` to turn those skips into failures.
 """
 
@@ -56,7 +55,7 @@ if IN_QGIS_PYTHON:
 
     host_deps.activate()
 
-# Every selector module (OWNERSHIP.md rows with key 4, the selector area).
+# Every selector module.
 SELECTOR_MODULES = (
     "nxmndr_qgis.model_selection",
     "nxmndr_qgis.model_registry",
@@ -75,15 +74,17 @@ SELECTOR_MODULES = (
 )
 
 
+def module_file(module):
+    """The ``src/`` file of a ``nxmndr_qgis`` module: ``<path>.py``, or ``<path>/__init__.py`` for a package."""
+
+    path = "src/" + module.split(".", 1)[1].replace(".", "/")
+    return f"{path}/__init__.py" if os.path.isdir(os.path.join(REPO_ROOT, path)) else f"{path}.py"
+
+
 def selector_files():
-    """The ``src/`` files OWNERSHIP.md assigns to the selector area (key 4)."""
+    """The ``src/`` files of ``SELECTOR_MODULES``."""
 
-    import re
-
-    with open(os.path.join(REPO_ROOT, "docs", "rebuild", "OWNERSHIP.md"), encoding="utf-8") as fh:
-        rows = re.findall(r"^\| `(src/[^`]+\.py)` \| 4 \|", fh.read(), re.M)
-    assert rows, "no selector-area (key 4) rows found in OWNERSHIP.md"
-    return set(rows)
+    return {module_file(m) for m in SELECTOR_MODULES}
 
 
 # Selector modules that import no Qt (testable in any Python).

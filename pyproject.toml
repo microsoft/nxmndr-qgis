@@ -1,6 +1,6 @@
 [project]
 name = "nxmndr-qgis"
-version = "0.1.0"
+version = "2.0.0"
 description = "QGIS plugin for geospatial segmentation and inference"
 requires-python = ">=3.9"
 license = "MIT"
@@ -18,30 +18,6 @@ dependencies = [
     "protobuf==6.33.6",
     "typing-extensions==4.16.0",
     "nxmndr-wire==0.2.0",
-]
-
-[build-system]
-requires = ["setuptools>=64"]
-build-backend = "setuptools.build_meta"
-
-[tool.setuptools.package-dir]
-nxmndr_qgis_core = "src"
-"nxmndr_qgis_core.core" = "src/core"
-"nxmndr_qgis_core.inference" = "src/inference"
-"nxmndr_qgis_core.widgets" = "src/widgets"
-"nxmndr_qgis_core.widgets.azure" = "src/widgets/azure"
-"nxmndr_qgis_core.widgets.huggingface" = "src/widgets/huggingface"
-"nxmndr_qgis_core.widgets.segmentation" = "src/widgets/segmentation"
-
-[tool.setuptools]
-packages = [
-    "nxmndr_qgis_core",
-    "nxmndr_qgis_core.core",
-    "nxmndr_qgis_core.inference",
-    "nxmndr_qgis_core.widgets",
-    "nxmndr_qgis_core.widgets.azure",
-    "nxmndr_qgis_core.widgets.huggingface",
-    "nxmndr_qgis_core.widgets.segmentation",
 ]
 
 [tool.pytest.ini_options]

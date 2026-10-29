@@ -124,7 +124,7 @@ class ModelBrowserUI(QObject):
         logger.info("HuggingFace login flow started")
         parent_widget = parent if isinstance(parent, QWidget) else self.main_window
 
-        # Lazy: the huggingface package imports nxmndr at module scope.
+        # Lazy: kept off the plugin-load path.
         from .widgets.huggingface import HuggingFaceLoginDialog
 
         dialog = HuggingFaceLoginDialog(parent_widget)

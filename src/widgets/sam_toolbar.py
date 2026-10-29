@@ -288,7 +288,7 @@ class SAMToolbar(QToolBar):
         if not self.canvas:
             return
 
-        # For now, just remove last point
+        # Undo removes the last point.
         if self.point_storage and len(self.point_storage.points) > 0:
             self.point_storage.pop_point(self.canvas)
             self.canvas.refresh()

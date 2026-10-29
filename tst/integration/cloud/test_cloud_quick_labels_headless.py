@@ -155,7 +155,7 @@ def test_azure_answer_is_aligned_back_onto_the_capture(cloud_qgis_run, host_lib,
     matrix = ast.literal_eval(layer["properties"]["quick_labels_alignment_matrix"])
     dy, dx = 3, -2
     assert matrix[0][2] == pytest.approx(dx, abs=0.1) and matrix[1][2] == pytest.approx(dy, abs=0.1), matrix
-    # Researcher dial: 0.95 class agreement in the interior. The written layer is the
+    # 0.95 class agreement in the interior. The written layer is the
     # palette-mapped aligned image; a translation recovered to within 0.1 px leaves only
     # pixels near palette decision boundaries free to flip. The unaligned answer is the
     # control: the same mapping of the shifted image agrees far less.
@@ -184,7 +184,7 @@ def check_run(data):
 
 
 def test_classes_from_a_categorized_layer_and_vectorize(cloud_qgis_run, host_lib, matched_worker):
-    """docs/rebuild/UI_SURFACE.md, Quick Labels: Classes from and Vectorize, end to end."""
+    """Quick Labels: Classes from and Vectorize, end to end."""
 
     run = cloud_qgis_run([params(host_lib, matched_worker.python, classes=CLASSES, vectorize=True)], name="ql-classes")
     data = run.scenario("quick_labels")
@@ -206,7 +206,7 @@ def test_classes_from_a_categorized_layer_and_vectorize(cloud_qgis_run, host_lib
 
 
 def test_custom_prompt_is_sent_as_the_prompt(cloud_qgis_run, host_lib, matched_worker):
-    """docs/rebuild/UI_SURFACE.md, Quick Labels: the Custom options prompt replaces the generated one."""
+    """Quick Labels: the Custom options prompt replaces the generated one."""
 
     custom = "Label every agricultural field boundary in solid green; everything else black."
     run = cloud_qgis_run([params(host_lib, matched_worker.python, custom_prompt=custom)], name="ql-custom-prompt")

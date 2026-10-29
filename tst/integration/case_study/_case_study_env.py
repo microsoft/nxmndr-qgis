@@ -19,8 +19,8 @@ SCENARIO_MODULE = os.path.join(HERE, "_case_study_scenarios.py")
 MODELS_SCRIPT = os.path.join(HERE, "_case_study_models.py")
 BOOT = os.path.join(HERE, "_case_study_worker_boot.py")
 # SAM geometric prompt in input pixels (column, row), all inside tile r0_c0: a box, a negative
-# point inside it and a positive point outside it (researcher dials; any integer positions
-# inside one chip give an exact expectation).
+# point inside it and a positive point outside it (any integer positions inside one chip give
+# an exact expectation).
 GEOMETRY_BOX_PX = [100, 120, 300, 260]  # x_min, y_min, x_max, y_max
 GEOMETRY_POINTS_PX = [[150, 150, 0], [400, 400, 1]]  # x, y, label (0 negative, 1 positive)
 CV2_STUB = '''"""Assertion stub: Quick Labels must not use OpenCV inside QGIS."""
@@ -59,7 +59,7 @@ def make_launcher(root, worker, *, faults=None, gated=False):
 
 
 def make_host_lib(root):
-    """The cv2 assertion stub for the QGIS process (Quick Labels' host code needs no Pillow, 0d3fc57)."""
+    """The cv2 assertion stub for the QGIS process (Quick Labels' host code needs no Pillow)."""
 
     lib = os.path.join(root, "host_lib")
     os.makedirs(lib)

@@ -101,7 +101,7 @@ def test_cancel_while_waiting_for_the_first_tile(failures):
     assert failures["data"]["cancel_to_terminal_s"] < CANCEL_BOUND_S
 
 
-# Researcher dial: seconds from JobRunner.cancel() to the terminal event. The host cancels the
+# Seconds from JobRunner.cancel() to the terminal event. The host cancels the
 # stream and CancelSession over loopback; the observed value on the gated server (free handler
 # threads) was well under 1 s. The bound only has to be far below the provider timeout (10 s in
 # the next test).

@@ -55,7 +55,7 @@ def _make_ui():
 def _stub_worker_source():
     """A throwaway worker source directory whose run_worker.py starts the stub worker bootstrap."""
 
-    source = tempfile.mkdtemp(prefix="c6-worker-src-")
+    source = tempfile.mkdtemp(prefix="nxmndr-qt-worker-src-")
     with open(os.path.join(source, "run_worker.py"), "w") as fh:
         fh.write(
             "import runpy, sys\n"
@@ -119,7 +119,7 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         with self.assertRaises(WorkerLaunchError) as caught:
             sup._spec_factory()
         self.assertEqual(caught.exception.error.kind, "missing_interpreter")
-        python = os.environ["C6_STUB_PYTHON"]
+        python = os.environ["NXMNDR_TEST_STUB_PYTHON"]
         _set_runtime(worker_python=python)
         spec = sup._spec_factory()
         self.assertEqual(spec.program, python)
@@ -129,8 +129,8 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
 
     def test_launch_spec_uses_the_plugin_runtime_settings(self):
         # The model cache directory is the Inference tab's local cache directory.
-        cache = tempfile.mkdtemp(prefix="c6-cache-")
-        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"])
+        cache = tempfile.mkdtemp(prefix="nxmndr-qt-cache-")
+        _set_runtime(worker_python=os.environ["NXMNDR_TEST_STUB_PYTHON"])
         ui = _make_ui()
         previous = ui.plugin_settings.local_model_cache_dir()
         ui.plugin_settings.set_local_model_cache_dir(cache)
@@ -180,7 +180,7 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         self.assertIsNone(ui._worker_supervisor)
 
     def test_unload_stops_a_running_worker(self):
-        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
+        _set_runtime(worker_python=os.environ["NXMNDR_TEST_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
         ui = _make_ui()
         ui.initGui()
         sup = ui.worker_supervisor()
@@ -206,7 +206,7 @@ class WorkerSupervisorWiringTest(unittest.TestCase):
         signal = _message_log_signal()
         signal.connect(sink)
         self.addCleanup(signal.disconnect, sink)
-        _set_runtime(worker_python=os.environ["C6_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
+        _set_runtime(worker_python=os.environ["NXMNDR_TEST_STUB_PYTHON"], worker_source_dir=_stub_worker_source())
         ui = _make_ui()
         ui.initGui()
         sup = ui.worker_supervisor()

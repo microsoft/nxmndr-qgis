@@ -54,8 +54,8 @@ log = logging.getLogger("nxmndr_worker.handlers.cloud")
 
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 DEFAULT_SIZE = "1024x1024"
-# Researcher dial: how often a running request checks for cancellation (the request
-# itself runs on its own thread, so cancel answers within this delay).
+# How often a running request checks for cancellation (the request itself runs on its
+# own thread, so cancel answers within this delay).
 CANCEL_POLL_S = 0.1
 # ECC settings of the plugin's former QGIS-side alignment (quick_labels_raster.align_images_ecc).
 ECC_ITERATIONS = 100

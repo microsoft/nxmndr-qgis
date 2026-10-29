@@ -6,11 +6,12 @@
 pytest runs in the dev venv, which has no ``qgis.PyQt``, so the widget and import
 tests in ``tst/unit/selector`` skip there. This test runs that directory with QGIS's
 Python in an offscreen QApplication, with ``NXMNDR_SELECTOR_REQUIRE_QT=1`` so nothing
-Qt-related may skip. The widgets need ``nxmndr.session_protocol`` (``core/`` imports it
-at load), so the nxmndr-wire wheel is built from ``--backend-root`` and installed with
+Qt-related may skip. The Qt tests skip without the nxmndr-wire wheel (``_selector_support``),
+so the wheel is built from ``--backend-root`` and installed with
 QGIS's pip into a temporary host-deps directory (``--target``, ``--no-deps``,
-``--only-binary=:all:``; CONTRACTS.md 1.3 and 1.5). Nothing is written into QGIS.app or
-the shared host-deps directory. macOS only for now.
+``--only-binary=:all:``). Nothing is written into QGIS.app or
+the shared host-deps directory. macOS only: on Linux the selector runs inside QGIS in the
+model_browser scenario (``tst/integration/required``).
 """
 
 import os

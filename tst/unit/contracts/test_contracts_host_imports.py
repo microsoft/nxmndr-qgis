@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""docs/rebuild/check_host_imports.py follows the real plugin-load path.
+"""scripts/check_host_imports.py follows the real plugin-load path.
 
 The plugin imports its UI inside ``classFactory``, so a checker that followed module-level
 imports only would stop at ``src/__init__.py`` and ``src/host_deps.py`` and report 0
@@ -19,7 +19,7 @@ import unittest
 from _contracts_support import SRC
 
 REPO = os.path.dirname(SRC)
-CHECKER = os.path.join(REPO, "docs", "rebuild", "check_host_imports.py")
+CHECKER = os.path.join(REPO, "scripts", "check_host_imports.py")
 
 
 def _check(repo_root):

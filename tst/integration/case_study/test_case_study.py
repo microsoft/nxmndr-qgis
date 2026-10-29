@@ -1,7 +1,7 @@
 # Copyright (c) Microsoft Corporation. All rights reserved.
 # Licensed under the MIT License.
 
-"""The paper's case study through the rebuilt plugin inside QGIS.app.
+"""The paper's case study through the plugin inside QGIS.app.
 
 One QGIS process runs the three workflows sequentially in one QgsProject (1024 x 1024 input at
 the original EPSG:3857 extent, four 512 tiles): cloud Quick Labels, remote SAM3 (unprompted as
@@ -203,7 +203,7 @@ def test_local_delineate_anything_through_selector_and_managed_worker(case_study
 
     ids = _ids_across_tiles(case_study["array"]("delineate_anything"), rank)
     per_tile = sum(len(np.unique(fields[rs, cs][fields[rs, cs] != 0])) for _, rs, cs in fx.tile_windows(1024, 1024, 512))
-    assert len(ids) == per_tile  # no cross-tile reconciliation (YOLO keeps full-chip instances, CONTRACTS.md 2.2)
+    assert len(ids) == per_tile  # no cross-tile reconciliation (YOLO keeps full-chip instances)
     worker = case_study["data"]["worker"]
     assert worker["state"] == "ready" and worker["capabilities"]["instance_model_classes"] == "ultralytics_yolo"
     assert case_study["data"]["worker_stop"] == {"stopped": True, "final_state": "idle"}
@@ -248,7 +248,7 @@ def test_combined_project_holds_the_three_paper_results(case_study):
     dam_ids = set(np.unique(case_study["array"]("delineate_anything")).tolist())
     assert 0 not in sam_ids and 0 in dam_ids  # SAM covers every pixel; parcel boundaries stay 0
     # No ML runtime, Pillow, rasterio or cv2 in QGIS: Quick Labels' host raster code uses QImage and
-    # GDAL (0d3fc57), and the harness links no Pillow.
+    # GDAL, and the harness links no Pillow.
     assert data["forbidden_after"] == [], data["forbidden_after"]
     assert all(not p["errors"] for p in data["panels"].values())
 
@@ -279,5 +279,5 @@ def test_service_layer_variant_captures_a_loopback_xyz_layer(xyz, case_study_env
         ok, _base, _ids = fx.instance_relabeling(out[rs, cs], capture[rs, cs])
         assert ok, tile_id
     # the capture shows the parcels: nearly every pixel carries the parcel ID of its source pixel
-    # (researcher dial 0.9: resampling from the XYZ zoom level moves boundaries by about a pixel)
+    # (0.9: resampling from the XYZ zoom level moves boundaries by about a pixel)
     assert (capture == case_study_env["fields"][..., 0]).mean() > 0.9

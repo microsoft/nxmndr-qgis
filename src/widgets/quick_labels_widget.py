@@ -99,7 +99,7 @@ class QuickLabelsWidget(QuickLabelsCloudMixin, QuickLabelsRasterMixin, QWidget):
         """Load persisted quick label preferences and wire change handlers."""
 
         self._apply_quick_label_settings_to_ui()
-        # toggled(bool): stateChanged(int) never equals Qt.Checked in PyQt6 (QT_MIGRATION rule 5).
+        # toggled(bool): stateChanged(int) never equals Qt.Checked in PyQt6.
         self.alignment_checkbox.toggled.connect(
             self._handle_alignment_checkbox_changed
         )
@@ -265,43 +265,6 @@ class QuickLabelsWidget(QuickLabelsCloudMixin, QuickLabelsRasterMixin, QWidget):
             return self.settings.cloud_settings().default_model()
 
         return current_text
-
-    def populate_test_models(self):
-        """Populate combo box with test models for debugging."""
-
-        logger.info("Populating combo box with test models for debugging")
-        self.model_combo.blockSignals(True)
-        self.model_combo.clear()
-
-        self.available_models = [
-            "gpt-4o-vision-test",
-            "gpt-4-turbo-vision-test",
-            "claude-3-vision-test",
-            "test-model-1",
-            "test-model-2",
-        ]
-
-        for model in self.available_models:
-            self.model_combo.addItem(model)
-            logger.info(f"Added test model: {model}")
-
-        self.model_combo.addItem(CONFIGURE_MODELS_ITEM_TEXT)
-        self.model_combo.setCurrentIndex(0)
-        self.last_valid_model_index = 0
-
-        if self.available_models:
-            self.settings.set_last_selected_model(self.available_models[0])
-
-        self.model_combo.blockSignals(False)
-        logger.info(
-            f"Test models populated. Combo box has {self.model_combo.count()} items"
-        )
-
-        # Verify contents
-        for i in range(self.model_combo.count()):
-            logger.info(f"  Item {i}: {self.model_combo.itemText(i)}")
-
-    # existing methods continue below...
 
     def setup_ui(self):
         """Set up the user interface."""

@@ -40,8 +40,9 @@ from .common import (
 TILE_STATES = ("pending", "in_flight", "ok", "error", "cancelled")
 TERMINAL_TILE_STATES = frozenset({"ok", "error", "cancelled"})
 
-# Copied verbatim from the plugin's core/status.py TileStatusGuard._allowed
-# (baseline 8ef099e). Same-state entries are legal but carry no new information.
+# core/status.py TileStateTracker._allowed holds the same table and asserts that the two
+# are equal. Same-state entries are legal but carry no new information.
+# pending -> ok is legal, but the producer still passes through in_flight.
 TILE_TRANSITIONS: Mapping[str, frozenset] = {
     "pending": frozenset({"pending", "in_flight", "cancelled", "error", "ok"}),
     "in_flight": frozenset({"in_flight", "ok", "error", "cancelled"}),
@@ -68,7 +69,7 @@ STREAM_CONTEXT_VERSION = "1"
 
 CONTEXT_SESSION_ID = "session_id"
 CONTEXT_TILE_ID = "tile_id"
-# Read by the pre-rebuild server from the first message; reserved, v1 hosts never send it.
+# Read by earlier nxmndr servers from the first message; reserved, v1 hosts never send it.
 CONTEXT_BATCH_SIZE = "batch_size"
 RESERVED_CONTEXT_KEYS = (CONTEXT_SESSION_ID, CONTEXT_TILE_ID, CONTEXT_BATCH_SIZE)
 TILE_OPTION_PREFIX = "opt."
@@ -278,6 +279,8 @@ META_RESULT_TYPE = "result_type"
 ERROR_SCOPES = ("tile", "stream")
 PAYLOAD_FORMATS = ("raw", "npz")
 RESULT_TYPES = ("segmentation_mask", "bounding_boxes", "embeddings", "raw")
+# The v1 server never sends backpressure or resource_exhausted: the host's max_inflight
+# window bounds the stream. Both stay in the vocabulary; a host handles them like any other code.
 ERROR_CODES = (
     "missing_tile_id",
     "duplicate_tile_id",

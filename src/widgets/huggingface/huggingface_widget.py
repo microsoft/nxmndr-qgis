@@ -205,9 +205,6 @@ class HuggingFaceWidget(QWidget):
         """Stop a running search thread. Safe to call repeatedly."""
         self.search_manager.cleanup_current_search()
 
-    # Name that controller.py and the previous selector call.
-    _cleanup_search_thread = cleanup
-
     def update_pagination(self):
         """Update pagination controls state."""
         current_page = self.search_manager.page

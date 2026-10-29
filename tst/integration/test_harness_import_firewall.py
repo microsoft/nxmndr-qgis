@@ -3,7 +3,7 @@
 
 """Import firewall inside a pristine QGIS: what may be in sys.modules after plugin load.
 
-Lists come from ``contracts.host`` (CONTRACTS.md 1.4):
+Lists come from ``contracts.host``:
 
 - after classFactory / initGui / unload: nothing from ``LOAD_PATH_FORBIDDEN`` or
   ``HOST_FORBIDDEN`` (torch, torchvision, onnxruntime, transformers, ultralytics,
@@ -192,8 +192,8 @@ class PluginImportBlocked(Exception):
     """The plugin package failed to import on a module QGIS does not ship."""
 
 
-# Top-level names whose absence explains today's import failure (CONTRACTS.md 1.4
-# inventory): anything on the forbidden lists that pristine QGIS does not ship.
+# Top-level names whose absence explains today's import failure: anything on the
+# forbidden lists that pristine QGIS does not ship.
 _KNOWN_MISSING_TOP_LEVEL = {
     "nxmndr",
     "grpc",

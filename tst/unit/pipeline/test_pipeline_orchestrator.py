@@ -186,7 +186,7 @@ class StateAndBoundsTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class TransactionalWriteTest(unittest.TestCase):
-    """A tile is ok only when every output took it (CONTRACTS.md 2.7, output consistency).
+    """A tile is ok only when every output took it.
 
     Two 2x2 tiles (r0_c0 cols 0-1, r0_c1 cols 2-3) whose responses carry a mask and its
     confidence; one writer fails after the tile reached the writers before it. The injected
@@ -271,7 +271,7 @@ class TransactionalWriteTest(unittest.TestCase):
 
 @unittest.skipUnless(sup.HAVE_NUMPY, "numpy not available")
 class OutputProgressTest(unittest.TestCase):
-    """After each written tile, one output_progress event per raster output (CONTRACTS.md 2.7)."""
+    """After each written tile, one output_progress event per raster output."""
 
     def progress_after_each_ok(self, log, manifest):
         """``[(tile_id, [(role, info), ...])]`` in event order; fails on an output_progress not after an ok."""

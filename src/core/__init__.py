@@ -7,7 +7,7 @@
 this package imports nothing else at load time. Import the submodules directly:
 ``core.adapters`` (raster-source adapters), ``core.tiling`` (placement and
 incremental writers), ``core.decode`` (response decoding), ``core.status`` (tile
-states and job events), ``core.protocol`` (shared protocol types).
+states and job events).
 """
 
 from .logging import get_logger

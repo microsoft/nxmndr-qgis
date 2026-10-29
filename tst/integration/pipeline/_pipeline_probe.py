@@ -933,7 +933,7 @@ def case_bands(job):
         for combo, band in zip(combos, (3, 2, 1)):
             combo.setCurrentIndex(combo.findData(band))
         view.sam_style_checkbox.setChecked(True)
-        note = getattr(view, "band_mapping_note", None)  # absent before 2026-10-13: the facts still record the run
+        note = getattr(view, "band_mapping_note", None)  # absent in earlier plugin versions: the facts still record the run
         facts = {"enabled": [c.isEnabled() for c in combos], "choice": [c.currentData() for c in combos],
                  "note": note.text() if note is not None and not note.isHidden() else ""}
         count = len(runners)

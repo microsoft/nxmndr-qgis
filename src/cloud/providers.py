@@ -36,9 +36,9 @@ MODE_PROXY = "proxy"
 DEFAULT_CLOUD_PROVIDER = CLOUD_AZURE  # the only identity before OpenAI was added
 DEFAULT_OPENAI_BASE_URL = "https://api.openai.com/v1"
 DEFAULT_OPENAI_MODEL = "gpt-image-1"
-# Researcher dial: 90 s is the timeout the earlier in-host images/edits call used
-# (quick_labels_cloud.call_image_edits_endpoint). ProviderConfig.timeout_s has no default
-# (CONTRACTS.md section 4), so the settings layer supplies this one.
+# 90 s is the timeout earlier plugin versions used for the images/edits call.
+# ProviderConfig.timeout_s has no default, so the settings layer
+# supplies this one.
 DEFAULT_TIMEOUT_S = 90.0
 
 QUICK_LABELS_PROVIDER_ID = "quick-labels"

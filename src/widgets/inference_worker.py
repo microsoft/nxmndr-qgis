@@ -17,8 +17,8 @@ handle and gRPC channels; it never touches the project, layers or the canvas.
 Events are emitted from the task thread in ``seq`` order and arrive on the main
 thread through queued signal delivery while the job runs, one by one. The job's
 single terminal event carries the finished outputs; only the main thread turns
-them into layers (``inference.io.attach_job_outputs``) after a ``result``
-(CONTRACTS.md 7), and the inference view shows a raster output earlier, from the
+them into layers (``inference.io.attach_job_outputs``) after a ``result``,
+and the inference view shows a raster output earlier, from the
 job's ``output_progress`` events. A cancelled or failed job attaches nothing, its
 shown layers are removed, and it leaves no output files.
 
