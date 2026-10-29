@@ -330,7 +330,7 @@ A script that needs the authentication database then sets a known master passwor
 | 3.40.5 LTR | macOS, x86_64 bundle under Rosetta | Qt 5.15.2, Python 3.9.5 | the Qt5/Qt6 audit resolves every `src/` name against its bindings; every `src/` file compiles under its Python 3.9; `scripts/install_host_deps.py` installs the four host packages for it (cp39). A headless start was tried: this QGIS build exits with SIGSEGV under `QT_QPA_PLATFORM=offscreen` before Python starts, with or without the plugin | static checks passed; the plugin never ran |
 | 3.44.15 | Linux x86_64, Ubuntu 24.04 (Docker image `qgis/qgis:ltr-noble@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466`) | Qt 5.15.13, Python 3.12.3, NumPy 1.26.4 | on GitHub Actions (plugin `13465c1`, 2026-10-13): the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp312`), the boot subset offscreen, and the QProcess transport tests under QGIS's Python | passed: full suite 454 passed, 155 skipped, 0 failed (148 subtests; Quick Labels, the model catalog and progressive rendering included); boot 18 passed, 2 skipped (macOS-only guards) |
 | 4.2.3 | Linux x86_64, Debian 13 (Docker image `qgis/qgis:4.2.3-trixie@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877`) | Qt 6.8.2, Python 3.13.5, NumPy 2.2.4 | the same run: the full plugin test suite under Xvfb with the matched worker (backend `e160567`, lock `linux-x86_64-cp313`), its QGIS runs started after QGIS's startup (QGIS 4.2.3 crashes when a startup script adds a layer earlier; `docs/HARNESS.md` sections 1 and 6), the boot subset offscreen and the QProcess transport tests | passed: full suite 453 passed, 156 skipped, 0 failed (148 subtests; the case study, the model catalog, the pipeline scenarios and progressive rendering included); boot 18 passed, 2 skipped |
-| any | Windows | | nothing: the Windows smoke lane (`ci/lane_windows_smoke.ps1`) has not run. A risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
+| any | Windows | | nothing has run on Windows. A risk there: a job's finalize replaces the output GeoTIFF while the provisional layer holds it open, which Windows may refuse; the job would then end with "outputs could not be finalized" | not tested |
 
 ## Unsupported combinations
 
@@ -393,7 +393,7 @@ A script that needs the authentication database then sets a known master passwor
   `qgis/qgis` 3.40 image, and the macOS QGIS-LTR 3.40.5 bundle does not start headless.
   Windows (OSGeo4W): the lane needs a pinned package set, and a check that a job can
   finalize its output while its layer is open. macOS on a GitHub runner: the lane needs a
-  pinned QGIS 3.44 installer. The workflow has a dispatch-only job for each of the three.
+  pinned QGIS 3.44 installer.
 
 ## Upgrading from an earlier version
 
@@ -462,7 +462,7 @@ nxmndr-qgis/
 │                           # third_party_licenses, check_host_imports, check_ownership
 ├── src/                    # the plugin package (classFactory in __init__.py)
 ├── worker/                 # the worker package, its locks and install_worker_env.py
-├── ci/                     # CI lane scripts (.github/workflows/qgis-headless.yml runs them)
+├── ci/                     # lane scripts: Linux (.github/workflows/qgis-headless.yml runs it), macOS (local)
 ├── docs/                   # contracts, test harness, UI surface, file ownership, Qt5/Qt6 rules
 └── tst/                    # tests
 ```

@@ -17,7 +17,7 @@ Load-bearing goals the harness enforces (CONTRACTS.md 0): the QGIS process never
 | `tst/integration/case_study/` | the paper's case study through the plugin (Quick Labels, remote SAM3, local DelineateAnything, combined project, failures, loopback XYZ variant) |
 | `tst/integration/required/` | the other required scenarios: packaged plugin, model browser, the Saved tab's remote registry, native versus rendered, CRS/nodata/edges, memory and responsiveness, SAM parity, the real-gRPC overlay |
 | `tst/integration/{pipeline,cloud,qt,selector}/` | the feature areas' QGIS-process tests on the same harness |
-| `ci/lane_*.sh`, `ci/lane_windows_smoke.ps1`, `.github/workflows/qgis-headless.yml` | one script per lane; the workflow calls them |
+| `ci/lane_*.sh`, `.github/workflows/qgis-headless.yml` | one script per lane; the workflow calls the Linux one |
 | `ci/linux/facts.py`, `ci/linux/summarize.py` | the Linux lanes' image facts and job-summary tables |
 
 pytest always runs in a separate interpreter (the dev/test venv on macOS): pristine QGIS ships no pytest, and its standalone Python cannot load grpcio from outside the bundle (CONTRACTS.md 1.1). Every QGIS check is a fresh QGIS application process; every worker or server is a process of the matched worker environment. Nothing that imports torch runs in pytest or QGIS.
@@ -109,10 +109,6 @@ Not verified by the Linux lanes:
 - **QGIS 4 in sync mode.** QGIS 4 runs start deferred (section 1); only the explicit sync start test runs a QGIS 4 process in sync mode, since a layer added there would crash 4.2.3 (section 6). The tiled firewall run still attaches to a standalone project on QGIS 4.
 - `test_pipeline_qgis_python` and `test_selector_qgis_python` locate QGIS's standalone Python in the macOS bundle and skip on Linux (their QGIS-process counterparts run in `full`).
 - QGIS 3.40 (no official image), the questing, `ltr-trixie` and nightly tags, Windows, and macOS on a GitHub runner. The containers run as root (`linux/amd64` only), so permission behaviour for a normal user is untested.
-
-### Windows smoke (never run)
-
-`ci/lane_windows_smoke.ps1`: OSGeo4W QGIS's Python installs the host dependencies and passes the static load-path check; a matched worker (CPython 3.12, `--no-lock`) runs the runtime tests (start, cancel, crash and restart, no children). The stray-process check is off on Windows (no `ps`). The lane has not run on a Windows machine.
 
 ### Dev loop
 

@@ -88,7 +88,7 @@ Contracts: `docs/CONTRACTS.md`.
 | `src/widgets/tiling.py` | qt-ui | tile overlay rubber bands, legend and palette |
 | `src/widgets/workflow_manager.py` | qt-ui | workflow container widget |
 | `.github/workflows/` | harness | headless QGIS CI lanes |
-| `ci/` | harness | lane scripts: `lane_macos.sh`, `lane_linux_docker.sh` (the Linux lanes' stages), `lane_windows_smoke.ps1`; `linux/facts.py` and `linux/summarize.py` (image facts, job-summary tables) |
+| `ci/` | harness | lane scripts: `lane_macos.sh`, `lane_linux_docker.sh` (the Linux lanes' stages); `linux/facts.py` and `linux/summarize.py` (image facts, job-summary tables) |
 | `.gitignore` | release | repository ignore rules |
 | `README.md` | release | user documentation: install, runtime setup, providers, credentials, tested versions, unsupported combinations |
 | `SECURITY.md` | release | security policy (Microsoft template) |
