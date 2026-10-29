@@ -249,7 +249,7 @@ def test_packaged_plugin_installs_and_loads_through_the_qgis_plugin_path(require
         assert data["plugin_paths_at_startup"] == [] and data["plugin_paths"] == [data["home_plugins_path"]], data
     assert os.path.realpath(data["home_plugins_path"]) == os.path.realpath(os.path.dirname(installed["dir"]))
     assert data["available"] is True, data
-    assert data["metadata"]["name"] == "Anaximander" and data["metadata"]["version"] == "1.0"
+    assert data["metadata"]["name"] == "Anaximander" and data["metadata"]["version"] == "2.0.0"
     assert (data["metadata"]["qgisMinimumVersion"], data["metadata"]["qgisMaximumVersion"]) == ("3.40", "4.99")
     assert data["loaded"] and data["started"] and data["plugin_class"] == "NxmndrPlugin", data
     assert os.path.realpath(data["module_file"]).startswith(os.path.realpath(installed["dir"]) + os.sep)
