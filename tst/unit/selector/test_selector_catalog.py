@@ -13,6 +13,7 @@ import unittest
 import _selector_support as support
 from nxmndr_qgis.model_selection import (
     CATALOG_FILE,
+    LOCAL_MODEL_CLASS_MODULES,
     LOCAL_MODEL_CLASSES,
     ULTRALYTICS_YOLO,
     catalog_class_arguments,
@@ -30,10 +31,10 @@ search = support.import_search_module()
 class LocalModelClassesTest(unittest.TestCase):
     """Model Browser: the Local tab offers the classes the backend serves."""
 
-    def test_without_a_ready_worker_yolo_and_the_frozen_catalog_are_offered(self):
+    def test_without_a_ready_worker_the_frozen_catalog_is_offered(self):
         self.assertEqual(LOCAL_MODEL_CLASSES, (ULTRALYTICS_YOLO,))
         catalog = catalog_model_classes()
-        self.assertEqual(offered_model_classes(None), (ULTRALYTICS_YOLO,) + catalog)
+        self.assertEqual(offered_model_classes(None), catalog)
         # src/model_catalog.json, frozen by worker/freeze_model_catalog.py from the locked worker
         self.assertTrue(os.path.isfile(CATALOG_FILE))
         self.assertEqual(len(catalog), 104)
@@ -41,6 +42,21 @@ class LocalModelClassesTest(unittest.TestCase):
         self.assertEqual(list(catalog), sorted(catalog, key=lambda n: tuple(n.split(":", 1))))  # family, then name
         self.assertIn("torchvision:resnet18", catalog)
         self.assertIn("torchgeo:unet", catalog)
+
+    def test_without_a_ready_worker_an_instance_class_needs_its_package(self):
+        catalog = catalog_model_classes()
+        self.assertEqual(LOCAL_MODEL_CLASS_MODULES, {ULTRALYTICS_YOLO: "ultralytics"})
+        self.assertEqual(set(LOCAL_MODEL_CLASS_MODULES), set(LOCAL_MODEL_CLASSES))
+        # nothing known about the worker environment: the catalog only
+        self.assertEqual(offered_model_classes(), catalog)
+        self.assertEqual(offered_model_classes(None), catalog)
+        self.assertEqual(offered_model_classes(None, []), catalog)
+        # the worker environment has ultralytics
+        self.assertEqual(offered_model_classes(None, [ULTRALYTICS_YOLO]), (ULTRALYTICS_YOLO,) + catalog)
+        self.assertEqual(offered_model_classes(None, ["resnet18"]), catalog)  # only a class of LOCAL_MODEL_CLASSES
+        # a ready worker's own list decides, whatever the environment looks like
+        bare = {"instance_model_classes": "", "pytorch_model_classes": ""}
+        self.assertEqual(offered_model_classes(bare, [ULTRALYTICS_YOLO]), ())
 
     def test_a_ready_worker_offers_what_it_advertises(self):
         advertised = {"instance_model_classes": "ultralytics_yolo",

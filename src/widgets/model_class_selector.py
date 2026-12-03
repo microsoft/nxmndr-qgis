@@ -24,8 +24,9 @@ from ..model_selection import (
 )
 
 # The combo offers the model classes the backend serves
-# (model_selection.offered_model_classes: Ultralytics YOLO and the PyTorch model catalog,
-# or the ready worker's share of them) after a first item that means no class, for an
+# (model_selection.offered_model_classes: the PyTorch model catalog, and Ultralytics YOLO
+# when the worker environment has ultralytics; or the ready worker's share of them) after a
+# first item that means no class, for an
 # ONNX file. Items show class_label ("torchvision / resnet50"); their data is the canonical
 # identifier the worker resolves ("torchvision:resnet50", "ultralytics_yolo"), which
 # get_selected_class() returns.

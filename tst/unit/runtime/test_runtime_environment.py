@@ -21,6 +21,7 @@ from nxmndr_qgis.runtime import (
     build_worker_env,
     check_interpreter,
     compare_environments,
+    environment_has_module,
     qgis_private_prefixes,
 )
 from nxmndr_qgis.runtime.launch import default_contracts_dir
@@ -129,6 +130,29 @@ class LaunchTest(unittest.TestCase):
         if sys.platform != "win32":
             self.assertIn("not executable", check_interpreter(plain).message)
         self.assertIsNone(check_interpreter(sys.executable))
+
+    def test_a_package_is_found_in_the_environment_of_the_interpreter(self):
+        env = os.path.join(self.work, "env")
+        python = os.path.join(env, "bin", "python")
+        package = os.path.join(env, "lib", "python3.12", "site-packages", "ultralytics")
+        os.makedirs(os.path.dirname(python))
+        os.symlink(sys.executable, python)  # a virtual environment's python is a link to its base
+        self.assertFalse(environment_has_module(python, "ultralytics"))
+        os.makedirs(package)
+        self.assertFalse(environment_has_module(python, "ultralytics"))  # a directory is not a package yet
+        with open(os.path.join(package, "__init__.py"), "w") as handle:
+            handle.write("")
+        self.assertTrue(environment_has_module(python, "ultralytics"))
+        self.assertFalse(environment_has_module(python, "torch"))
+        # the Windows layout of a virtual environment
+        windows = os.path.join(self.work, "windows")
+        os.makedirs(os.path.join(windows, "Lib", "site-packages", "ultralytics"))
+        with open(os.path.join(windows, "Lib", "site-packages", "ultralytics", "__init__.py"), "w") as handle:
+            handle.write("")
+        self.assertTrue(environment_has_module(os.path.join(windows, "Scripts", "python.exe"), "ultralytics"))
+        # nothing configured, and a path that does not exist: not found, no error
+        self.assertFalse(environment_has_module("", "ultralytics"))
+        self.assertFalse(environment_has_module("/nonexistent/bin/python", "ultralytics"))
 
     def test_missing_interpreter_raises_launch_error(self):
         with self.assertRaises(WorkerLaunchError) as ctx:

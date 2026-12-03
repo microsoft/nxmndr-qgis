@@ -15,6 +15,7 @@ is never put on the worker's ``sys.path``.
 
 from __future__ import annotations
 
+import glob
 import json
 import os
 import subprocess
@@ -47,6 +48,24 @@ def check_interpreter(path: str, *, platform: str = sys.platform) -> Optional[Wo
     if not platform.startswith("win") and not os.access(path, os.X_OK):
         return WorkerError("missing_interpreter", f"Worker Python {path} is not executable. {INSTALL_HINT}")
     return None
+
+
+def environment_has_module(python: str, module: str) -> bool:
+    """Whether the environment of the interpreter ``python`` has the top-level package ``module``.
+
+    A static check like :func:`check_interpreter`: it reads the directory layout of a virtual
+    environment (``<env>/bin/python`` with ``<env>/lib/python*/site-packages``; on Windows
+    ``<env>/Scripts/python.exe`` with ``<env>/Lib/site-packages``) and starts no process.
+    False for an empty path and for an interpreter with another layout; the ready worker's
+    Capabilities then say what it serves.
+    """
+
+    if not python:
+        return False
+    root = os.path.dirname(os.path.dirname(os.path.abspath(python)))
+    site_packages = glob.glob(os.path.join(glob.escape(root), "lib", "python*", "site-packages"))
+    site_packages.append(os.path.join(root, "Lib", "site-packages"))
+    return any(os.path.isfile(os.path.join(directory, module, "__init__.py")) for directory in site_packages)
 
 
 def worker_entry_args(settings: RuntimeSettings) -> Tuple[str, ...]:
@@ -122,6 +141,7 @@ __all__ = [
     "build_launch_spec",
     "check_interpreter",
     "default_contracts_dir",
+    "environment_has_module",
     "probe_worker",
     "worker_entry_args",
 ]

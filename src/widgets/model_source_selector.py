@@ -22,10 +22,11 @@ from qgis.PyQt.QtWidgets import QTabWidget, QVBoxLayout, QWidget
 from .. import style
 from ..contracts import ContractError, ModelSelection
 from ..model_registry import ModelRegistry
-from ..model_selection import normalize_selection, selection_payload
+from ..model_selection import LOCAL_MODEL_CLASS_MODULES, normalize_selection, selection_payload
 from ..plugin_settings import PluginSettings
 from ..provider_registry import get_provider_registry_or_default
 from ..qgis_logging import get_qgis_logger
+from ..runtime.launch import environment_has_module
 from .huggingface import HuggingFaceWidget
 from .local_widget import LocalFileWidget
 from .previous_models_widget import PreviousModelsWidget
@@ -80,12 +81,23 @@ class ModelSourceSelector(QWidget):
         self.hf_widget.model_selected.connect(self._on_source_selected)
         self.tabs.addTab(self.hf_widget, "Hugging Face")
 
-        self.local_widget = LocalFileWidget(self, worker_capabilities=worker_capabilities)
+        self.local_widget = LocalFileWidget(self, worker_capabilities=worker_capabilities,
+                                            installed_model_classes=self.installed_model_classes)
         self.local_widget.model_selected.connect(self._on_source_selected)
         self.tabs.addTab(self.local_widget, "Local")
 
         self._active_widget = self.tabs.currentWidget()
         self.tabs.currentChanged.connect(self._on_tab_changed)
+
+    def installed_model_classes(self):
+        """The instance model classes whose package the configured worker environment has.
+
+        A look at the environment of Settings > Runtime > Worker Python
+        (``runtime.launch.environment_has_module``); no worker is started.
+        """
+        python = self.settings.runtime_settings().worker_python
+        return tuple(name for name, module in LOCAL_MODEL_CLASS_MODULES.items()
+                     if environment_has_module(python, module))
 
     # -- selection handling -------------------------------------------------
 
@@ -163,6 +175,7 @@ class ModelSourceSelector(QWidget):
                 get_provider_registry_or_default(self.settings)
             )
         self._call_child(self.hf_widget, "refresh_from_settings")
+        self._call_child(self.local_widget, "refresh_model_classes")  # the Worker Python may be another one
         self.refresh_registry()
 
 

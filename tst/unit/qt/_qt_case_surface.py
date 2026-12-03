@@ -34,7 +34,7 @@ from qgis.testing import start_app  # noqa: E402
 APP = start_app()
 
 from osgeo import gdal, osr  # noqa: E402
-from qgis.core import QgsProject, QgsRasterLayer  # noqa: E402
+from qgis.core import QgsProject, QgsRasterLayer, QgsSettings  # noqa: E402
 from qgis.gui import QgisInterface, QgsMapCanvas, QgsMapLayerComboBox, QgsMapMouseEvent  # noqa: E402
 from qgis.PyQt.QtCore import QCoreApplication, QEvent, QPoint, Qt  # noqa: E402
 from qgis.PyQt.QtGui import QAction  # noqa: E402
@@ -327,9 +327,28 @@ class LocalClassesTest(unittest.TestCase):
         self.assertIsNone(ui.worker_capabilities())
         ui.show_panel()
         classes = ui.workflow_manager.model_selector.local_widget.model_class_selector
-        # no worker is ready: the list frozen from the locked worker (src/model_catalog.json)
-        self.assertEqual(classes.offered_classes(), ("ultralytics_yolo",) + catalog_model_classes())
+        # no worker is ready: the list frozen from the locked worker (src/model_catalog.json).
+        # No Ultralytics YOLO: no Worker Python is set, so no environment has ultralytics.
+        self.assertEqual(classes.offered_classes(), catalog_model_classes())
         self.assertIsNone(ui._worker_supervisor)  # reading the list created no supervisor
+
+    def test_yolo_is_offered_when_the_worker_environment_has_ultralytics(self):
+        env = tempfile.mkdtemp(prefix="nxmndr-worker-env-")
+        python = os.path.join(env, "bin", "python")
+        package = os.path.join(env, "lib", "python3.12", "site-packages", "ultralytics")
+        os.makedirs(os.path.dirname(python))
+        os.makedirs(package)
+        for path in (python, os.path.join(package, "__init__.py")):
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("")
+        key = "plugins/nxmndr/runtime/worker_python"  # runtime.settings: Settings > Runtime > Worker Python
+        QgsSettings().setValue(key, python)
+        self.addCleanup(QgsSettings().setValue, key, "")
+        ui = self.plugin.ui
+        ui.show_panel()
+        classes = ui.workflow_manager.model_selector.local_widget.model_class_selector
+        self.assertEqual(classes.offered_classes(), ("ultralytics_yolo",) + catalog_model_classes())
+        self.assertIsNone(ui._worker_supervisor)  # looking at the environment started nothing
 
     def test_a_ready_worker_drives_the_list(self):
         ui = self.plugin.ui

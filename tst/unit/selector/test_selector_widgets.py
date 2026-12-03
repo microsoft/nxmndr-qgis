@@ -93,6 +93,10 @@ class SelectorTestCase(unittest.TestCase):
         self.assertEqual([k for k in keys if is_secret_key(k)], [])
         return ModelSelection.from_dict(payload[SELECTION_KEY])
 
+    def worker_env_with_ultralytics(self):
+        """Point the settings at a worker environment that has the ultralytics package."""
+        self.settings.worker_python = support.fake_worker_env(os.path.join(self.tmp, "worker-env"), "ultralytics")
+
     def model_file(self, name):
         path = os.path.join(self.tmp, name)
         with open(path, "wb") as fh:
@@ -111,14 +115,17 @@ class TabsTest(SelectorTestCase):
         combo = class_selector.combo
         texts = [combo.itemText(i) for i in range(combo.count())]
         catalog = catalog_model_classes()
-        self.assertEqual(texts, ["Select model class...", "Ultralytics YOLO"] + [class_label(n) for n in catalog])
-        self.assertEqual(class_selector.offered_classes(), ("ultralytics_yolo",) + catalog)
+        self.assertEqual(texts, ["Select model class..."] + [class_label(n) for n in catalog])
+        self.assertEqual(class_selector.offered_classes(), catalog)
         self.assertIn("torchvision / resnet18", texts)
         self.assertNotIn("torchvision", sys.modules)  # the list is data: no ML import in QGIS
+        with_yolo = ModelClassSelector(classes=("ultralytics_yolo",) + catalog)
+        self.assertEqual(with_yolo.combo.itemText(1), "Ultralytics YOLO")
 
 
 class EverySourceEmitsOnceTest(SelectorTestCase):
     def test_local_file(self):
+        self.worker_env_with_ultralytics()
         selector, emitted = self.make_selector()
         path = self.model_file("delineate.pt")
         selector.local_widget.file_path.setText(path)
@@ -204,6 +211,7 @@ class LocalTabTest(SelectorTestCase):
     """Model Browser: the Local tab offers and accepts only served paths."""
 
     def test_a_pytorch_checkpoint_needs_a_model_class(self):
+        self.worker_env_with_ultralytics()
         selector, emitted = self.make_selector()
         local = selector.local_widget
         local.file_path.setText(self.model_file("resnet.pt"))
@@ -246,6 +254,7 @@ class LocalTabTest(SelectorTestCase):
         self.assertEqual(self.assert_clean_payload(emitted[-1]).source_metadata, {})
 
     def test_an_onnx_file_takes_no_model_class(self):
+        self.worker_env_with_ultralytics()
         selector, emitted = self.make_selector()
         local = selector.local_widget
         local.file_path.setText(self.model_file("yolo.onnx"))
@@ -275,12 +284,50 @@ class LocalTabTest(SelectorTestCase):
         self.assertEqual((selection.locator, selection.format, selection.model_class),
                          (path, "pytorch", "torchvision:resnet18"))
 
+    def test_yolo_is_offered_only_when_the_worker_environment_has_ultralytics(self):
+        selector, emitted = self.make_selector()  # no Worker Python is set
+        local = selector.local_widget
+        classes = local.model_class_selector
+        self.assertEqual(classes.offered_classes(), catalog_model_classes())
+        local.file_path.setText(self.model_file("delineate.pt"))
+        classes.combo.setEditText("Ultralytics YOLO")  # typed: there is no such item
+        local._on_select()
+        self.assertEqual(emitted, [])
+        self.assertIn("No offered model class is named 'Ultralytics YOLO'", self.dialogs[-1][1][1])
+        classes.combo.setCurrentIndex(0)
+        # an environment without the package, then one that has it; the tab reads it when it is shown
+        self.settings.worker_python = support.fake_worker_env(os.path.join(self.tmp, "bare-env"))
+        selector.tabs.setCurrentIndex(0)
+        selector.tabs.setCurrentIndex(2)
+        self.assertEqual(classes.offered_classes(), catalog_model_classes())
+        self.worker_env_with_ultralytics()
+        selector.tabs.setCurrentIndex(0)
+        selector.tabs.setCurrentIndex(2)
+        self.assertEqual(classes.offered_classes(), ("ultralytics_yolo",) + catalog_model_classes())
+        classes.set_selected_class("ultralytics_yolo")
+        local._on_select()
+        self.assertEqual(self.assert_clean_payload(emitted[-1]).model_class, "ultralytics_yolo")
+
+    def test_a_worker_python_changed_in_settings_updates_the_shown_local_tab(self):
+        selector, _ = self.make_selector()
+        selector.tabs.setCurrentIndex(2)  # the Local tab stays the current tab
+        classes = selector.local_widget.model_class_selector
+        self.assertEqual(classes.offered_classes(), catalog_model_classes())
+        self.worker_env_with_ultralytics()
+        selector.refresh_from_settings()  # what the plugin calls when the Settings dialog closes
+        self.assertEqual(classes.offered_classes(), ("ultralytics_yolo",) + catalog_model_classes())
+        self.settings.worker_python = ""
+        selector.refresh_from_settings()
+        self.assertEqual(classes.offered_classes(), catalog_model_classes())
+
     def test_the_class_list_follows_the_ready_worker(self):
+        self.worker_env_with_ultralytics()
         capabilities = {"value": None}
         selector, _ = self.make_selector(worker_capabilities=lambda: capabilities["value"])
         classes = selector.local_widget.model_class_selector
         self.assertEqual(classes.offered_classes(), ("ultralytics_yolo",) + catalog_model_classes())  # no worker ready
-        capabilities["value"] = {"instance_model_classes": "", "pytorch_model_classes": ""}  # a bare worker
+        # a bare worker: its own list decides, though the environment's directories have ultralytics
+        capabilities["value"] = {"instance_model_classes": "", "pytorch_model_classes": ""}
         selector.tabs.setCurrentIndex(2)
         self.assertEqual(classes.offered_classes(), ())
         selector.tabs.setCurrentIndex(0)

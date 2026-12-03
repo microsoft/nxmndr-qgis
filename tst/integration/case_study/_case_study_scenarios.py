@@ -188,11 +188,28 @@ def make_view(pkg, canvas, model_info, *, chip, provider_id, sam=None, settings=
     return View()
 
 
-def selector_payload(pkg, settings, path, model_class):
-    """Select a local model file through the canonical selector's Local tab; return the one payload."""
+def worker_capabilities_of(pkg, supervisor):
+    """``ModelBrowserUI.worker_capabilities`` for ``supervisor``: the ready worker's Capabilities, else None."""
+
+    runtime = _mod(pkg, "runtime")
+
+    def worker_capabilities():
+        info = supervisor.ready_info if supervisor.state == runtime.READY else None
+        return dict(info.capabilities) if info is not None else None
+
+    return worker_capabilities
+
+
+def selector_payload(pkg, settings, path, model_class, worker_capabilities=None):
+    """Select a local model file through the canonical selector's Local tab; return the one payload.
+
+    ``worker_capabilities``: as the plugin passes it (``worker_capabilities_of``). The Local tab offers
+    Ultralytics YOLO only when the ready worker lists it or the worker environment has ultralytics.
+    """
 
     selector_mod = _mod(pkg, "widgets.model_source_selector")
-    selector = selector_mod.ModelSourceSelector(settings=settings)  # its own registry, from the settings
+    # its own registry, from the settings
+    selector = selector_mod.ModelSourceSelector(settings=settings, worker_capabilities=worker_capabilities)
     emitted = []
     selector.model_selected.connect(emitted.append)
     selector.local_widget.file_path.setText(path)
@@ -521,7 +538,8 @@ def local_step(h, pkg, params, *, layer, canvas, supervisor, path, model_class, 
     """A local model chosen in the canonical selector, run on the plugin-supervised worker."""
 
     plugin_settings = _mod(pkg, "plugin_settings")
-    emitted, _selector = selector_payload(pkg, plugin_settings.PluginSettings(), path, model_class)
+    emitted, _selector = selector_payload(pkg, plugin_settings.PluginSettings(), path, model_class,
+                                          worker_capabilities=worker_capabilities_of(pkg, supervisor))
     out = {"selector_emissions": len(emitted)}
     if len(emitted) != 1:
         raise RuntimeError(f"the selector emitted {len(emitted)} payloads for one selection")
@@ -955,7 +973,6 @@ def scenario_case_study_catalog(h, params):
     import numpy as np
 
     pkg = load_plugin(params)
-    runtime = _mod(pkg, "runtime")
     selector_mod = _mod(pkg, "widgets.model_source_selector")
     plugin_settings = _mod(pkg, "plugin_settings")
     arrays_dir = os.path.join(h.run_dir, "arrays")
@@ -980,12 +997,8 @@ def scenario_case_study_catalog(h, params):
                                  home=os.path.join(h.run_dir, "worker-home"))
     os.makedirs(os.path.join(h.run_dir, "worker-home"), exist_ok=True)
 
-    def worker_capabilities():  # ModelBrowserUI.worker_capabilities: the ready worker's, else None
-        info = supervisor.ready_info if supervisor.state == runtime.READY else None
-        return dict(info.capabilities) if info is not None else None
-
     selector = selector_mod.ModelSourceSelector(settings=plugin_settings.PluginSettings(),
-                                                worker_capabilities=worker_capabilities)
+                                                worker_capabilities=worker_capabilities_of(pkg, supervisor))
     selector.show()
     local_index = selector.tabs.indexOf(selector.local_widget)
     selector.tabs.setCurrentIndex(local_index)

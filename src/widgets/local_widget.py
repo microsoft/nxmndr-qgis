@@ -34,12 +34,16 @@ class LocalFileWidget(QWidget):
 
     model_selected = pyqtSignal(dict)
 
-    def __init__(self, parent=None, worker_capabilities=None):
+    def __init__(self, parent=None, worker_capabilities=None, installed_model_classes=None):
         super().__init__(parent)
         local_widget_logger.debug("Initializing LocalFileWidget")
         style.apply_plugin_styles(self)
         # Callable returning the ready local worker's Capabilities, or None (ui.py).
         self._worker_capabilities = worker_capabilities
+        # Callable returning the instance model classes whose package the configured worker
+        # environment has (model_source_selector.py). Without it, no instance class is offered
+        # before a worker is ready.
+        self._installed_model_classes = installed_model_classes
         self.model_class_selector = None
         self.setup_ui()
         self.refresh_model_classes()
@@ -77,14 +81,21 @@ class LocalFileWidget(QWidget):
         layout.addStretch()
 
     def refresh_model_classes(self):
-        """Offer the model classes of the ready local worker, or the proven list without one."""
+        """Offer the model classes of the ready local worker; without one, the catalog and the
+        instance classes whose package the worker environment has."""
         capabilities = None
         if callable(self._worker_capabilities):
             try:
                 capabilities = self._worker_capabilities()
             except Exception as exc:  # the list falls back; selection still works
                 local_widget_logger.warning("Could not read the local worker's capabilities: %s", exc)
-        self.model_class_selector.set_offered_classes(offered_model_classes(capabilities))
+        installed = ()
+        if capabilities is None and callable(self._installed_model_classes):
+            try:
+                installed = self._installed_model_classes()
+            except Exception as exc:  # no instance class is offered; the catalog still is
+                local_widget_logger.warning("Could not look at the worker environment: %s", exc)
+        self.model_class_selector.set_offered_classes(offered_model_classes(capabilities, installed))
 
     def on_tab_activated(self):
         self.refresh_model_classes()

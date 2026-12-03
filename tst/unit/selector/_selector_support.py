@@ -183,12 +183,16 @@ class FakeSettings:
     of being dropped silently. ``stored_registry_json`` is the text that would be saved.
     """
 
-    def __init__(self, *, hf_token="", azure_enabled=True, registry_json="", cache_dir=""):
+    def __init__(self, *, hf_token="", azure_enabled=True, registry_json="", cache_dir="", worker_python=""):
         self.hf_token = hf_token
         self.azure_enabled = azure_enabled
         self.stored_registry_json = registry_json
         self.cache_dir = cache_dir
+        self.worker_python = worker_python
         self.registry_writes = 0
+
+    def runtime_settings(self):
+        return types.SimpleNamespace(worker_python=self.worker_python)
 
     def model_registry(self):
         if not self.stored_registry_json:
@@ -211,6 +215,25 @@ class FakeSettings:
 
     def remote_inference_providers(self):
         return []
+
+
+def fake_worker_env(root, *modules):
+    """A directory with the layout of a virtual environment that has ``modules``; its Python's path.
+
+    The layout only (``bin/python``, ``lib/python3.12/site-packages/<module>/__init__.py``): what
+    ``runtime.launch.environment_has_module`` reads. Nothing in it can run.
+    """
+
+    python = os.path.join(root, "bin", "python")
+    os.makedirs(os.path.dirname(python), exist_ok=True)
+    with open(python, "w", encoding="utf-8") as fh:
+        fh.write("")
+    for module in modules:
+        package = os.path.join(root, "lib", "python3.12", "site-packages", module)
+        os.makedirs(package, exist_ok=True)
+        with open(os.path.join(package, "__init__.py"), "w", encoding="utf-8") as fh:
+            fh.write("")
+    return python
 
 
 class FakeProviderRegistry:

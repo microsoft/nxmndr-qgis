@@ -147,6 +147,23 @@ def scenario_model_browser(h, params):
     out["tabs"] = [first.tabs.tabText(i) for i in range(first.tabs.count())]
     classes = first.local_widget.model_class_selector.combo
     out["local_classes"] = [classes.itemText(i) for i in range(classes.count())]
+    # A worker environment that has the ultralytics package: only its directory layout, which is all
+    # the Local tab reads before a worker is ready (runtime.launch.environment_has_module).
+    from qgis.core import QgsSettings
+
+    runtime_settings = cs._mod(pkg, "runtime.settings")
+    worker_python_key = f"{runtime_settings.SETTINGS_PREFIX}/{runtime_settings.SETTINGS_KEYS['worker_python']}"
+    out["worker_python_before"] = str(QgsSettings().value(worker_python_key, "") or "")
+    env_dir = os.path.join(h.run_dir, "worker-env-with-ultralytics")
+    package = os.path.join(env_dir, "lib", "python3.12", "site-packages", "ultralytics")
+    os.makedirs(os.path.join(env_dir, "bin"))
+    os.makedirs(package)
+    for path in (os.path.join(env_dir, "bin", "python"), os.path.join(package, "__init__.py")):
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write("")
+    QgsSettings().setValue(worker_python_key, os.path.join(env_dir, "bin", "python"))
+    first.local_widget.on_tab_activated()  # the tab reads the environment when it is shown
+    out["local_classes_with_ultralytics"] = [classes.itemText(i) for i in range(classes.count())]
     emitted = []
     first.model_selected.connect(emitted.append)
     for path, model_class in ((params["onnx_model"], ""), (params["yolo_checkpoint"], "ultralytics_yolo")):
@@ -158,6 +175,7 @@ def scenario_model_browser(h, params):
         cs._pump(lambda: len(emitted) > before, 5.0)
     out["first_emissions"] = len(emitted)
     out["selections"] = [p.get(model_selection.SELECTION_KEY) for p in emitted]
+    QgsSettings().setValue(worker_python_key, out["worker_python_before"])
     first.cleanup()
     first.deleteLater()
     QApplication.processEvents()

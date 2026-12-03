@@ -26,7 +26,13 @@ Typical use inside QGIS::
 from .diagnostics import compare_environments, host_environment, worker_environment
 from .environment import WorkerEnvironment, build_worker_env, qgis_private_prefixes
 from .errors import ERROR_KINDS, WorkerError, WorkerLaunchError, WorkerNotReady
-from .launch import build_launch_spec, check_interpreter, default_contracts_dir, probe_worker
+from .launch import (
+    build_launch_spec,
+    check_interpreter,
+    default_contracts_dir,
+    environment_has_module,
+    probe_worker,
+)
 from .settings import RuntimeSettings, Timeouts
 from .supervisor import (
     EXPECTED_WORKER_VERSION,
@@ -66,6 +72,7 @@ __all__ = [
     "check_interpreter",
     "compare_environments",
     "default_contracts_dir",
+    "environment_has_module",
     "host_environment",
     "probe_worker",
     "qgis_private_prefixes",

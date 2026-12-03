@@ -42,6 +42,10 @@ OTHER_MODEL_CLASS = "other"
 # Instance model classes the Local tab offers: those with a passing end-to-end test (the
 # case study's DelineateAnything run). An ONNX file needs no class.
 LOCAL_MODEL_CLASSES = (ULTRALYTICS_YOLO,)
+# The package each of them needs in the worker environment. The worker manifest does not
+# have ultralytics (license AGPL-3.0; worker/install_worker_env.py --with-yolo adds it), so
+# the Local tab offers a class only when its package is there.
+LOCAL_MODEL_CLASS_MODULES = {ULTRALYTICS_YOLO: "ultralytics"}
 # Capability key under which a server lists the model classes it loads as instance models
 # (comma-separated; empty when the adapter's package is missing). Backend
 # ``InferenceService.Capabilities``.
@@ -554,18 +558,22 @@ def required_input_size(model_class: Optional[str], capabilities: Optional[Mappi
     return _catalog_file()[2].get(model_class)
 
 
-def offered_model_classes(capabilities: Optional[Mapping[str, Any]] = None) -> Tuple[str, ...]:
+def offered_model_classes(capabilities: Optional[Mapping[str, Any]] = None,
+                          installed: Iterable[str] = ()) -> Tuple[str, ...]:
     """Model classes the Local tab offers, in order: the instance classes, then the catalog.
 
     ``capabilities`` is the ready local worker's Capabilities, or None when no worker is
-    ready. Without them: ``LOCAL_MODEL_CLASSES`` and ``catalog_model_classes()``. With them:
+    ready. Without them: the classes of ``LOCAL_MODEL_CLASSES`` in ``installed`` (those whose
+    package the configured worker environment has, ``LOCAL_MODEL_CLASS_MODULES``), then
+    ``catalog_model_classes()``. With them, ``installed`` is not used:
     the classes of ``LOCAL_MODEL_CLASSES`` the worker lists under
     ``instance_model_classes``, then every catalog name it lists under
     ``pytorch_model_classes``, in the worker's order.
     """
 
     if capabilities is None:
-        return LOCAL_MODEL_CLASSES + catalog_model_classes()
+        present = set(installed)
+        return tuple(name for name in LOCAL_MODEL_CLASSES if name in present) + catalog_model_classes()
     instance = set(_listed(capabilities, INSTANCE_MODEL_CLASSES_CAPABILITY))
     catalog = tuple(
         name for name in _listed(capabilities, PYTORCH_MODEL_CLASSES_CAPABILITY) if is_catalog_name(name)
@@ -697,6 +705,7 @@ __all__ = [
     "HfArtifactSpec",
     "INSTANCE_MODEL_CLASSES_CAPABILITY",
     "LOCAL_MODEL_CLASSES",
+    "LOCAL_MODEL_CLASS_MODULES",
     "LOCAL_MODEL_EXTENSIONS",
     "OTHER_MODEL_CLASS",
     "PAYLOAD_FIELDS",

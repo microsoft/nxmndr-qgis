@@ -190,7 +190,9 @@ def test_browse_select_and_restore_models(required_env, request):
     # no local worker is ready here: the list frozen from the locked worker (src/model_catalog.json)
     with open(os.path.join(_harness_qgis.REPO_ROOT, "src", "model_catalog.json"), encoding="utf-8") as fh:
         catalog = [entry["name"].replace(":", " / ", 1) for entry in json.load(fh)["classes"]]
-    assert data["local_classes"] == ["Select model class...", "Ultralytics YOLO"] + catalog
+    # Ultralytics YOLO is offered only for a worker environment that has the ultralytics package
+    assert data["local_classes"] == ["Select model class..."] + catalog
+    assert data["local_classes_with_ultralytics"] == ["Select model class...", "Ultralytics YOLO"] + catalog
     assert data["first_emissions"] == 2  # exactly one payload per selection
     onnx_sel, yolo_sel = data["selections"]
     assert (onnx_sel["source_kind"], onnx_sel["format"], onnx_sel["locator"]) == ("local", "onnx", env["models"]["float32"])

@@ -170,8 +170,12 @@ python3.12 worker/install_worker_env.py --python "$(command -v python3.12)" --nx
 `ultralytics` 8.4.142 and the seven packages that only it requires (`LICENSE-THIRD-PARTY.md`
 lists them). The lock's packages keep their versions. The same command adds `ultralytics` to
 an environment that exists already. The button in Settings does not pass `--with-yolo`.
-Without `ultralytics`, a YOLO model does not load (FAILED_PRECONDITION). The Local tab offers
-the Ultralytics YOLO class until the local worker is ready, and does not offer it after that.
+
+The Local tab offers the Ultralytics YOLO class only when the worker environment has
+`ultralytics`. Before a local worker is ready, it looks for the package in the environment of
+the Worker Python (Settings > Runtime) and starts nothing. When the local worker is ready, it
+uses the list that the worker reports. A YOLO model that was saved earlier does not load
+without `ultralytics` (FAILED_PRECONDITION).
 
 Worker packages with licenses other than MIT, BSD or Apache (from their installed metadata):
 
@@ -437,9 +441,10 @@ A script that needs the authentication database then sets a known master passwor
 - Raster outputs are no longer written under a temporary name: a job's output exists at
   its final path from its first tile, marked `NXMNDR_PARTIAL=1` until the job ends.
 - The worker environment no longer includes `ultralytics` (license AGPL-3.0). An environment
-  created by an earlier version still has it. A new environment runs local YOLO models only
-  when it is created with `--with-yolo` (see
-  [The worker runtime](#3-the-worker-runtime-local-compute)).
+  created by an earlier version still has it, and the installer does not remove it when it
+  runs again on that environment: delete the environment's directory first, or give another
+  `--venv`. A new environment runs local YOLO models only when it is created with
+  `--with-yolo` (see [The worker runtime](#3-the-worker-runtime-local-compute)).
 
 ## Wire protocol
 

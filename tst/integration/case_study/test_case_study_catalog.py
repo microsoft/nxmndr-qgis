@@ -89,7 +89,8 @@ def test_the_class_list_before_and_after_the_worker_is_ready(catalog_run):
     data = catalog_run["data"]
     assert data["worker"]["state"] == "ready", data["worker"]
     advertised = data["worker"]["capabilities"]["pytorch_model_classes"].split(",")
-    assert data["offered_before_ready"] == ["ultralytics_yolo"] + _catalog()
+    # no worker is ready and this profile sets no Worker Python: no environment has ultralytics
+    assert data["offered_before_ready"] == _catalog()
     # the ready worker's list: what it advertises, plus YOLO (the launcher installs the ultralytics double)
     assert data["worker"]["capabilities"]["instance_model_classes"] == "ultralytics_yolo"
     assert data["offered_after_ready"] == ["ultralytics_yolo"] + advertised
