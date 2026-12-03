@@ -179,8 +179,8 @@ Worker packages with licenses other than MIT, BSD or Apache (from their installe
 |---|---|---|---|
 | `ultralytics` | 8.4.142 | AGPL-3.0 | local YOLO models (DelineateAnything). It is installed only with `--with-yolo` and imported only when such a model loads; without it only those models fail, with FAILED_PRECONDITION. |
 
-The main others: torch 2.11.0 (BSD-3-Clause), torchvision 0.26.0 (BSD), torchgeo 0.10.1
-(MIT), onnxruntime 1.24.4 (MIT), transformers 5.3.0 (Apache 2.0), huggingface-hub 1.30.0 (Apache-2.0),
+The main others: torch 2.13.0 (BSD-3-Clause and others), torchvision 0.28.0 (BSD), torchgeo 0.10.1
+(MIT), onnxruntime 1.24.4 (MIT), transformers 5.10.1 (Apache 2.0), huggingface-hub 1.33.0 (Apache-2.0),
 opencv-python 5.0.0.93 (Apache 2.0), openai 2.29.0 (Apache-2.0), numpy 2.4.3 (BSD-3-Clause
 and others). The full list is the lock file (with `--with-yolo`, also
 `worker/requirements-yolo.txt`).
@@ -579,7 +579,8 @@ setup step (the command below, or `--build-worker-env`); the tests themselves st
 **The macOS lane** (arm64; tested with QGIS 3.44.9). `<venv>` is the dev and test
 environment: an arm64 CPython 3.12 with pytest. It is also the default `--export-python`,
 which builds the test models and needs torch, onnx and onnxscript. (The Linux lanes make
-theirs with `worker/install_worker_env.py` from the lane's lock, plus pytest and the ONNX pins
+theirs with `worker/install_worker_env.py` from the lane's lock, plus the setuptools that
+`scripts/refresh_wire_wheel.py` pins, and pytest and the ONNX pins
 of the backend's `dev` extra.)
 
 ```sh

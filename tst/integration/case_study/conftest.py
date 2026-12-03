@@ -74,14 +74,15 @@ def case_study_env(request, tmp_path_factory, qgis_bin, matched_worker, host_dep
 # give random weights whose resnet18 answers 3 classes over the 4 chips (the test requires > 1) and
 # whose unet answers all 3 classes; 64-pixel chips on 128 x 128 rasters (4 tiles each). vit_b_16
 # takes 224 x 224 chips only: a 448 x 448 raster of tinted chips (4 tiles), its
-# zero-initialized head redrawn from N(0, 1), and seed 2, whose weights answer 3 classes over the
-# 4 chips (seeds 0 to 7 were tried; 0 and 6 answer one class).
+# zero-initialized head redrawn from N(0, 1), and seed 10, whose weights answer 3 classes over the
+# 4 chips with torch 2.13.0 and torchvision 0.28.0 (seeds 0 to 11 were tried; 0 to 4, 6 and 11
+# answer one class; seed 2 answered 3 classes with torch 2.11.0).
 CATALOG_CHIP = 64
 RESNET18_SEED = 2
 UNET_SEED = 0
 UNET_ARGUMENTS = {"classes": 3, "in_channels": 4}  # torchgeo's unet builder keywords
 VIT_CHIP = 224
-VIT_SEED = 2
+VIT_SEED = 10
 
 
 @pytest.fixture(scope="module")

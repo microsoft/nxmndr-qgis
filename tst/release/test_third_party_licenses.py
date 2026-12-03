@@ -48,14 +48,14 @@ def test_a_new_lock_pin_must_be_listed(root):
 
 def test_a_bumped_pin_must_be_relisted(root):
     for lock in ("macos-arm64-cp312.txt", "linux-x86_64-cp312.txt", "linux-x86_64-cp313.txt"):
-        edit(root, os.path.join("worker", "locks", lock), "aenum==3.1.17", "aenum==3.1.18")
-    assert licenses.check(root) == ["worker: aenum is pinned at 3.1.18, LICENSE-THIRD-PARTY.md lists 3.1.17"]
+        edit(root, os.path.join("worker", "locks", lock), "affine==3.0.1", "affine==3.0.2")
+    assert licenses.check(root) == ["worker: affine is pinned at 3.0.2, LICENSE-THIRD-PARTY.md lists 3.0.1"]
 
 
 def test_versions_are_named_by_lock_when_the_locks_differ(root):
-    edit(root, "LICENSE-THIRD-PARTY.md", "3.32.5 (macOS), 4.0.7 (Linux)", "4.0.7 (macOS), 3.32.5 (Linux)")
-    assert licenses.check(root) == ["worker: filelock is pinned at 3.32.5 (macOS), 4.0.7 (Linux), "
-                                    "LICENSE-THIRD-PARTY.md lists 4.0.7 (macOS), 3.32.5 (Linux)"]
+    edit(root, "LICENSE-THIRD-PARTY.md", "2.13.0 (macOS), 2.13.0+cpu (Linux)", "2.13.0+cpu (macOS), 2.13.0 (Linux)")
+    assert licenses.check(root) == ["worker: torch is pinned at 2.13.0 (macOS), 2.13.0+cpu (Linux), "
+                                    "LICENSE-THIRD-PARTY.md lists 2.13.0+cpu (macOS), 2.13.0 (Linux)"]
 
 
 def test_what_with_yolo_adds_is_listed_in_its_own_section(root):
@@ -76,7 +76,7 @@ def test_the_wire_version_comes_from_its_release_url(root):
 
 
 def test_an_unpinned_entry_and_a_missing_link_fail(root):
-    link = "  - https://github.com/ethanfurman/aenum/blob/master/aenum/LICENSE\n"
+    link = "  - https://github.com/rasterio/affine/blob/main/LICENSE.txt\n"
     edit(root, "LICENSE-THIRD-PARTY.md", link, link + "- **gone** 1.0: MIT\n")
     problems = licenses.check(root)
     assert any("gone has no license link" in p for p in problems), problems

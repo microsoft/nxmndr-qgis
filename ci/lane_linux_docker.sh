@@ -18,7 +18,8 @@
 #                   setuptools that script pins), passed as --wire-wheel: the installer's sha256 check
 #                   then proves the published release asset reproducible from that commit
 #   harness         the pytest interpreter: a venv of the image's python3 made by worker/install_worker_env.py
-#                   from this lane's lock, plus the backend dev extra's pytest and ONNX export pins
+#                   from this lane's lock, plus the backend dev extra's pytest and ONNX export pins and the
+#                   setuptools that scripts/refresh_wire_wheel.py pins (tst/release rebuilds the wire wheel)
 #   worker      (e) the matched worker environment: tst/fixtures/_harness_worker_env.py build (backend
 #                   commit via git archive, this lane's lock, base /usr/bin/python3), cached in $CACHE
 #   boot        (c) the harness smoke subset in real QGIS, offscreen: isolated profiles, no startup
@@ -136,8 +137,12 @@ with open(sys.argv[1], "rb") as fh:
     dev = tomllib.load(fh)["project"]["optional-dependencies"]["dev"]
 print(" ".join(r for r in dev if r.split("==")[0] in ("pytest", "onnxscript", "onnx-ir", "onnx")))' "$BACKEND_ROOT/pyproject.toml")
   [ -n "$pins" ] || fail "no pytest/onnx pins in $BACKEND_ROOT/pyproject.toml [project.optional-dependencies] dev"
+  # The wire wheel's builder version too: tst/release rebuilds the recorded wheel with this interpreter and
+  # skips with another setuptools, and the lock pins whichever version pip resolved when it was frozen.
+  local setuptools
+  setuptools=$("$QGIS_PY" -c "import sys; sys.path.insert(0, sys.argv[1]); import refresh_wire_wheel as w; print(w.BUILDER_SETUPTOOLS)" scripts)
   # shellcheck disable=SC2086
-  "$VENV/bin/python" -E -s -m pip install $pins
+  "$VENV/bin/python" -E -s -m pip install $pins "setuptools==$setuptools"
 }
 
 stage_worker() {

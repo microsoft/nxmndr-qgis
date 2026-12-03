@@ -1,7 +1,7 @@
 {
   "generated_by": "worker/freeze_model_catalog.py",
   "capability": "pytorch_model_classes",
-  "versions": {"torchgeo": "0.10.1", "torchvision": "0.26.0"},
+  "versions": {"torchgeo": "0.10.1", "torchvision": "0.28.0"},
   "classes": [
     {"name": "torchgeo:earthloc", "arguments": ["in_channels"], "input_size": 320},
     {"name": "torchgeo:resnet152", "arguments": ["num_classes", "in_channels"]},

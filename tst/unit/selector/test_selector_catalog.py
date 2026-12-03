@@ -67,7 +67,7 @@ class LocalModelClassesTest(unittest.TestCase):
         self.assertFalse(is_catalog_name("resnet18") or is_catalog_name("torchvision:") or is_catalog_name(None))
 
 
-# The 14 fixed-size classes of the backend catalog with torchgeo 0.10.1 and torchvision 0.26.0:
+# The 14 fixed-size classes of the backend catalog with torchgeo 0.10.1 and torchvision 0.28.0:
 # its Capabilities entry pytorch_model_input_sizes.
 FIXED_SIZES = {
     "torchgeo:earthloc": 320, "torchgeo:scalemae_large_patch16": 224, "torchgeo:vit_base_patch14_dinov2": 518,
