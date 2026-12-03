@@ -27,6 +27,11 @@ does not even start in isolated mode). Steps:
 ``--no-lock`` replaces steps 2 and 3 by the manifest (``requirements-worker.txt``, nxmndr from
 the given path) resolved by pip: for a platform without a lock, and to freeze a new one.
 
+``--with-yolo`` adds ``requirements-yolo.txt`` to step 2 (with ``--no-lock``: to the manifest):
+Ultralytics, for local YOLO models, and the packages that only it requires, all pinned. The
+license of Ultralytics is AGPL-3.0, so the manifest and the locks do not have it and it is
+installed only on request.
+
 It prints the environment's Python at the end: set Settings > Runtime > Worker Python
 to it. ``--dry-run`` prints the plan without changing anything. Nothing is installed
 into QGIS, and QGIS's own packages are never touched.
@@ -60,6 +65,9 @@ TORCH_CPU_INDEX = "https://download.pytorch.org/whl/cpu"
 # antlr4-python3-runtime: omegaconf 2.3 and hydra-core 1.3 (torchgeo's dependency lightly) pin
 # 4.9.*, and 4.9.3 has no wheel.
 SOURCE_ONLY = ("antlr4-python3-runtime",)
+# What --with-yolo adds: Ultralytics (license AGPL-3.0) and the packages only it requires,
+# pinned. Never part of the manifest or the locks.
+YOLO_REQUIREMENTS = os.path.join(HERE, "requirements-yolo.txt")
 # Bound of the warm-up step. The slowest cold first start measured was 97 s (CPU and disk
 # throttled); 600 s leaves room for slower disks and still ends an install whose service hangs.
 WARM_UP_TIMEOUT_S = 600.0
@@ -149,12 +157,13 @@ def plan(args, info: dict):
     vpy = venv_python(venv, info["platform"])
     pip = [vpy, "-E", "-s", "-m", "pip", "install", "--disable-pip-version-check"]
     steps = [[args.python, "-E", "-s", "-m", "venv", venv]]
+    yolo = ["-r", YOLO_REQUIREMENTS] if args.with_yolo else []
     if args.no_lock:
-        steps.append(pip + manifest_requirements(args.nxmndr))
+        steps.append(pip + manifest_requirements(args.nxmndr) + yolo)
     else:
         index = ["--extra-index-url", TORCH_CPU_INDEX] if os.path.isfile(lock) and lock_pins_cpu_builds(lock) else []
         source = [f"--no-binary={name}" for name in lock_source_only(lock)] if os.path.isfile(lock) else []
-        steps.append(pip + ["--only-binary=:all:"] + source + index + ["-r", lock])
+        steps.append(pip + ["--only-binary=:all:"] + source + index + ["-r", lock] + yolo)
         steps.append(pip + ["--no-deps", os.path.abspath(args.nxmndr)])
     steps.append(pip + ["--no-deps", HERE])
     steps.append([vpy, "-E", "-s", "-m", "nxmndr_worker", "--check", "--contracts-dir", CONTRACTS_DIR])
@@ -197,6 +206,9 @@ def main(argv=None) -> int:
     parser.add_argument("--lock", default="", help="lock file (default: worker/locks/<os>-<arch>-cp<XY>.txt)")
     parser.add_argument("--no-lock", action="store_true",
                         help="resolve the manifest (requirements-worker.txt) instead of a lock (unverified platforms)")
+    parser.add_argument("--with-yolo", action="store_true",
+                        help="also install Ultralytics (license AGPL-3.0; pins in requirements-yolo.txt) for "
+                             "local YOLO models; not installed without this option")
     parser.add_argument("--dry-run", action="store_true", help="print the plan and change nothing")
     args = parser.parse_args(argv)
 
@@ -238,6 +250,8 @@ def main(argv=None) -> int:
     print(f"base python : {args.python} ({info['implementation']} {'.'.join(map(str, info['version']))})")
     print(f"environment : {venv}")
     print(f"lock        : {'none (--no-lock)' if args.no_lock else lock}")
+    if args.with_yolo:
+        print(f"yolo        : {YOLO_REQUIREMENTS} (--with-yolo: Ultralytics, license AGPL-3.0)")
     check, warm = steps[-2:]
     for step in steps:
         print("$ " + shlex.join(step))

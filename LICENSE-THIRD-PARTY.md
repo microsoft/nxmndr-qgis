@@ -4,6 +4,7 @@ This project uses third-party open-source packages, each under its own license. 
 
 - `scripts/install_host_deps.py` installs the packages under [QGIS's Python](#qgiss-python) (`requirements-host.txt`) into a per-user directory outside the QGIS application.
 - `worker/install_worker_env.py` installs the packages under [Worker environment](#worker-environment) (`worker/locks/*.txt`, plus nxmndr itself) into the separate worker environment. Where the locks pin different versions, the lock is named: macOS is `worker/locks/macos-arm64-cp312.txt`, Linux is `worker/locks/linux-x86_64-cp312.txt` and `worker/locks/linux-x86_64-cp313.txt`.
+- With `--with-yolo`, `worker/install_worker_env.py` also installs the packages under [Local YOLO models (optional)](#local-yolo-models-optional) (`worker/requirements-yolo.txt`). Without that option it installs none of them.
 
 Licenses are SPDX expressions, taken from each package's metadata (License-Expression, or a short License field), else from its license classifiers or license file. The full license texts also ship in each installed package's `<name>-<version>.dist-info` directory (its `licenses/` subdirectory, or its LICENSE, COPYING and NOTICE files). `scripts/third_party_licenses.py` checks this file against the pins; `pip-licenses --python <worker environment's python> --with-urls` lists the same packages from an installed environment.
 
@@ -52,8 +53,6 @@ Licenses are SPDX expressions, taken from each package's metadata (License-Expre
   - https://github.com/jawah/charset_normalizer/blob/master/LICENSE
 - **click** 8.5.0: BSD-3-Clause
   - https://github.com/pallets/click/blob/main/LICENSE.txt
-- **cloudpickle** 3.1.2: BSD-3-Clause
-  - https://github.com/cloudpipe/cloudpickle/blob/master/LICENSE
 - **contourpy** 1.3.3 (macOS), 1.4.0 (Linux): BSD-3-Clause
   - https://github.com/contourpy/contourpy/blob/main/LICENSE
 - **cryptography** 50.0.1: Apache-2.0 OR BSD-3-Clause
@@ -140,8 +139,6 @@ Licenses are SPDX expressions, taken from each package's metadata (License-Expre
   - https://github.com/networkx/networkx/blob/main/LICENSE.txt
 - **numpy** 2.4.3: BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0
   - https://github.com/numpy/numpy/blob/main/LICENSE.txt
-- **nvidia-ml-py** 13.610.43 (macOS), 13.615.71 (Linux): BSD-3-Clause
-  - https://pypi.org/project/nvidia-ml-py/ (the license text is the header of pynvml.py)
 - **nxmndr** 0.2.0: MIT
   - https://github.com/microsoft/nxmndr/blob/main/LICENSE
 - **omegaconf** 2.3.1: BSD-3-Clause
@@ -159,16 +156,10 @@ Licenses are SPDX expressions, taken from each package's metadata (License-Expre
   - https://github.com/pandas-dev/pandas/blob/main/LICENSE
 - **pillow** 12.1.1: MIT-CMU
   - https://github.com/python-pillow/Pillow/blob/main/LICENSE
-- **polars** 1.44.1 (macOS), 1.44.2 (Linux): MIT
-  - https://github.com/pola-rs/polars/blob/main/LICENSE
-- **polars-runtime-32** 1.44.1 (macOS), 1.44.2 (Linux): MIT
-  - https://github.com/pola-rs/polars/blob/main/LICENSE
 - **propcache** 0.5.2 (macOS), 0.5.4 (Linux): Apache-2.0
   - https://github.com/aio-libs/propcache/blob/master/LICENSE
 - **protobuf** 6.33.6: BSD-3-Clause
   - https://github.com/protocolbuffers/protobuf/blob/main/LICENSE
-- **psutil** 7.2.2: BSD-3-Clause
-  - https://github.com/giampaolo/psutil/blob/master/LICENSE
 - **pycocotools** 2.0.11: BSD-2-Clause-Views
   - https://github.com/ppwwyyxx/cocoapi/blob/master/license.txt
 - **pycparser** 3.0: BSD-3-Clause
@@ -247,24 +238,39 @@ Licenses are SPDX expressions, taken from each package's metadata (License-Expre
   - https://github.com/python/typing_extensions/blob/main/LICENSE
 - **typing-inspection** 0.4.4: MIT
   - https://github.com/pydantic/typing-inspection/blob/main/LICENSE
-- **ultralytics** 8.4.142: AGPL-3.0-only
-  - https://github.com/ultralytics/ultralytics/blob/main/LICENSE
-- **ultralytics-platform** 0.1.21 (macOS), 0.1.72 (Linux): AGPL-3.0-only
-  - https://github.com/ultralytics/sdk/blob/main/LICENSE
-- **ultralytics-thop** 2.1.6 (macOS), 2.2.1 (Linux): AGPL-3.0-only
-  - https://github.com/ultralytics/thop/blob/main/LICENSE
 - **urllib3** 2.7.0 (macOS), 2.8.0 (Linux): MIT
   - https://github.com/urllib3/urllib3/blob/main/LICENSE.txt
 - **yarl** 1.24.5 (macOS), 1.25.1 (Linux): Apache-2.0
   - https://github.com/aio-libs/yarl/blob/master/LICENSE
 
+## Local YOLO models (optional)
+
+`worker/install_worker_env.py` installs these packages only when it is run with `--with-yolo`: ultralytics, for local YOLO models, and the packages that only ultralytics requires. No lock has them, so a worker environment created without that option has none of them.
+
+- **cloudpickle** 3.1.2: BSD-3-Clause
+  - https://github.com/cloudpipe/cloudpickle/blob/master/LICENSE
+- **nvidia-ml-py** 13.615.71: BSD-3-Clause
+  - https://pypi.org/project/nvidia-ml-py/ (the license text is the header of pynvml.py)
+- **polars** 1.44.2: MIT
+  - https://github.com/pola-rs/polars/blob/main/LICENSE
+- **polars-runtime-32** 1.44.2: MIT
+  - https://github.com/pola-rs/polars/blob/main/LICENSE
+- **psutil** 7.2.2: BSD-3-Clause
+  - https://github.com/giampaolo/psutil/blob/master/LICENSE
+- **ultralytics** 8.4.142: AGPL-3.0-only
+  - https://github.com/ultralytics/ultralytics/blob/main/LICENSE
+- **ultralytics-platform** 0.1.72: AGPL-3.0-only
+  - https://github.com/ultralytics/sdk/blob/main/LICENSE
+- **ultralytics-thop** 2.2.1: AGPL-3.0-only
+  - https://github.com/ultralytics/thop/blob/main/LICENSE
+
 ## Bundled components
 
 Some packages bundle native libraries, fonts and vendored code under their own licenses, whose texts ship in the same dist-info directory: for example OpenBLAS and the GCC runtime in scipy, GEOS in shapely, PROJ in pyproj, fonts, FreeType and Qhull in matplotlib, the latex2sympy parser (MIT) in sympy, vendored Apache-2.0, MIT and PSF code in pandas, and single files under BSD-2-Clause and MIT in scikit-image. opencv-python bundles FFmpeg, which its LICENSE-3RD-PARTY.txt gives as LGPL: in the Linux wheel (manylinux_2_28 x86_64) the FFmpeg libraries report LGPL version 2.1 or later, next to Qt 5 (LGPL); in the macOS wheel they report GPL version 3 or later (configured with `--enable-gpl` and `--enable-version3`) and link the x264 and x265 encoders, which, with libpostproc, that file does not list.
 
-In the macOS worker environment eight packages have no license file in their dist-info directory: aenum and onnxruntime keep it in their package directory (`aenum/LICENSE`; `onnxruntime/LICENSE` and `onnxruntime/ThirdPartyNotices.txt`); antlr4-python3-runtime, flatbuffers, lightly-utils, nvidia-ml-py, pycocotools and tokenizers state their license only in the metadata or in source file headers, and the links above lead to the full text.
+In the macOS worker environment seven packages have no license file in their dist-info directory: aenum and onnxruntime keep it in their package directory (`aenum/LICENSE`; `onnxruntime/LICENSE` and `onnxruntime/ThirdPartyNotices.txt`); antlr4-python3-runtime, flatbuffers, lightly-utils, pycocotools and tokenizers state their license only in the metadata or in source file headers, and the links above lead to the full text. The same is true of nvidia-ml-py, which `--with-yolo` adds.
 
 ## Notes
 
-- **ultralytics**, **ultralytics-platform** and **ultralytics-thop** are AGPL-3.0. They are imported only when a local YOLO model is loaded (see README.md). The License field of ultralytics and ultralytics-thop says `AGPL-3.0`, which this file writes as `AGPL-3.0-only`, while their classifiers say "AGPLv3 or later".
+- **ultralytics**, **ultralytics-platform** and **ultralytics-thop** are AGPL-3.0. They are installed only with `--with-yolo` and imported only when a local YOLO model is loaded (see README.md). The License field of ultralytics and ultralytics-thop says `AGPL-3.0`, which this file writes as `AGPL-3.0-only`, while their classifiers say "AGPLv3 or later".
 - The plugin runs inside QGIS (GPL-2.0-or-later, https://qgis.org), which is not distributed with this repository.

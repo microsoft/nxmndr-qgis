@@ -15,7 +15,7 @@ These goals hold for every change. If a change contradicts one of them, stop and
 ## Architecture
 
 - **QGIS side (this plugin).** Widgets, map interaction, raster reads through QGIS's own GDAL, tiling, output assembly, georeferencing and styling. QGIS's Python gains exactly four packages, installed outside the QGIS application: `grpcio`, `protobuf`, `typing-extensions` (only where QGIS ships none) and `nxmndr-wire` (the nxmndr gRPC client, generated stubs and tensor codec, without the ML runtime). QGIS's own NumPy 1.x, GDAL and Qt are never changed.
-- **Worker (local compute).** A separate Python 3.12 (or 3.13 on Linux) environment with NumPy 2, PyTorch, torchvision, torchgeo, ONNX Runtime, transformers, Ultralytics, OpenCV and the full nxmndr package. The plugin starts it as a child process when a local job or Quick Labels needs it. It serves nxmndr's gRPC service on a loopback port and runs the Quick Labels cloud request.
+- **Worker (local compute).** A separate Python 3.12 (or 3.13 on Linux) environment with NumPy 2, PyTorch, torchvision, torchgeo, ONNX Runtime, transformers, OpenCV and the full nxmndr package; Ultralytics (license AGPL-3.0) only when the environment is created with `--with-yolo`. The plugin starts it as a child process when a local job or Quick Labels needs it. It serves nxmndr's gRPC service on a loopback port and runs the Quick Labels cloud request.
 - **Plugin load.** The plugin-load path imports only what QGIS ships. While QGIS loads the plugin (`classFactory`, `initGui`, opening Settings), plugin code imports only the standard library, `qgis` (Qt only through `qgis.PyQt`), `numpy`, `osgeo`, `requests` and `urllib3`. `grpc`, `google.protobuf` and `nxmndr` are imported only at first use (the first tiled job, or the Saved tab's first list from a remote server), so a missing host package cannot block the load. `PIL`, `cv2`, `skimage` and `rasterio` are imported only behind an availability check. The ML packages (`torch`, `onnxruntime`, `transformers`, `ultralytics` and others) are never imported in QGIS. `scripts/check_host_imports.py` checks this and fails on a forbidden import; the lists are in `src/contracts/host.py`.
 - **Remote compute.** Any nxmndr server of the matched version that QGIS can reach over gRPC.
 - **Protocol.** Local and remote tiled jobs use the same stream: `Capabilities`, `OpenSession`, one bidirectional `StreamPredict` for the whole job, `CloseSession`; cancelling sends `CancelSession` and cancels the stream. Tiles never travel over HTTP or over the worker's control channel.
@@ -158,16 +158,32 @@ Locks exist for `macos-arm64-cp312`, `linux-x86_64-cp312` (Ubuntu 24.04's Python
 images (see [Tested QGIS versions](#tested-qgis-versions)). On other platforms `--no-lock`
 resolves from nxmndr's own pins; that is unverified.
 
+Local YOLO models (for example DelineateAnything) need `ultralytics`, whose license is
+AGPL-3.0. The installer does not install it unless you add `--with-yolo` to the terminal
+command:
+
+```bash
+python3.12 worker/install_worker_env.py --python "$(command -v python3.12)" --nxmndr ../nxmndr/nxmndr --with-yolo
+```
+
+`--with-yolo` installs the pins of `worker/requirements-yolo.txt` together with the lock:
+`ultralytics` 8.4.142 and the seven packages that only it requires (`LICENSE-THIRD-PARTY.md`
+lists them). The lock's packages keep their versions. The same command adds `ultralytics` to
+an environment that exists already. The button in Settings does not pass `--with-yolo`.
+Without `ultralytics`, a YOLO model does not load (FAILED_PRECONDITION). The Local tab offers
+the Ultralytics YOLO class until the local worker is ready, and does not offer it after that.
+
 Worker packages with licenses other than MIT, BSD or Apache (from their installed metadata):
 
 | Package | Version | License | Needed for |
 |---|---|---|---|
-| `ultralytics` | 8.4.142 | AGPL-3.0 | local YOLO models (DelineateAnything). It is imported only when such a model loads; without it only those models fail, with FAILED_PRECONDITION. |
+| `ultralytics` | 8.4.142 | AGPL-3.0 | local YOLO models (DelineateAnything). It is installed only with `--with-yolo` and imported only when such a model loads; without it only those models fail, with FAILED_PRECONDITION. |
 
 The main others: torch 2.11.0 (BSD-3-Clause), torchvision 0.26.0 (BSD), torchgeo 0.10.1
 (MIT), onnxruntime 1.24.4 (MIT), transformers 5.3.0 (Apache 2.0), huggingface-hub 1.30.0 (Apache-2.0),
 opencv-python 5.0.0.93 (Apache 2.0), openai 2.29.0 (Apache-2.0), numpy 2.4.3 (BSD-3-Clause
-and others). The full list is the lock file.
+and others). The full list is the lock file (with `--with-yolo`, also
+`worker/requirements-yolo.txt`).
 
 ## Usage
 
@@ -175,7 +191,8 @@ After installation a **Models** menu appears in the QGIS menu bar:
 
 - **Browse models**: the Model Browser panel, then the inference view for the selected model.
   - Model sources: Saved (earlier selections), Hugging Face (Hub search) and Local (an ONNX
-    file, or a `.pt` or `.pth` checkpoint with its model class: Ultralytics YOLO or one of the 104
+    file, or a `.pt` or `.pth` checkpoint with its model class: Ultralytics YOLO (in a worker
+    environment created with `--with-yolo`) or one of the 104
     torchvision and torchgeo architectures the worker serves, such as `torchvision / resnet50`
     or `torchgeo / unet`, picked from a list that filters as you type; the checkpoint is the
     model's state dict, and its class count and input bands are read from it unless you enter
@@ -419,6 +436,10 @@ A script that needs the authentication database then sets a known master passwor
   there is nothing to re-enter.
 - Raster outputs are no longer written under a temporary name: a job's output exists at
   its final path from its first tile, marked `NXMNDR_PARTIAL=1` until the job ends.
+- The worker environment no longer includes `ultralytics` (license AGPL-3.0). An environment
+  created by an earlier version still has it. A new environment runs local YOLO models only
+  when it is created with `--with-yolo` (see
+  [The worker runtime](#3-the-worker-runtime-local-compute)).
 
 ## Wire protocol
 

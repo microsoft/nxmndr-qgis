@@ -9,10 +9,12 @@ Run it with the worker environment's own Python after verifying that environment
     <worker-python> worker/freeze_lock.py > worker/locks/<os>-<arch>-cp<XY>.txt
 
 Walks the installed metadata from every requirement in ``requirements-worker.txt``
-(the worker manifest: ``nxmndr[server]``, ``opencv-python`` and ``ultralytics``), evaluating
+(the worker manifest: ``nxmndr[server,geo]`` and ``opencv-python``), evaluating
 environment markers for this interpreter, so it records exactly what the working
 environment resolved; it never contacts an index. nxmndr itself is left out: it is
-installed from its source tree or wheel.
+installed from its source tree or wheel. Packages that no manifest requirement needs are
+left out too: Ultralytics and what only it requires (``install_worker_env.py --with-yolo``)
+never enter a lock.
 
     python worker/freeze_lock.py --check worker/locks/<lane>.txt
 

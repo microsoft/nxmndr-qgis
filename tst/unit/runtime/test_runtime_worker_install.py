@@ -21,6 +21,7 @@ from _runtime_support import WORKER_SRC, stub_python, worker_python
 
 INSTALLER = os.path.join(WORKER_SRC, "install_worker_env.py")
 LOCKS = sorted(glob.glob(os.path.join(WORKER_SRC, "locks", "*.txt")))
+YOLO = os.path.join(WORKER_SRC, "requirements-yolo.txt")  # what --with-yolo adds
 
 
 def _load(name, path):
@@ -97,8 +98,38 @@ class InstallerTest(unittest.TestCase):
         step = [line for line in out.stdout.splitlines() if line.startswith("$ ")][1]
         self.assertIn(WORKER_SRC + "[server,geo]", step)
         self.assertIn("opencv-python==", step)
-        self.assertIn("ultralytics==", step)
+        self.assertNotIn("ultralytics==", step)  # AGPL-3.0: only --with-yolo installs it
+        self.assertNotIn(YOLO, out.stdout)
         self.assertNotIn("nxmndr[server,geo]==", step)  # nxmndr comes from the given path, never an index
+
+    @unittest.skipUnless(BASE, "needs a CPython that is not QGIS's")
+    def test_with_yolo_adds_its_pins_to_the_lock_step(self):
+        lock = tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False)
+        lock.write("numpy==2.4.3\n")
+        lock.close()
+        plan = ["--python", BASE, "--nxmndr", WORKER_SRC, "--venv", os.path.join(tempfile.mkdtemp(), "env"),
+                "--lock", lock.name, "--dry-run"]
+        out = _run(*plan, "--with-yolo")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        lines = [line for line in out.stdout.splitlines() if line.startswith("$ ")]
+        self.assertEqual(len(lines), 6)  # no step more: pip installs them together with the lock's pins
+        self.assertTrue(lines[1].endswith("--only-binary=:all: -r " + lock.name + " -r " + YOLO), lines[1])
+        self.assertEqual([line for line in lines if YOLO in line], [lines[1]])
+        self.assertIn("AGPL-3.0", out.stdout)  # the plan names the license of what it adds
+        without = _run(*plan)
+        self.assertEqual(without.returncode, 0, without.stderr)
+        self.assertNotIn(YOLO, without.stdout)
+        self.assertNotIn("AGPL", without.stdout)
+
+    @unittest.skipUnless(BASE, "needs a CPython that is not QGIS's")
+    def test_with_yolo_adds_its_pins_to_the_manifest_step(self):
+        out = _run("--python", BASE, "--nxmndr", WORKER_SRC, "--venv", os.path.join(tempfile.mkdtemp(), "env"),
+                   "--no-lock", "--with-yolo", "--dry-run")
+        self.assertEqual(out.returncode, 0, out.stderr)
+        lines = [line for line in out.stdout.splitlines() if line.startswith("$ ")]
+        self.assertTrue(lines[1].endswith(" -r " + YOLO), lines[1])
+        self.assertIn("opencv-python==", lines[1])
+        self.assertEqual([line for line in lines if YOLO in line], [lines[1]])
 
     @unittest.skipUnless(BASE, "needs a CPython that is not QGIS's")
     def test_missing_lock_is_explained(self):
@@ -129,10 +160,27 @@ class InstallerTest(unittest.TestCase):
             # rasterio is allowed: torchgeo (the nxmndr[geo] extra) requires it, and it loads only in the
             # worker process; contracts.host forbids it in QGIS on the load path and after a tiled run.
             self.assertFalse(names & {"gdal", "pyqt5", "pyqt6", "qgis"}, lock)
+            # Ultralytics is AGPL-3.0: no lock has it, and --with-yolo changes no pin of a lock.
+            self.assertFalse({n for n in names if n.startswith("ultralytics")}, lock)
+            self.assertFalse(names & set(self._yolo_pins()), lock)
             if os.path.basename(lock).startswith("linux-"):  # CPU-only torch; never CUDA runtime wheels
                 cuda = {n for n in names if re.match(r"(nvidia-[a-z0-9-]+-cu\d+|triton)$", n)}
-                self.assertFalse(cuda, lock)  # nvidia-ml-py (pure Python, from ultralytics) is not CUDA
+                self.assertFalse(cuda, lock)
                 self.assertTrue(any(p.startswith("torch==") and p.endswith("+cpu") for p in pins), lock)
+
+    @staticmethod
+    def _yolo_pins():
+        with open(YOLO, encoding="utf-8") as handle:
+            lines = [line.split("#", 1)[0].strip() for line in handle]
+        return dict(line.split("==", 1) for line in filter(None, lines))
+
+    def test_what_with_yolo_adds_is_pinned_and_absent_from_the_manifest(self):
+        with open(YOLO, encoding="utf-8") as handle:
+            lines = [line.strip() for line in handle if line.strip() and not line.startswith("#")]
+        self.assertTrue(all(re.fullmatch(r"[a-z0-9-]+==[0-9.]+", line) for line in lines), lines)
+        self.assertIn("ultralytics", self._yolo_pins())
+        freeze = _load("_test_freeze_lock_yolo", os.path.join(WORKER_SRC, "freeze_lock.py"))
+        self.assertFalse([root for root in freeze.manifest_roots() if "ultralytics" in root])
 
     def test_every_committed_lock_was_frozen_from_the_current_manifest(self):
         freeze = _load("_test_freeze_lock", os.path.join(WORKER_SRC, "freeze_lock.py"))

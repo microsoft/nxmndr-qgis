@@ -10,7 +10,8 @@ entry each: ``- **<name>** <version>: <license>`` followed by at least one ``  -
 line. Under ``## QGIS's Python`` it must list exactly the ``==`` pins of
 requirements-host.txt plus nxmndr-wire at the version of its release url; under
 ``## Worker environment`` exactly the pins of worker/locks/*.txt plus nxmndr at the version
-worker/requirements-worker.txt names. Where the locks disagree, or a package is in some
+worker/requirements-worker.txt names; under ``## Local YOLO models (optional)`` exactly the
+pins of worker/requirements-yolo.txt. Where the locks disagree, or a package is in some
 locks only, the version names the lock: ``<macOS version> (macOS), <Linux version> (Linux)``. Names are compared PEP 503-normalized.
 Exit status 1, naming each problem, when an entry is missing, has another version, has no
 link, or names a package nothing pins. Standard library only.
@@ -27,7 +28,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 FILE = "LICENSE-THIRD-PARTY.md"
-SECTIONS = {"## QGIS's Python": "host", "## Worker environment": "worker"}
+SECTIONS = {"## QGIS's Python": "host", "## Worker environment": "worker", "## Local YOLO models (optional)": "yolo"}
 ENTRY = re.compile(r"^- \*\*(?P<name>[^*]+)\*\* (?P<versions>.+?): (?P<license>\S.*)$")
 LOCK_LABELS = {"macos": "macOS", "linux": "Linux"}
 
@@ -50,7 +51,7 @@ def read_pins(path: str) -> dict:
 
 
 def expected(root: str) -> dict:
-    """{"host": {name: version text}, "worker": {name: version text}} from the pins."""
+    """{"host": {name: version text}, "worker": {...}, "yolo": {...}} from the pins."""
 
     host = read_pins(os.path.join(root, "requirements-host.txt"))
     with open(os.path.join(root, "requirements-host.txt"), encoding="utf-8") as fh:
@@ -71,13 +72,14 @@ def expected(root: str) -> dict:
                                      key=lambda item: list(LOCK_LABELS.values()).index(item[0])
                                      if item[0] in LOCK_LABELS.values() else 99))
     worker["nxmndr"] = read_pins(os.path.join(root, "worker", "requirements-worker.txt")).get("nxmndr", "?")
-    return {"host": host, "worker": worker}
+    yolo = read_pins(os.path.join(root, "worker", "requirements-yolo.txt"))
+    return {"host": host, "worker": worker, "yolo": yolo}
 
 
 def listed(root: str) -> tuple:
-    """({"host": {...}, "worker": {...}} of name -> version text, problems found while parsing)."""
+    """({"host": {...}, "worker": {...}, "yolo": {...}} of name -> version text, problems found while parsing)."""
 
-    found, problems, section, last = {"host": {}, "worker": {}}, [], None, None
+    found, problems, section, last = {"host": {}, "worker": {}, "yolo": {}}, [], None, None
     with open(os.path.join(root, FILE), encoding="utf-8") as fh:
         lines = fh.read().splitlines()
     for number, line in enumerate(lines, 1):
@@ -105,7 +107,7 @@ def check(root: str = ROOT) -> list:
         have, problems = listed(root)
     except OSError as exc:
         return [str(exc)]
-    for section in ("host", "worker"):
+    for section in ("host", "worker", "yolo"):
         for name, version in sorted(want[section].items()):
             if name not in have[section]:
                 problems.append(f"{section}: {name} {version} is pinned but not in {FILE}")

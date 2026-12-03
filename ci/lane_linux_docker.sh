@@ -196,8 +196,7 @@ stage_lock() {
   mkdir -p "$(dirname "$lock")"
   "$LANE_DIR/lockenv/bin/python" -E -s worker/freeze_lock.py > "$lock"
   cat "$lock"
-  # CUDA runtime wheels (nvidia-*-cu12/13, triton) come only with a CUDA torch build; nvidia-ml-py, a
-  # pure-Python NVML binding that ultralytics requires on every platform, is not one of them.
+  # CUDA runtime wheels (nvidia-*-cu12/13, triton) come only with a CUDA torch build.
   if grep -qiE '^(nvidia-[a-z0-9-]+-cu[0-9]+|triton)==' "$lock"; then fail "CUDA packages in the lock: the CPU index was not used"; fi
   grep -qE '^torch==[^ ]+\+cpu$' "$lock" || fail "the lock pins no torch CPU build"
 }

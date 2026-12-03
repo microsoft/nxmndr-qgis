@@ -18,7 +18,8 @@ import third_party_licenses as licenses  # scripts/ is on sys.path through _rele
 
 @pytest.fixture
 def root(tmp_path):
-    for rel in ("LICENSE-THIRD-PARTY.md", "requirements-host.txt", os.path.join("worker", "requirements-worker.txt")):
+    for rel in ("LICENSE-THIRD-PARTY.md", "requirements-host.txt", os.path.join("worker", "requirements-worker.txt"),
+                os.path.join("worker", "requirements-yolo.txt")):
         os.makedirs(os.path.dirname(tmp_path / rel), exist_ok=True)
         shutil.copy(os.path.join(REPO, rel), tmp_path / rel)
     shutil.copytree(os.path.join(REPO, "worker", "locks"), tmp_path / "worker" / "locks")
@@ -55,6 +56,18 @@ def test_versions_are_named_by_lock_when_the_locks_differ(root):
     edit(root, "LICENSE-THIRD-PARTY.md", "3.32.5 (macOS), 4.0.7 (Linux)", "4.0.7 (macOS), 3.32.5 (Linux)")
     assert licenses.check(root) == ["worker: filelock is pinned at 3.32.5 (macOS), 4.0.7 (Linux), "
                                     "LICENSE-THIRD-PARTY.md lists 4.0.7 (macOS), 3.32.5 (Linux)"]
+
+
+def test_what_with_yolo_adds_is_listed_in_its_own_section(root):
+    edit(root, os.path.join("worker", "requirements-yolo.txt"), "psutil==7.2.2", "psutil==7.2.3\nnew-dist==1.0")
+    assert licenses.check(root) == ["yolo: new-dist 1.0 is pinned but not in LICENSE-THIRD-PARTY.md",
+                                    "yolo: psutil is pinned at 7.2.3, LICENSE-THIRD-PARTY.md lists 7.2.2"]
+
+
+def test_a_package_of_the_yolo_section_is_refused_in_the_worker_section(root):
+    entry = "- **ultralytics** 8.4.142: AGPL-3.0-only\n  - https://github.com/ultralytics/ultralytics/blob/main/LICENSE\n"
+    edit(root, "LICENSE-THIRD-PARTY.md", "- **urllib3** ", entry + "- **urllib3** ")
+    assert licenses.check(root) == ["worker: LICENSE-THIRD-PARTY.md lists ultralytics, which nothing pins"]
 
 
 def test_the_wire_version_comes_from_its_release_url(root):

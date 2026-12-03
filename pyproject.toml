@@ -11,8 +11,8 @@ authors = [
 # scripts/install_host_deps.py, never by pip into QGIS's own site-packages).
 # nxmndr-wire is a GitHub release asset (url and sha256 in requirements-host.txt).
 # requests, numpy and GDAL come with QGIS and are
-# not listed. The worker's packages (nxmndr with NumPy 2, torch, ultralytics, OpenCV,
-# openai) are in worker/requirements-worker.txt and worker/locks/.
+# not listed. The worker's packages (nxmndr with NumPy 2, torch, OpenCV, openai) are in
+# worker/requirements-worker.txt and worker/locks/.
 dependencies = [
     "grpcio==1.78.0",
     "protobuf==6.33.6",

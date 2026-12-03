@@ -90,7 +90,7 @@ def test_the_class_list_before_and_after_the_worker_is_ready(catalog_run):
     assert data["worker"]["state"] == "ready", data["worker"]
     advertised = data["worker"]["capabilities"]["pytorch_model_classes"].split(",")
     assert data["offered_before_ready"] == ["ultralytics_yolo"] + _catalog()
-    # the ready worker's list: what it advertises, plus YOLO (its Python has ultralytics)
+    # the ready worker's list: what it advertises, plus YOLO (the launcher installs the ultralytics double)
     assert data["worker"]["capabilities"]["instance_model_classes"] == "ultralytics_yolo"
     assert data["offered_after_ready"] == ["ultralytics_yolo"] + advertised
     assert advertised == _catalog() and len(advertised) == 104

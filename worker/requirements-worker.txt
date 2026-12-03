@@ -17,12 +17,12 @@
 nxmndr[server,geo]==0.2.0
 # OpenCV for Quick Labels' ECC alignment in the cloud_image_edit helper (QGIS ships no
 # OpenCV; alignment is on by default). The GUI build, not opencv-python-headless:
-# ultralytics (below) declares opencv-python, and the two distributions install the same
-# cv2 package, so only one of them may be in the environment. Same version the helper
-# was verified with.
+# ultralytics (install_worker_env.py --with-yolo, below) declares opencv-python, and the
+# two distributions install the same cv2 package, so only one of them may be in the
+# environment. Same version the helper was verified with.
 opencv-python==5.0.0.93
-# Local YOLO instance segmentation (DelineateAnything), one of the paper's three
-# workflows: the backend's ultralytics_yolo adapter imports it lazily at model load, and
-# without it only local YOLO models fail, with FAILED_PRECONDITION. License: AGPL-3.0
-# (see the README's dependency table).
-ultralytics==8.4.142
+# Not listed: ultralytics, for local YOLO instance segmentation (DelineateAnything), one of
+# the paper's three workflows. Its license is AGPL-3.0, so neither this manifest nor the
+# locks have it; install_worker_env.py --with-yolo adds it (requirements-yolo.txt). The
+# backend's ultralytics_yolo adapter imports it lazily at model load, and without it only
+# local YOLO models fail, with FAILED_PRECONDITION.
