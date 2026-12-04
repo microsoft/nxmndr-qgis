@@ -1,0 +1,1050 @@
+{
+ "about": "JobRequest v1 examples. options use unprefixed PredictRequest option names; nodata NaN is the string \"nan\".",
+ "valid": [
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "operation": "tiled_inference",
+   "protocol_version": 1,
+   "output_dir": "/out/job-onnx-1",
+   "model": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "url",
+    "locator": "https://example.org/models/tiny.onnx",
+    "format": "onnx",
+    "task": "classification",
+    "model_class": "",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": ""
+   },
+   "provider": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "local",
+    "compute_kind": "local",
+    "timeout_s": 120.0,
+    "endpoint": "",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   },
+   "input": {
+    "mode": "native",
+    "source_uri": "/data/scene.tif",
+    "provider_key": "gdal",
+    "crs": "EPSG:32633",
+    "geotransform": [
+     500000.0,
+     10.0,
+     0.0,
+     4000000.0,
+     0.0,
+     -10.0
+    ],
+    "width": 1024,
+    "height": 1024,
+    "bands": [
+     3,
+     2,
+     1
+    ],
+    "dtype": "uint16",
+    "nodata": 0.0,
+    "apply_scale_offset": false
+   },
+   "tiling": {
+    "chip_width": 224,
+    "chip_height": 224,
+    "window_width": 32,
+    "window_height": 32,
+    "stride_x": 32,
+    "stride_y": 32
+   },
+   "prompts": null,
+   "options": {
+    "task_type": "segmentation",
+    "return_embeddings": "false"
+   }
+  },
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-sam-1",
+   "operation": "tiled_inference",
+   "protocol_version": 1,
+   "output_dir": "/out/job-sam-1",
+   "model": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "huggingface",
+    "locator": "facebook/sam3",
+    "format": "huggingface",
+    "task": "segmentation",
+    "model_class": "",
+    "revision": "main",
+    "source_metadata": {},
+    "preferred_provider_id": "remote-gpu"
+   },
+   "provider": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "remote-gpu",
+    "compute_kind": "remote",
+    "timeout_s": 120.0,
+    "endpoint": "127.0.0.1:50051",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   },
+   "input": {
+    "mode": "rendered",
+    "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+    "provider_key": "gdal",
+    "crs": "EPSG:3857",
+    "geotransform": [
+     2238831.0,
+     9.1123046875,
+     0.0,
+     -4054438.0,
+     0.0,
+     -9.1123046875
+    ],
+    "width": 1024,
+    "height": 1024,
+    "bands": [
+     1,
+     2,
+     3
+    ],
+    "dtype": "uint8",
+    "nodata": null,
+    "apply_scale_offset": false
+   },
+   "tiling": {
+    "chip_width": 512,
+    "chip_height": 512,
+    "window_width": 512,
+    "window_height": 512,
+    "stride_x": 512,
+    "stride_y": 512
+   },
+   "prompts": {
+    "text": "",
+    "points": [
+     [
+      2240000.0,
+      -4058000.0,
+      1
+     ],
+     [
+      2241000.0,
+      -4058500.0,
+      0
+     ]
+    ],
+    "box": [
+     2239000.0,
+     -4060000.0,
+     2243000.0,
+     -4056000.0
+    ],
+    "coordinate_space": "map",
+    "empty_tile_policy": "skip"
+   },
+   "options": {
+    "task_type": "segmentation",
+    "sam_conf_threshold": "0.3"
+   }
+  },
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-dem-1",
+   "operation": "tiled_inference",
+   "protocol_version": 1,
+   "output_dir": "/out/job-dem-1",
+   "model": {
+    "contract": "model_selection",
+    "version": 1,
+    "source_kind": "local",
+    "locator": "/models/DelineateAnything.pt",
+    "format": "pytorch",
+    "task": "segmentation",
+    "model_class": "ultralytics_yolo",
+    "revision": "",
+    "source_metadata": {},
+    "preferred_provider_id": "local"
+   },
+   "provider": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "local",
+    "compute_kind": "local",
+    "timeout_s": 120.0,
+    "endpoint": "",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   },
+   "input": {
+    "mode": "native",
+    "source_uri": "/data/dem.tif",
+    "provider_key": "gdal",
+    "crs": "EPSG:32633",
+    "geotransform": [
+     500000.0,
+     10.0,
+     0.0,
+     4000000.0,
+     0.0,
+     -10.0
+    ],
+    "width": 300,
+    "height": 200,
+    "bands": [
+     1
+    ],
+    "dtype": "float32",
+    "nodata": "nan",
+    "apply_scale_offset": true
+   },
+   "tiling": {
+    "chip_width": 512,
+    "chip_height": 512,
+    "window_width": 512,
+    "window_height": 512,
+    "stride_x": 512,
+    "stride_y": 512
+   },
+   "prompts": null,
+   "options": {}
+  },
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-ql-1",
+   "operation": "cloud_image_edit",
+   "protocol_version": 1,
+   "output_dir": "/out/job-ql-1",
+   "model": null,
+   "provider": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "azure-proxy",
+    "compute_kind": "cloud",
+    "timeout_s": 180.0,
+    "endpoint": "http://127.0.0.1:8080",
+    "cloud_provider": "azure_openai",
+    "connection_mode": "proxy",
+    "model": "gpt-image-1",
+    "api_version": "2025-04-01-preview",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   },
+   "input": {
+    "mode": "rendered",
+    "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+    "provider_key": "gdal",
+    "crs": "EPSG:3857",
+    "geotransform": [
+     2238831.0,
+     9.1123046875,
+     0.0,
+     -4054438.0,
+     0.0,
+     -9.1123046875
+    ],
+    "width": 1024,
+    "height": 1024,
+    "bands": [
+     1,
+     2,
+     3
+    ],
+    "dtype": "uint8",
+    "nodata": null,
+    "apply_scale_offset": false
+   },
+   "tiling": null,
+   "prompts": null,
+   "options": {
+    "prompt": "Segment fields, roads and water.",
+    "size": "1024x1024"
+   }
+  },
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-catalog-1",
+   "operation": "model_catalog",
+   "protocol_version": 1,
+   "output_dir": "",
+   "model": null,
+   "provider": {
+    "contract": "provider_config",
+    "version": 1,
+    "provider_id": "local",
+    "compute_kind": "local",
+    "timeout_s": 120.0,
+    "endpoint": "",
+    "cloud_provider": "",
+    "connection_mode": "",
+    "model": "",
+    "api_version": "",
+    "organization": "",
+    "project": "",
+    "credential_ref": ""
+   },
+   "input": null,
+   "tiling": null,
+   "prompts": null,
+   "options": {}
+  },
+  {
+   "contract": "job_request",
+   "version": 1,
+   "job_id": "job-slic-1",
+   "operation": "processing_helper",
+   "protocol_version": 1,
+   "output_dir": "/out/job-slic-1",
+   "model": null,
+   "provider": null,
+   "input": {
+    "mode": "native",
+    "source_uri": "/data/scene.tif",
+    "provider_key": "gdal",
+    "crs": "EPSG:32633",
+    "geotransform": [
+     500000.0,
+     10.0,
+     0.0,
+     4000000.0,
+     0.0,
+     -10.0
+    ],
+    "width": 1024,
+    "height": 1024,
+    "bands": [
+     3,
+     2,
+     1
+    ],
+    "dtype": "uint16",
+    "nodata": 0.0,
+    "apply_scale_offset": false
+   },
+   "tiling": null,
+   "prompts": null,
+   "options": {
+    "helper": "slic_superpixels",
+    "n_segments": "500",
+    "compactness": "10.0"
+   }
+  }
+ ],
+ "invalid": [
+  {
+   "reason": "tiled_inference without tiling",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": null,
+    "prompts": null,
+    "options": {
+     "task_type": "segmentation",
+     "return_embeddings": "false"
+    }
+   }
+  },
+  {
+   "reason": "reserved stream context key in options",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "tile_id": "r0_c0"
+    }
+   }
+  },
+  {
+   "reason": "per-tile prefix in request-wide options",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "opt.sam_text_prompt": "field"
+    }
+   }
+  },
+  {
+   "reason": "credential-like option key",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "hf_token": "x"
+    }
+   }
+  },
+  {
+   "reason": "tiled_inference on a cloud provider",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "openai-direct",
+     "compute_kind": "cloud",
+     "timeout_s": 180.0,
+     "endpoint": "https://api.openai.com/v1",
+     "cloud_provider": "openai",
+     "connection_mode": "direct",
+     "model": "gpt-image-1",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": "qgis_auth:abc1234"
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "task_type": "segmentation",
+     "return_embeddings": "false"
+    }
+   }
+  },
+  {
+   "reason": "v1 tiling requires stride == window",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 16,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "task_type": "segmentation",
+     "return_embeddings": "false"
+    }
+   }
+  },
+  {
+   "reason": "rendered input must be uint8",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-sam-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-sam-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "huggingface",
+     "locator": "facebook/sam3",
+     "format": "huggingface",
+     "task": "segmentation",
+     "model_class": "",
+     "revision": "main",
+     "source_metadata": {},
+     "preferred_provider_id": "remote-gpu"
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "remote-gpu",
+     "compute_kind": "remote",
+     "timeout_s": 120.0,
+     "endpoint": "127.0.0.1:50051",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "rendered",
+     "source_uri": "/tmp/nxmndr/capture_20260927.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:3857",
+     "geotransform": [
+      2238831.0,
+      9.1123046875,
+      0.0,
+      -4054438.0,
+      0.0,
+      -9.1123046875
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      1,
+      2,
+      3
+     ],
+     "dtype": "float32",
+     "nodata": null,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 512,
+     "chip_height": 512,
+     "window_width": 512,
+     "window_height": 512,
+     "stride_x": 512,
+     "stride_y": 512
+    },
+    "prompts": {
+     "text": "",
+     "points": [
+      [
+       2240000.0,
+       -4058000.0,
+       1
+      ],
+      [
+       2241000.0,
+       -4058500.0,
+       0
+      ]
+     ],
+     "box": [
+      2239000.0,
+      -4060000.0,
+      2243000.0,
+      -4056000.0
+     ],
+     "coordinate_space": "map",
+     "empty_tile_policy": "skip"
+    },
+    "options": {
+     "task_type": "segmentation",
+     "sam_conf_threshold": "0.3"
+    }
+   }
+  },
+  {
+   "reason": "unknown protocol_version",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 2,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": false
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "task_type": "segmentation",
+     "return_embeddings": "false"
+    }
+   }
+  },
+  {
+   "reason": "apply_scale_offset needs a float chip dtype",
+   "payload": {
+    "contract": "job_request",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "operation": "tiled_inference",
+    "protocol_version": 1,
+    "output_dir": "/out/job-onnx-1",
+    "model": {
+     "contract": "model_selection",
+     "version": 1,
+     "source_kind": "url",
+     "locator": "https://example.org/models/tiny.onnx",
+     "format": "onnx",
+     "task": "classification",
+     "model_class": "",
+     "revision": "",
+     "source_metadata": {},
+     "preferred_provider_id": ""
+    },
+    "provider": {
+     "contract": "provider_config",
+     "version": 1,
+     "provider_id": "local",
+     "compute_kind": "local",
+     "timeout_s": 120.0,
+     "endpoint": "",
+     "cloud_provider": "",
+     "connection_mode": "",
+     "model": "",
+     "api_version": "",
+     "organization": "",
+     "project": "",
+     "credential_ref": ""
+    },
+    "input": {
+     "mode": "native",
+     "source_uri": "/data/scene.tif",
+     "provider_key": "gdal",
+     "crs": "EPSG:32633",
+     "geotransform": [
+      500000.0,
+      10.0,
+      0.0,
+      4000000.0,
+      0.0,
+      -10.0
+     ],
+     "width": 1024,
+     "height": 1024,
+     "bands": [
+      3,
+      2,
+      1
+     ],
+     "dtype": "uint16",
+     "nodata": 0.0,
+     "apply_scale_offset": true
+    },
+    "tiling": {
+     "chip_width": 224,
+     "chip_height": 224,
+     "window_width": 32,
+     "window_height": 32,
+     "stride_x": 32,
+     "stride_y": 32
+    },
+    "prompts": null,
+    "options": {
+     "task_type": "segmentation",
+     "return_embeddings": "false"
+    }
+   }
+  }
+ ]
+}

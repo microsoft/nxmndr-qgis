@@ -1,0 +1,317 @@
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License.
+#
+# Headless QGIS lanes for the nxmndr QGIS plugin. How to run each lane
+# locally and the matched-worker rule: README, Running the tests.
+#
+# Lanes:
+#   ltr-noble      qgis/qgis:ltr-noble, digest-pinned: QGIS 3.44.15, Qt5, Ubuntu 24.04, Python 3.12, NumPy 1.26.4
+#   4.2.3-trixie   qgis/qgis:4.2.3-trixie, digest-pinned: QGIS 4.2.3, Qt6, Debian 13, Python 3.13, NumPy 2.2.4
+#
+# The Linux lanes are defined by ci/lane_linux_docker.sh; this file only pulls the pinned image, starts
+# one container (docker run --init: zombie reaping for the process-group tests) and runs one lane stage
+# per step, so a failure names its stage. Each stage writes to the job summary. The worker-locks job
+# checks that each lane's worker/locks/<lane>.txt was frozen from the current worker manifest; when one
+# is missing or stale it freezes it in the image, uploads it, fails (the lock must be committed), and the
+# lane job tests with that fresh lock so the run still says whether it works.
+# No secrets: the backend repository is public and the plugin checkout uses the default token.
+
+name: qgis-headless
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: ['main']
+  pull_request:
+    branches: ['main']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Explicit bash: GitHub then runs `bash -eo pipefail`, so `... | tee` fails its step when the
+    # command fails (the implicit default is `bash -e` without pipefail).
+    shell: bash
+
+concurrency:
+  group: qgis-headless-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # The backend commit matched to this plugin commit: its nxmndr.__version__ is the nxmndr-wire
+  # version requirements-host.txt names. The plugin suite and the backend suite run against the
+  # same commit.
+  BACKEND_REPOSITORY: microsoft/nxmndr
+  BACKEND_REF: 13a1d269f045ef974c8d7ea33df4dfd343eddffb
+
+jobs:
+  worker-locks:
+    name: worker lock ${{ matrix.lock }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - lock: linux-x86_64-cp312
+            image: qgis/qgis@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466  # ltr-noble
+          - lock: linux-x86_64-cp313
+            image: qgis/qgis@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877  # 4.2.3-trixie
+    env:
+      LOCK: ${{ matrix.lock }}
+      IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          path: plugin
+
+      - name: Is the committed lock current?
+        id: check
+        run: |
+          if python3 plugin/worker/freeze_lock.py --check "plugin/worker/locks/$LOCK.txt" | tee -a "$GITHUB_STEP_SUMMARY"; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "current=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        if: steps.check.outputs.current != 'true'
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          ref: ${{ env.BACKEND_REF }}
+          path: backend
+
+      - name: Freeze the lock in the image
+        if: steps.check.outputs.current != 'true'
+        timeout-minutes: 30
+        run: |
+          mkdir -p artifacts
+          docker pull -q "$IMAGE"
+          docker run --rm --init -v "$GITHUB_WORKSPACE:/work" -w /work/plugin -e BACKEND_ROOT=/work/backend/nxmndr \
+            "$IMAGE" bash ci/lane_linux_docker.sh lock
+          {
+            echo "### worker/locks/$LOCK.txt, frozen in \`$IMAGE\` from backend \`$BACKEND_REF\` (not committed)"
+            echo '```'
+            cat "artifacts/locks/$LOCK.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        if: steps.check.outputs.current != 'true'
+        with:
+          name: worker-lock-${{ matrix.lock }}
+          path: artifacts/locks/
+          if-no-files-found: error
+
+      - name: A frozen lock must be committed
+        if: steps.check.outputs.current != 'true'
+        run: |
+          echo "::error::worker/locks/$LOCK.txt is missing or stale; commit the lock from artifact worker-lock-$LOCK (the lanes of this run used it)"
+          exit 1
+
+  linux:
+    name: ${{ matrix.lane }}
+    needs: worker-locks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Digests: the tags as pulled on 2026-09-27 and pinned since (Docker Hub last_updated
+          # 2026-09-27 for both tags).
+          - lane: ltr-noble
+            image: qgis/qgis@sha256:497c1629c68ced7735dc25c25e33ada0040f5144099e92b78fae978bdf233466
+            lock: linux-x86_64-cp312
+            stages: boot runtime-qt full  # full contains unit
+          - lane: 4.2.3-trixie
+            image: qgis/qgis@sha256:56c69c92e316aa679e5c30ebf7fcfd89fd1124ec728106ec0cced1c71a28d877
+            lock: linux-x86_64-cp313
+            # full contains unit; its QGIS runs start deferred: QGIS 4.2.3 crashes when a layer is
+            # added before its welcome screen exists
+            stages: boot runtime-qt full
+    env:
+      LANE: ${{ matrix.lane }}
+      IMAGE: ${{ matrix.image }}
+      LOCK: ${{ matrix.lock }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          path: plugin
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          repository: ${{ env.BACKEND_REPOSITORY }}
+          ref: ${{ env.BACKEND_REF }}
+          path: backend
+
+      - name: This run's frozen lock, if the worker-locks job made one
+        id: freshlock
+        continue-on-error: true
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4.3.0
+        with:
+          name: worker-lock-${{ matrix.lock }}
+          path: fresh-lock
+
+      - name: Identify the run (plugin, backend, lock, cache keys)
+        id: ids
+        run: |
+          if [ -f "fresh-lock/$LOCK.txt" ]; then
+            cp "fresh-lock/$LOCK.txt" "plugin/worker/locks/$LOCK.txt"
+            lock_note="frozen by this run's worker-locks job (NOT committed)"
+          else
+            lock_note="committed"
+          fi
+          backend_sha=$(git -C backend rev-parse HEAD)
+          backend_version=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' backend/nxmndr/src/nxmndr/__init__.py)
+          if ! grep -q "^nxmndr-wire @ .*/nxmndr_wire-$backend_version-py3-none-any\.whl#sha256=" plugin/requirements-host.txt; then
+            echo "::error::backend $backend_sha is version $backend_version, not the nxmndr-wire version requirements-host.txt names (the matched-commit rule)"
+            exit 1
+          fi
+          worker_hash=$(find plugin/worker -type f -not -path '*/build/*' -not -path '*.egg-info*' -not -path '*__pycache__*' \
+            -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+          lock_hash=$(sha256sum plugin/worker/locks/*.txt plugin/requirements-host.txt | sha256sum | cut -c1-16)
+          echo "pip_key=pip-v1-$LANE-$lock_hash" >> "$GITHUB_OUTPUT"
+          echo "worker_key=worker-envs-v1-$LANE-$worker_hash-$backend_sha" >> "$GITHUB_OUTPUT"
+          {
+            echo "## $LANE"
+            echo
+            echo "- image \`$IMAGE\`"
+            echo "- plugin \`$GITHUB_SHA\`, backend \`$BACKEND_REPOSITORY@$backend_sha\`"
+            echo "- worker lock \`worker/locks/$LOCK.txt\`: $lock_note"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Pull the pinned image and check its digest
+        run: |
+          docker pull -q "$IMAGE"
+          pulled=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          echo "image $IMAGE pulled as $pulled, $(docker image inspect --format '{{.Size}}' "$IMAGE") bytes"
+          [ "$pulled" = "$IMAGE" ] || { echo "::error::pulled $pulled, pinned $IMAGE"; exit 1; }
+
+      - name: Restore the pip cache
+        id: pipcache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .cache/pip
+          key: ${{ steps.ids.outputs.pip_key }}
+          restore-keys: pip-v1-${{ matrix.lane }}-
+
+      - name: Restore the matched worker environments
+        id: workercache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .cache/worker-envs
+          key: ${{ steps.ids.outputs.worker_key }}
+
+      - name: Start the container
+        run: |
+          mkdir -p artifacts lane .cache/pip .cache/worker-envs
+          docker run -d --init --shm-size=1g --name qgis -v "$GITHUB_WORKSPACE:/work" -w /work/plugin \
+            -e BACKEND_ROOT=/work/backend/nxmndr -e ARTIFACTS=/work/artifacts -e CACHE=/work/.cache -e LANE_DIR=/work/lane \
+            "$IMAGE" sleep infinity
+          # pip as root disables a cache directory that root does not own ("The cache has been disabled");
+          # actions/cache restores it as the runner user.
+          docker exec qgis chown -R 0:0 /work/.cache
+
+      - name: (a) facts
+        id: facts
+        timeout-minutes: 5
+        run: |
+          docker exec qgis bash ci/lane_linux_docker.sh facts > /dev/null
+          { echo "### (a) facts"; echo; cat artifacts/facts.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: (b) host dependencies
+        id: hostdeps
+        timeout-minutes: 10
+        run: |
+          docker exec qgis bash ci/lane_linux_docker.sh hostdeps
+          { echo "### (b) host dependencies"; echo '```';
+            grep -E "^(interpreter|target|installed|nxmndr-wire|verified|note|error)" artifacts/host-deps.log || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: pytest interpreter from the lane's lock
+        id: harness
+        timeout-minutes: 20
+        run: docker exec qgis bash ci/lane_linux_docker.sh harness
+
+      - name: (e) matched worker environment
+        id: worker
+        timeout-minutes: 25
+        run: |
+          docker exec qgis bash ci/lane_linux_docker.sh worker
+          { echo "### (e) matched worker environment"; echo '```'; cat artifacts/worker-env.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: (c) boot subset in QGIS (offscreen)
+        if: ${{ !cancelled() && contains(matrix.stages, 'boot') && steps.hostdeps.outcome == 'success' && steps.harness.outcome == 'success' && steps.worker.outcome == 'success' }}
+        timeout-minutes: 15
+        run: |
+          rc=0
+          docker exec qgis bash ci/lane_linux_docker.sh boot || rc=$?
+          python3 plugin/ci/linux/summarize.py junit "(c) boot subset (exit $rc)" artifacts/junit-boot.xml >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: (d) unit lanes
+        if: ${{ !cancelled() && contains(matrix.stages, 'unit') && steps.hostdeps.outcome == 'success' && steps.harness.outcome == 'success' && steps.worker.outcome == 'success' }}
+        timeout-minutes: 20
+        run: |
+          rc=0
+          docker exec qgis bash ci/lane_linux_docker.sh unit || rc=$?
+          python3 plugin/ci/linux/summarize.py junit "(d) unit lanes (exit $rc)" artifacts/junit-unit.xml >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: (e) runtime QProcess transport under QGIS's Python
+        if: ${{ !cancelled() && contains(matrix.stages, 'runtime-qt') && steps.worker.outcome == 'success' }}
+        timeout-minutes: 10
+        run: |
+          rc=0
+          docker exec qgis bash ci/lane_linux_docker.sh runtime-qt || rc=$?
+          { echo "### (e) runtime, QProcess transport (exit $rc)"; echo '```';
+            grep -E "^(Ran |OK|FAILED)" artifacts/runtime-qt.log || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: full plugin suite (xvfb)
+        if: ${{ !cancelled() && contains(matrix.stages, 'full') && steps.hostdeps.outcome == 'success' && steps.harness.outcome == 'success' && steps.worker.outcome == 'success' }}
+        timeout-minutes: 30
+        run: |
+          rc=0
+          docker exec qgis bash ci/lane_linux_docker.sh full || rc=$?
+          python3 plugin/ci/linux/summarize.py junit "full plugin suite (exit $rc)" artifacts/junit-full.xml >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Make container-written files readable for upload and cache
+        if: always()
+        run: docker exec qgis chmod -R a+rX /work/artifacts /work/lane /work/.cache 2>/dev/null || true
+
+      - name: Save the pip cache
+        if: always() && steps.pipcache.outputs.cache-hit != 'true' && steps.harness.outcome == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .cache/pip
+          key: ${{ steps.ids.outputs.pip_key }}
+
+      - name: Save the matched worker environments
+        if: always() && steps.workercache.outputs.cache-hit != 'true' && steps.worker.outcome == 'success'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830  # v4.3.0
+        with:
+          path: .cache/worker-envs
+          key: ${{ steps.ids.outputs.worker_key }}
+
+      - name: Keep JUnit, manifests, logs and failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: headless-${{ matrix.lane }}
+          path: artifacts/
+          if-no-files-found: ignore
+
+      - name: Keep pytest's temporary directories of a failed run
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        with:
+          name: headless-${{ matrix.lane }}-pytest-tmp
+          path: lane/pytest/
+          if-no-files-found: ignore
+          retention-days: 3

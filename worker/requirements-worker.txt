@@ -1,0 +1,28 @@
+# Worker dependency manifest: what the isolated worker environment needs.
+#
+# Separate from the plugin's manifests: requirements-host.txt (the only packages QGIS's
+# Python gains: grpcio, protobuf, typing-extensions and nxmndr-wire) and requirements.txt,
+# which includes it. Nothing listed here is ever installed into QGIS.
+#
+# Root requirement only. nxmndr/pyproject.toml pins its own direct dependencies (NumPy 2,
+# torch, torchvision, onnxruntime, transformers, grpcio, protobuf, Pillow, scikit-image),
+# its [server] extra (aiohttp, azure-identity, openai) and its [geo] extra (torchgeo).
+# [server] is required because nxmndr.server.server imports aiohttp and the Azure proxy
+# at import time. [geo] gives the torchgeo family of the PyTorch model catalog
+# (nxmndr.models.catalog): without it the worker serves the torchvision names only.
+# Exact pins for a verified platform: worker/locks/<os>-<arch>-cp<XY>.txt.
+#
+# nxmndr is installed from its source checkout or a wheel, never by name from an index:
+#     python worker/install_worker_env.py --python <python3.12> --nxmndr <path>
+nxmndr[server,geo]==0.2.0
+# OpenCV for Quick Labels' ECC alignment in the cloud_image_edit helper (QGIS ships no
+# OpenCV; alignment is on by default). The GUI build, not opencv-python-headless:
+# ultralytics (install_worker_env.py --with-yolo, below) declares opencv-python, and the
+# two distributions install the same cv2 package, so only one of them may be in the
+# environment. Same version the helper was verified with.
+opencv-python==5.0.0.93
+# Not listed: ultralytics, for local YOLO instance segmentation (DelineateAnything), one of
+# the paper's three workflows. Its license is AGPL-3.0, so neither this manifest nor the
+# locks have it; install_worker_env.py --with-yolo adds it (requirements-yolo.txt). The
+# backend's ultralytics_yolo adapter imports it lazily at model load, and without it only
+# local YOLO models fail, with FAILED_PRECONDITION.

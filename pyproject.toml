@@ -1,0 +1,29 @@
+[project]
+name = "nxmndr-qgis"
+version = "2.0.0"
+description = "QGIS plugin for geospatial segmentation and inference"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [
+  {name = "Microsoft Corporation"},
+]
+# Only what runs inside QGIS (requirements-host.txt; installed by
+# scripts/install_host_deps.py, never by pip into QGIS's own site-packages).
+# nxmndr-wire is a GitHub release asset (url and sha256 in requirements-host.txt).
+# requests, numpy and GDAL come with QGIS and are
+# not listed. The worker's packages (nxmndr with NumPy 2, torch, OpenCV, openai) are in
+# worker/requirements-worker.txt and worker/locks/.
+dependencies = [
+    "grpcio==1.78.0",
+    "protobuf==6.33.6",
+    "typing-extensions==4.16.0",
+    "nxmndr-wire==0.2.0",
+]
+
+# The plugin ships as the zip from scripts/build_plugin_zip.py, not as a wheel. An empty
+# package list stops setuptools from auto-discovering src/ as top-level packages.
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tst"]

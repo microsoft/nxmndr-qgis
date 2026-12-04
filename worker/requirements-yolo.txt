@@ -1,0 +1,16 @@
+# What install_worker_env.py --with-yolo adds to the worker environment: Ultralytics, for
+# local YOLO instance segmentation (DelineateAnything, one of the paper's three workflows),
+# and the packages that only it requires. The licenses of ultralytics, ultralytics-platform
+# and ultralytics-thop are AGPL-3.0, so the worker manifest (requirements-worker.txt) and the
+# locks (locks/) do not have them: they are installed only on request.
+#
+# Exact pins for every platform, installed together with the lock. No package here is in a
+# lock: every other requirement of Ultralytics is, at the lock's version.
+ultralytics==8.4.142
+cloudpickle==3.1.2
+nvidia-ml-py==13.615.71
+polars==1.44.2
+polars-runtime-32==1.44.2
+psutil==7.2.2
+ultralytics-platform==0.1.72
+ultralytics-thop==2.2.1
