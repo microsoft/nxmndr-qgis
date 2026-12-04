@@ -62,7 +62,6 @@ REQUIREMENTS:
 Output a high-quality segmentation mask that maintains spatial consistency and realistic boundaries."""
 
 API_SIZES = {(1024, 1024), (1024, 1536), (1536, 1024)}
-# API_SIZES = {(512, 512), (768, 512), (512, 768)}
 
 # After the worker's startup bound and two request timeouts (the edit and a possible
 # image download), this margin covers decoding, the optional ECC step (0.09 s measured

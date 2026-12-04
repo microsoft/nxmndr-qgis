@@ -266,9 +266,14 @@ Some packages bundle native libraries, fonts and vendored code under their own l
 
 In the macOS worker environment five packages have no license file in their dist-info directory: onnxruntime keeps it in its package directory (`onnxruntime/LICENSE` and `onnxruntime/ThirdPartyNotices.txt`); antlr4-python3-runtime, flatbuffers, pycocotools and tokenizers state their license only in the metadata or in source file headers, and the links above lead to the full text. The same is true of nvidia-ml-py, which `--with-yolo` adds.
 
+## Adapted code
+
+- **Geo-SAM** (MIT, Copyright (c) 2023 coolzhao): the bounding-box drawing of the SAM canvas tools in `src/widgets/sam_toolbar.py` follows `tools/canvasTool.py` of Geo-SAM.
+  - https://github.com/coolzhao/Geo-SAM/blob/main/LICENSE
+
 ## Notes
 
-- **ultralytics**, **ultralytics-platform** and **ultralytics-thop** are AGPL-3.0. They are installed only with `--with-yolo` and imported only when a local YOLO model is loaded (see README.md). The License field of ultralytics and ultralytics-thop says `AGPL-3.0`, which this file writes as `AGPL-3.0-only`, while their classifiers say "AGPLv3 or later".
+- **ultralytics**, **ultralytics-platform** and **ultralytics-thop** are AGPL-3.0. They are installed only with `--with-yolo` and imported only when a local YOLO model is loaded (see the README, Local YOLO models). The License field of ultralytics and ultralytics-thop says `AGPL-3.0`, which this file writes as `AGPL-3.0-only`, while their classifiers say "AGPLv3 or later".
 - **python-dateutil** 4.0.0 gives `BSD-3-Clause` as its License-Expression. Its LICENSE file puts the contributions after 2017-12-01 under Apache-2.0 and the older ones under BSD-3-Clause, which this file writes as `Apache-2.0 AND BSD-3-Clause`.
 - **torch** 2.13.0 declares the licenses of the components it bundles in its License-Expression (its own code is BSD-3-Clause). Their texts are in the `licenses/third_party` directory of its dist-info directory.
 - The plugin runs inside QGIS (GPL-2.0-or-later, https://qgis.org), which is not distributed with this repository.

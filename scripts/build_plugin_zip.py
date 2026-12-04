@@ -37,7 +37,7 @@ def metadata_version(root: str = ROOT) -> str:
 def entries(root: str = ROOT):
     """(source path, archive name) pairs, sorted by archive name."""
 
-    pairs = [(os.path.join(root, "metadata.txt"), f"{PACKAGE}/metadata.txt")]
+    pairs = [(os.path.join(root, name), f"{PACKAGE}/{name}") for name in ("metadata.txt", "LICENSE", "LICENSE-THIRD-PARTY.md")]
     for top, prefix in (("src", PACKAGE), ("worker", f"{PACKAGE}/worker")):
         base = os.path.join(root, top)
         for dirpath, dirnames, filenames in os.walk(base):

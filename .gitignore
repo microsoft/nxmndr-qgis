@@ -8,3 +8,4 @@ build/
 
 # local credentials (OPENAI_API_KEY, HF_TOKEN) - never commit
 .creds
+.benchmarks/

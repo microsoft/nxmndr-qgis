@@ -2,7 +2,7 @@
 # Licensed under the MIT License.
 #
 # Headless QGIS lanes for the nxmndr QGIS plugin. How to run each lane
-# locally and the matched-worker rule: README, Running the tests.
+# locally and the matched-worker rule: docs/development.md, Running the tests.
 #
 # Lanes:
 #   ltr-noble      qgis/qgis:ltr-noble, digest-pinned: QGIS 3.44.15, Qt5, Ubuntu 24.04, Python 3.12, NumPy 1.26.4

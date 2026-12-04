@@ -19,7 +19,7 @@ REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 SCRIPTS = os.path.join(REPO, "scripts")
 if SCRIPTS not in sys.path:
     sys.path.insert(0, SCRIPTS)  # refresh_wire_wheel, release_check
-COPIED = ("src", "worker", "metadata.txt", "pyproject.toml", "requirements.txt", "requirements-host.txt")
+COPIED = ("src", "worker", "metadata.txt", "LICENSE", "LICENSE-THIRD-PARTY.md", "pyproject.toml", "requirements.txt", "requirements-host.txt")
 PORTS = range(25000, 25500)  # loopback ports the release tests may bind
 
 

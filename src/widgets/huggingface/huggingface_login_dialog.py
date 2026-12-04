@@ -18,6 +18,12 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
 )
 
+HF_CLIENT_ID = "99029db9-6043-4da0-b673-68943378fb90"
+HF_SCOPE = "read-repos"
+HF_CALLBACK_PORT = 7860
+HF_REDIRECT_URI = f"http://localhost:{HF_CALLBACK_PORT}/callback"
+HF_TOKEN_TIMEOUT_SECONDS = 30
+
 
 class OAuthCallbackHandler(BaseHTTPRequestHandler):
     """HTTP handler for OAuth callback."""
@@ -131,7 +137,7 @@ class HuggingFaceLoginDialog(QDialog):
 
             # Start local HTTP server for callback
             OAuthCallbackHandler.callback_data = {}
-            self.oauth_server = HTTPServer(("localhost", 7860), OAuthCallbackHandler)
+            self.oauth_server = HTTPServer(("localhost", HF_CALLBACK_PORT), OAuthCallbackHandler)
 
             def run_server():
                 self.oauth_server.handle_request()  # Handle one request then stop
@@ -140,15 +146,11 @@ class HuggingFaceLoginDialog(QDialog):
             self.oauth_thread.start()
 
             # Build OAuth URL with PKCE parameters
-            redirect_uri = "http://localhost:7860/callback"
-            client_id = "99029db9-6043-4da0-b673-68943378fb90"
-            scope = "read-repos"
-
             oauth_url = (
                 f"https://huggingface.co/oauth/authorize?"
-                f"client_id={client_id}&"
-                f"redirect_uri={redirect_uri}&"
-                f"scope={scope}&"
+                f"client_id={HF_CLIENT_ID}&"
+                f"redirect_uri={HF_REDIRECT_URI}&"
+                f"scope={HF_SCOPE}&"
                 f"state={self.state}&"
                 f"response_type=code&"
                 f"code_challenge={self.code_challenge}&"
@@ -201,11 +203,11 @@ class HuggingFaceLoginDialog(QDialog):
                 data={
                     "grant_type": "authorization_code",
                     "code": code,
-                    "redirect_uri": "http://localhost:7860/callback",
-                    "client_id": "99029db9-6043-4da0-b673-68943378fb90",
+                    "redirect_uri": HF_REDIRECT_URI,
+                    "client_id": HF_CLIENT_ID,
                     "code_verifier": self.code_verifier,  # PKCE verifier instead of client_secret
                 },
-                timeout=30,
+                timeout=HF_TOKEN_TIMEOUT_SECONDS,
             )
 
             if response.status_code == 200:

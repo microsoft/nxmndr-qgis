@@ -1361,8 +1361,6 @@ class QuickLabelsRasterMixin:
                         classes_info=classes,
                     )
 
-                # Configure transparency for RGB(0,0,0) pixels after adding to project
-                # self.configure_layer_transparency(layer, is_aligned=True)
 
     def restore_layer_visibility(self, map_canvas, original_layer_states):
         """Restore original layer visibility for both canvas and layer tree."""

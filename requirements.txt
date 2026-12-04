@@ -4,9 +4,6 @@
 # Install them only with scripts/install_host_deps.py, which uses QGIS's own pip with
 # --target into a per-user directory outside the QGIS application. Do not
 # `pip install -r` this file into QGIS's Python: that writes into the QGIS bundle and
-# replaces QGIS's own typing_extensions.
-#
-# In earlier plugin versions this file installed the full nxmndr backend (NumPy 2, torch)
-# into the current Python, which breaks QGIS's pandas and osgeo.gdal_array. The model
-# runtime lives in the worker environment: worker/requirements-worker.txt and worker/locks/.
+# replaces QGIS's own typing_extensions. The model runtime lives in the worker environment:
+# worker/requirements-worker.txt and worker/locks/.
 -r requirements-host.txt
