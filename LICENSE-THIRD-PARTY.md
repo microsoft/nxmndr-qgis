@@ -270,6 +270,9 @@ In the macOS worker environment five packages have no license file in their dist
 
 - **Geo-SAM** (MIT, Copyright (c) 2023 coolzhao): the bounding-box drawing of the SAM canvas tools in `src/widgets/sam_toolbar.py` follows `tools/canvasTool.py` of Geo-SAM.
   - https://github.com/coolzhao/Geo-SAM/blob/main/LICENSE
+- **PyQGIS Developer Cookbook** (GNU Free Documentation License 1.3 or later, Copyright (c) 2002-now QGIS project): the same bounding-box drawing follows the `RectangleMapTool` example in "Writing Custom Map Tools" of the chapter "Using the Map Canvas". The Introduction of the Cookbook states the license and applies it to the code snippets.
+  - https://docs.qgis.org/3.44/en/docs/pyqgis_developer_cookbook/canvas.html
+  - https://docs.qgis.org/3.44/en/docs/pyqgis_developer_cookbook/intro.html
 
 ## Notes
 

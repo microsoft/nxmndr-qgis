@@ -380,22 +380,19 @@ class SAMPointStorage:
         self.labels: List[int] = []  # 1 for positive, 0 for negative
         self.markers: List[QgsVertexMarker] = []
 
-    def add_point(
-        self, point: QgsPointXY, is_positive: bool, canvas, show: bool = True
-    ):
+    def add_point(self, point: QgsPointXY, is_positive: bool, canvas):
         """Add a point with its label."""
         marker = QgsVertexMarker(canvas)
         marker.setCenter(point)
 
-        if show:
-            if is_positive:
-                marker.setColor(QColor(0, 255, 0))  # Green for positive
-                marker.setFillColor(QColor(0, 255, 0))
-            else:
-                marker.setColor(QColor(255, 0, 0))  # Red for negative
-                marker.setFillColor(QColor(255, 0, 0))
-            marker.setIconSize(12)
-            marker.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
+        if is_positive:
+            marker.setColor(QColor(0, 255, 0))  # Green for positive
+            marker.setFillColor(QColor(0, 255, 0))
+        else:
+            marker.setColor(QColor(255, 0, 0))  # Red for negative
+            marker.setFillColor(QColor(255, 0, 0))
+        marker.setIconSize(12)
+        marker.setIconType(QgsVertexMarker.IconType.ICON_CIRCLE)
 
         self.markers.append(marker)
         self.points.append(point)

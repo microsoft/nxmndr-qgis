@@ -4,7 +4,9 @@ Install the plugin first (see the [README](../README.md#install)). This page has
 
 ## Host packages
 
-The file gets the same sha256 check. `--wire-wheel` replaces only that download:
+A wheel passed to `scripts/install_host_deps.py` with `--wire-wheel` gets the same sha256
+check as the downloaded wheel (the sha256 is in `requirements-host.txt`). `--wire-wheel`
+replaces only that download:
 `grpcio`, `protobuf` and `typing-extensions` still come from PyPI (or the index pip is
 configured to use).
 
