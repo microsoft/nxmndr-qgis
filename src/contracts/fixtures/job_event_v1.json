@@ -1,0 +1,899 @@
+{
+ "about": "JobEvent v1 examples (output_progress included) plus a JobEventGuard script: feed guard_script.steps[i].event in order to JobEventGuard(guard_script.job_id); accept() must equal steps[i].accepted. The guard starts every manifest tile in 'pending'.",
+ "valid": [
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 0,
+   "kind": "started",
+   "session_id": "sess-onnx-1",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 1,
+   "kind": "tile_state",
+   "session_id": "sess-onnx-1",
+   "tile_id": "r0_c0",
+   "tile_state": "in_flight",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 2,
+   "kind": "tile_state",
+   "session_id": "sess-onnx-1",
+   "tile_id": "r0_c1",
+   "tile_state": "in_flight",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 3,
+   "kind": "tile_state",
+   "session_id": "sess-onnx-1",
+   "tile_id": "r0_c0",
+   "tile_state": "ok",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 4,
+   "kind": "progress",
+   "session_id": "sess-onnx-1",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": 0.5,
+   "message": "1/2 tiles",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 5,
+   "kind": "tile_state",
+   "session_id": "sess-onnx-1",
+   "tile_id": "r0_c1",
+   "tile_state": "error",
+   "progress": null,
+   "message": "inference_failed: shape mismatch",
+   "error_code": "inference_failed",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-onnx-1",
+   "seq": 6,
+   "kind": "result",
+   "session_id": "sess-onnx-1",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": [
+    {
+     "path": "/out/job-onnx-1/prediction.tif",
+     "role": "prediction",
+     "metadata": {
+      "job_id": "job-onnx-1",
+      "provider_id": "local",
+      "model_locator": "https://example.org/models/tiny.onnx",
+      "model_format": "onnx",
+      "task": "segmentation",
+      "input_mode": "native",
+      "created_utc": "2026-09-27T12:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-2",
+   "seq": 0,
+   "kind": "started",
+   "session_id": "sess-2",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-2",
+   "seq": 1,
+   "kind": "tile_state",
+   "session_id": "sess-2",
+   "tile_id": "r0_c0",
+   "tile_state": "cancelled",
+   "progress": null,
+   "message": "user cancelled",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-2",
+   "seq": 2,
+   "kind": "cancelled",
+   "session_id": "sess-2",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "user cancelled",
+   "error_code": "",
+   "outputs": []
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-4",
+   "seq": 3,
+   "kind": "output_progress",
+   "session_id": "sess-4",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "{\"kind\": \"labels\", \"label_values\": [0, 2, 7], \"tiles_written\": 1}",
+   "error_code": "",
+   "outputs": [
+    {
+     "path": "/out/job-4/model_job4_prediction.tif",
+     "role": "prediction",
+     "metadata": {
+      "job_id": "job-4",
+      "provider_id": "local",
+      "model_locator": "https://example.org/models/tiny.onnx",
+      "model_format": "onnx",
+      "task": "segmentation",
+      "input_mode": "native",
+      "created_utc": "2026-09-27T12:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-4",
+   "seq": 4,
+   "kind": "output_progress",
+   "session_id": "sess-4",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "{\"kind\": \"confidence\", \"tiles_written\": 1}",
+   "error_code": "",
+   "outputs": [
+    {
+     "path": "/out/job-4/model_job4_confidence.tif",
+     "role": "confidence",
+     "metadata": {
+      "job_id": "job-4",
+      "provider_id": "local",
+      "model_locator": "https://example.org/models/tiny.onnx",
+      "model_format": "onnx",
+      "task": "segmentation",
+      "input_mode": "native",
+      "created_utc": "2026-09-27T12:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-5",
+   "seq": 9,
+   "kind": "output_progress",
+   "session_id": "sess-5",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "{\"instance_count\": 14, \"kind\": \"instances\", \"tiles_written\": 3}",
+   "error_code": "",
+   "outputs": [
+    {
+     "path": "/out/job-5/delineate_job5_prediction.tif",
+     "role": "instances",
+     "metadata": {
+      "job_id": "job-5",
+      "provider_id": "local",
+      "model_locator": "https://example.org/models/tiny.onnx",
+      "model_format": "onnx",
+      "task": "segmentation",
+      "input_mode": "native",
+      "created_utc": "2026-09-27T12:00:00Z"
+     }
+    }
+   ]
+  },
+  {
+   "contract": "job_event",
+   "version": 1,
+   "job_id": "job-6",
+   "seq": 2,
+   "kind": "output_progress",
+   "session_id": "sess-6",
+   "tile_id": "",
+   "tile_state": "",
+   "progress": null,
+   "message": "{\"kind\": \"labels\", \"label_values\": null, \"tiles_written\": 40}",
+   "error_code": "",
+   "outputs": [
+    {
+     "path": "/out/job-6/m_job6_prediction.tif",
+     "role": "prediction",
+     "metadata": {
+      "job_id": "job-6",
+      "provider_id": "local",
+      "model_locator": "https://example.org/models/tiny.onnx",
+      "model_format": "onnx",
+      "task": "segmentation",
+      "input_mode": "native",
+      "created_utc": "2026-09-27T12:00:00Z"
+     }
+    }
+   ]
+  }
+ ],
+ "invalid": [
+  {
+   "reason": "tile_state event without tile_id",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": 1,
+    "kind": "tile_state",
+    "session_id": "sess-onnx-1",
+    "tile_id": "",
+    "tile_state": "in_flight",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "unknown tile state",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": 1,
+    "kind": "tile_state",
+    "session_id": "sess-onnx-1",
+    "tile_id": "r0_c0",
+    "tile_state": "done",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "progress outside [0, 1]",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": 4,
+    "kind": "progress",
+    "session_id": "sess-onnx-1",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": 1.5,
+    "message": "1/2 tiles",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "error event without message",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-x",
+    "seq": 0,
+    "kind": "error",
+    "session_id": "",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "outputs on a non-result event",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": 0,
+    "kind": "started",
+    "session_id": "sess-onnx-1",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-onnx-1/prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-onnx-1",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "unknown output metadata key",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": 6,
+    "kind": "result",
+    "session_id": "sess-onnx-1",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/o.tif",
+      "role": "prediction",
+      "metadata": {
+       "sam_prompt": "x"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "negative seq",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-onnx-1",
+    "seq": -1,
+    "kind": "tile_state",
+    "session_id": "sess-onnx-1",
+    "tile_id": "r0_c0",
+    "tile_state": "in_flight",
+    "progress": null,
+    "message": "",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "output_progress without an output",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"label_values\": [1], \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": []
+   }
+  },
+  {
+   "reason": "output_progress with two outputs",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"label_values\": [1], \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     },
+     {
+      "path": "/out/job-4/model_job4_confidence.tif",
+      "role": "confidence",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress for the detections GeoPackage",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_detections.gpkg",
+      "role": "vector",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress message is not JSON",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "1 tile written",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress kind does not match the output role",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"confidence\", \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress labels without label_values",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress label_values not sorted",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"label_values\": [3, 1], \"tiles_written\": 1}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "reason": "output_progress with no tile written",
+   "payload": {
+    "contract": "job_event",
+    "version": 1,
+    "job_id": "job-4",
+    "seq": 3,
+    "kind": "output_progress",
+    "session_id": "sess-4",
+    "tile_id": "",
+    "tile_state": "",
+    "progress": null,
+    "message": "{\"kind\": \"labels\", \"label_values\": [1], \"tiles_written\": 0}",
+    "error_code": "",
+    "outputs": [
+     {
+      "path": "/out/job-4/model_job4_prediction.tif",
+      "role": "prediction",
+      "metadata": {
+       "job_id": "job-4",
+       "provider_id": "local",
+       "model_locator": "https://example.org/models/tiny.onnx",
+       "model_format": "onnx",
+       "task": "segmentation",
+       "input_mode": "native",
+       "created_utc": "2026-09-27T12:00:00Z"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "guard_script": {
+  "job_id": "job-3",
+  "steps": [
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 0,
+     "kind": "started",
+     "session_id": "",
+     "tile_id": "",
+     "tile_state": "",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-old",
+     "seq": 7,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "ok",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 1,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "in_flight",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 1,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "in_flight",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 2,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "in_flight",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 3,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "ok",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 4,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c0",
+     "tile_state": "error",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 5,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c1",
+     "tile_state": "ok",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 6,
+     "kind": "output_progress",
+     "session_id": "",
+     "tile_id": "",
+     "tile_state": "",
+     "progress": null,
+     "message": "{\"kind\": \"labels\", \"label_values\": [1], \"tiles_written\": 2}",
+     "error_code": "",
+     "outputs": [
+      {
+       "path": "/out/job-3/m_job3_prediction.tif",
+       "role": "prediction",
+       "metadata": {}
+      }
+     ]
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 7,
+     "kind": "error",
+     "session_id": "",
+     "tile_id": "",
+     "tile_state": "",
+     "progress": null,
+     "message": "stream failed",
+     "error_code": "internal",
+     "outputs": []
+    },
+    "accepted": true
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 8,
+     "kind": "result",
+     "session_id": "",
+     "tile_id": "",
+     "tile_state": "",
+     "progress": null,
+     "message": "",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 9,
+     "kind": "tile_state",
+     "session_id": "",
+     "tile_id": "r0_c2",
+     "tile_state": "error",
+     "progress": null,
+     "message": "late",
+     "error_code": "",
+     "outputs": []
+    },
+    "accepted": false
+   },
+   {
+    "event": {
+     "contract": "job_event",
+     "version": 1,
+     "job_id": "job-3",
+     "seq": 10,
+     "kind": "output_progress",
+     "session_id": "",
+     "tile_id": "",
+     "tile_state": "",
+     "progress": null,
+     "message": "{\"kind\": \"labels\", \"label_values\": [1], \"tiles_written\": 3}",
+     "error_code": "",
+     "outputs": [
+      {
+       "path": "/out/job-3/m_job3_prediction.tif",
+       "role": "prediction",
+       "metadata": {}
+      }
+     ]
+    },
+    "accepted": false
+   }
+  ]
+ }
+}

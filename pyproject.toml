@@ -1,0 +1,20 @@
+[project]
+name = "nxmndr-qgis"
+version = "2.0.0"
+description = "QGIS plugin for geospatial segmentation and inference"
+requires-python = ">=3.9"
+license = "MIT"
+authors = [
+  {name = "Microsoft Corporation"},
+]
+# The plugin has no pip dependencies of its own: scripts/install_host_deps.py installs
+# requirements-host.txt into a per-user folder for QGIS's Python, and
+# worker/install_worker_env.py builds the worker environment.
+
+# The plugin ships as the zip from scripts/build_plugin_zip.py, not as a wheel. An empty
+# package list stops setuptools from auto-discovering src/ as top-level packages.
+[tool.setuptools]
+packages = []
+
+[tool.pytest.ini_options]
+testpaths = ["tst"]

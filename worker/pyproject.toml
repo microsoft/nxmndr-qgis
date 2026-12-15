@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nxmndr-qgis-worker"
+version = "0.1.0"
+description = "Isolated worker process for the nxmndr QGIS plugin: runs the nxmndr gRPC service outside QGIS"
+# The CPython versions with a lock in worker/locks: 3.12 (macOS arm64, Linux x86_64) and 3.13
+# (Linux x86_64, the QGIS 4 Debian 13 image).
+requires-python = ">=3.12,<3.14"
+license = "MIT"
+authors = [
+  {name = "Microsoft Corporation"},
+]
+# Deliberately empty: install_worker_env.py installs the pinned lock and nxmndr from its
+# source tree (see requirements-worker.txt). Declaring nxmndr here would make a plain
+# `pip install` resolve that name from a public index.
+dependencies = []
+
+[tool.setuptools]
+packages = ["nxmndr_worker", "nxmndr_worker.handlers"]

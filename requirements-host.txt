@@ -1,0 +1,31 @@
+# Host dependencies: the ONLY third-party packages nxmndr-qgis adds to QGIS's Python.
+#
+# Install with scripts/install_host_deps.py, which runs QGIS's own pip with
+# --target into a per-user directory OUTSIDE the QGIS application bundle.
+# The plugin appends that directory to sys.path, so packages QGIS ships always
+# take precedence and cannot be shadowed.
+#
+# Do NOT pip-install the full nxmndr package, torch, numpy or any ML package into
+# QGIS. QGIS 3.44 ships numpy 1.26.4 and numpy-1 builds of pandas and
+# osgeo.gdal_array; installing numpy 2.x breaks both. Model code runs in the isolated
+# worker environment instead (worker/install_worker_env.py). The one nxmndr piece
+# QGIS gets is the nxmndr-wire wheel (see the end of this file): the gRPC client,
+# generated stubs and tensor-bundle codec, which import no ML package and work with
+# QGIS's NumPy.
+#
+# Pins match the nxmndr backend (nxmndr/pyproject.toml) so the generated gRPC stubs
+# agree with the server. The stubs enforce at import time: protobuf major version 6
+# and >= 6.31.1 (inference_pb2.py), grpcio >= 1.76.0 (inference_pb2_grpc.py).
+# None of these packages links NumPy.
+grpcio==1.78.0
+protobuf==6.33.6
+# Declared by grpcio 1.78.0 as typing-extensions~=4.12. Hosts that already ship an
+# older copy keep theirs, because the directory is appended to sys.path: QGIS 3.44.9
+# ships 4.11.0, and the gRPC client was verified working with it. Hosts that ship
+# none use this copy.
+typing-extensions==4.16.0
+# nxmndr-wire, built from the matched backend commit by scripts/refresh_wire_wheel.py and
+# published as a GitHub release asset of microsoft/nxmndr-qgis. pip checks the sha256 at
+# the end of the url; scripts/install_host_deps.py --wire-wheel <file> installs a local
+# copy (offline) under the same check, and scripts/release_check.py checks the line.
+nxmndr-wire @ https://github.com/microsoft/nxmndr-qgis/releases/download/nxmndr-wire-0.2.0/nxmndr_wire-0.2.0-py3-none-any.whl#sha256=cb3210c1e2ef87dbcb7cdc89ae837e709bfe3dca2c4e34e2065f031a26c47694

@@ -1,0 +1,85 @@
+# Copyright (c) Microsoft Corporation. All rights reserved.
+# Licensed under the MIT License.
+
+"""Qt5/Qt6 static audit of the plugin's source files: no direct PyQt import, no Qt5-only construct.
+
+Runs in QGIS's own Python (test_qt_cases.py), because the audit resolves names against
+the installed bindings. The file list is every src/**/*.py file, so a new file is audited
+as soon as it exists.
+"""
+
+import os
+import unittest
+
+from _qt_audit import audit_file, audit_source
+from _qt_support import REPO_ROOT
+
+
+def source_files():
+    paths = []
+    for base, dirs, files in os.walk(os.path.join(REPO_ROOT, "src")):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__")
+        for name in sorted(files):
+            if name.endswith(".py"):
+                paths.append(os.path.relpath(os.path.join(base, name), REPO_ROOT).replace(os.sep, "/"))
+    return paths
+
+
+class SourceFilesAuditTest(unittest.TestCase):
+    def test_source_files_are_listed(self):
+        files = source_files()
+        self.assertIn("src/ui.py", files)
+        self.assertIn("src/widgets/tiling.py", files)
+        self.assertIn("src/contracts/host.py", files)  # not only the Qt UI files
+        self.assertGreaterEqual(len(files), 12)
+
+    def test_source_files_have_no_qt5_only_constructs(self):
+        report = {}
+        for path in source_files():
+            findings = audit_file(os.path.join(REPO_ROOT, path))
+            if findings:
+                report[path] = findings
+        self.assertEqual(report, {})
+
+
+class AuditToolTest(unittest.TestCase):
+    """The audit is not vacuous: it finds each construct it claims to find."""
+
+    SOURCE = (
+        "from PyQt5.QtCore import QTimer\n"
+        "from qgis.PyQt.QtCore import Qt, QVariant\n"
+        "from qgis.PyQt.QtWidgets import QDialog\n"
+        "from qgis.core import QgsWkbTypes, Qgis\n"
+        "a = Qt.AlignTop\n"
+        "b = Qt.AlignmentFlag.AlignTop\n"
+        "c = QDialog.Accepted\n"
+        "d = QDialog.DialogCode.Accepted\n"
+        "e = QgsWkbTypes.LineGeometry\n"
+        "f = Qgis.GeometryType.Line\n"
+        "g = QVariant.Int\n"
+        "h = dialog.exec_()\n"
+        "i = dialog.exec()\n"
+        "j = Qt.NoSuchThing\n"
+        "k = Qgis.QGIS_VERSION\n"
+        "m = Qt.AlignmentFlag.AlignTopp\n"
+    )
+
+    def test_finds_each_construct(self):
+        found = audit_source(self.SOURCE)
+        self.assertEqual(
+            found,
+            [
+                (1, "direct-binding", "PyQt5.QtCore"),
+                (5, "unscoped-enum", "Qt.AlignTop"),
+                (7, "unscoped-enum", "QDialog.Accepted"),
+                (9, "unscoped-enum", "QgsWkbTypes.LineGeometry"),
+                (11, "qvariant-type", "QVariant.Int"),
+                (12, "exec_", "exec_()"),
+                (14, "unknown-attribute", "Qt.NoSuchThing"),
+                (16, "unknown-attribute", "Qt.AlignmentFlag.AlignTopp"),
+            ],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
